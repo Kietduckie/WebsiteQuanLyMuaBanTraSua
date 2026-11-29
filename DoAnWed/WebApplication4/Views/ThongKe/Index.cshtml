@@ -1,0 +1,135 @@
+@model WebApplication4.Models.ThongKeDoanhThuViewModel
+@using System.Globalization
+
+@{
+    ViewBag.Title = "Thống kê doanh thu";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var viCulture = CultureInfo.GetCultureInfo("vi-VN");
+}
+
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h5 class="mb-0 fw-bold text-dark">
+                <i class="bi bi-bar-chart-line me-2 text-warning"></i>Thống kê doanh thu theo kỳ
+            </h5>
+            <small class="text-muted">
+                Dựa trên ngày đặt hàng (<code>orders.created_at</code>). Doanh thu tính từ tổng thanh toán sau giảm giá (<code>orders.total</code>) của các đơn có <code>status = 'completed'</code> và <code>payment_status = 'paid'</code>.
+            </small>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <form method="get" action="@Url.Action("Index", "ThongKe")" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Từ ngày</label>
+                <input type="date" name="tuNgay" id="tuNgay" class="form-control" value="@Model.TuNgayInput" required />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Đến ngày</label>
+                <input type="date" name="denNgay" id="denNgay" class="form-control" value="@Model.DenNgayInput" required />
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill">
+                    <i class="bi bi-funnel"></i> Xem thống kê
+                </button>
+                <a href="@Url.Action("Index", "ThongKe")" class="btn btn-outline-secondary">
+                    Mặc định
+                </a>
+            </div>
+        </form>
+
+        @if (Model.HasError)
+        {
+            <div class="alert alert-danger mt-3 mb-0">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>@Model.ErrorMessage
+            </div>
+        }
+    </div>
+</div>
+
+@if (!Model.HasError)
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-semibold mb-1">Số đơn trong kỳ (Mọi trạng thái)</div>
+                    <div class="fs-2 fw-bold text-dark">@Model.TongSoDon</div>
+                    <div class="small text-muted">Từ @(Model.TuNgay?.ToString("dd/MM/yyyy")) đến @(Model.DenNgay?.ToString("dd/MM/yyyy"))</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-semibold mb-1">Số đơn hoàn thành</div>
+                    <div class="fs-2 fw-bold text-success">@Model.SoDonHoanThanh</div>
+                    <div class="small text-muted">Trạng thái: <code>completed</code></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100 border-start border-warning border-4">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-semibold mb-1">Tổng doanh thu thực nhận</div>
+                    <div class="fs-2 fw-bold text-primary">@Model.TongDoanhThu.ToString("N0", viCulture) ₫</div>
+                    <div class="small text-muted">Đơn <code>completed</code> &amp; <code>paid</code> (sau giảm giá)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+            <h6 class="mb-0 fw-bold text-dark">
+                <i class="bi bi-calendar3 me-2 text-primary"></i>Bảng doanh thu theo ngày
+            </h6>
+        </div>
+        <div class="card-body">
+            @if (Model.DoanhThuTheoNgay != null && Model.DoanhThuTheoNgay.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Ngày đặt (<code>orders.created_at</code>)</th>
+                                <th class="text-end">Số đơn</th>
+                                <th class="text-end">Đơn hoàn thành</th>
+                                <th class="text-end">Doanh thu (VNĐ)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.DoanhThuTheoNgay)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@row.Ngay.ToString("dd/MM/yyyy")</td>
+                                    <td class="text-end">@row.SoDon</td>
+                                    <td class="text-end text-success fw-semibold">@row.SoDonHoanThanh</td>
+                                    <td class="text-end fw-bold text-primary">@row.DoanhThu.ToString("N0", viCulture) ₫</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <td>Tổng cộng</td>
+                                <td class="text-end">@Model.TongSoDon</td>
+                                <td class="text-end text-success">@Model.SoDonHoanThanh</td>
+                                <td class="text-end text-primary">@Model.TongDoanhThu.ToString("N0", viCulture) ₫</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-light border text-center py-4 mb-0">
+                    <i class="bi bi-calendar-x fs-3 text-muted d-block mb-2"></i>
+                    <span class="text-muted">Không có đơn hàng nào trong khoảng thời gian từ @(Model.TuNgay?.ToString("dd/MM/yyyy")) đến @(Model.DenNgay?.ToString("dd/MM/yyyy")).</span>
+                </div>
+            }
+        </div>
+    </div>
+}

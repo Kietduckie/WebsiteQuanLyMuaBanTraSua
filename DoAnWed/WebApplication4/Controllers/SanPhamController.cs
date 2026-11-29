@@ -25,44 +25,15 @@ namespace WebApplication4.Controllers
 
             try
             {
-                // Thử đọc từ CSDL Entity Framework
-                var dbProducts = db.products.Include(p => p.categories).Where(p => p.status).ToList();
-                var dbCategories = db.categories.Where(c => c.status).ToList();
-
-                if (dbProducts.Any())
-                {
-                    allProducts = dbProducts;
-                    // Bổ sung đầy đủ tất cả các món từ thư mục Images nếu CSDL chưa có đủ
-                    var existingNames = new HashSet<string>(allProducts.Select(p => p.name.ToLower().Trim()));
-                    foreach (var mp in mockProds)
-                    {
-                        if (!existingNames.Contains(mp.name.ToLower().Trim()))
-                        {
-                            allProducts.Add(mp);
-                        }
-                    }
-                }
-                else
-                {
-                    allProducts = mockProds;
-                }
-
-                if (dbCategories.Any())
-                {
-                    allCategories = dbCategories;
-                    var existingCatIds = new HashSet<int>(allCategories.Select(c => c.id));
-                    foreach (var mc in mockCats)
-                    {
-                        if (!existingCatIds.Contains(mc.id))
-                        {
-                            allCategories.Add(mc);
-                        }
-                    }
-                }
-                else
-                {
-                    allCategories = mockCats;
-                }
+                // Khi kết nối CSDL thành công, chỉ lấy dữ liệu thật (không trộn sản phẩm mẫu)
+                allProducts = db.products
+                    .Include(p => p.categories)
+                    .Where(p => p.status && p.categories.status)
+                    .ToList();
+                allCategories = db.categories
+                    .Where(c => c.status)
+                    .OrderBy(c => c.id)
+                    .ToList();
             }
             catch
             {
@@ -163,42 +134,64 @@ namespace WebApplication4.Controllers
         {
             if (!id.HasValue)
             {
-                return RedirectToAction("Index");
+                return HttpNotFound();
             }
 
             products product = null;
+            bool dbAvailable = false;
             try
             {
-                product = db.products.Include(p => p.categories).FirstOrDefault(p => p.id == id.Value && p.status);
+                product = db.products
+                    .Include(p => p.categories)
+                    .FirstOrDefault(p => p.id == id.Value && p.status && p.categories.status);
+                dbAvailable = true;
             }
-            catch { }
-
-            if (product == null)
+            catch
             {
-                product = GetMockProducts().FirstOrDefault(p => p.id == id.Value) ?? GetMockProducts().First();
+                dbAvailable = false;
             }
 
-            // 1. Sản phẩm liên quan (cùng danh mục)
+            if (dbAvailable)
+            {
+                // ID không tồn tại hoặc đã bị ẩn khi DB hoạt động -> trả 404
+                if (product == null)
+                {
+                    return HttpNotFound();
+                }
+            }
+            else
+            {
+                product = GetMockProducts().FirstOrDefault(p => p.id == id.Value);
+                if (product == null)
+                {
+                    return HttpNotFound();
+                }
+            }
+
+            // 1. Sản phẩm liên quan (cùng danh mục, chỉ lấy món đang bán)
             List<products> lienQuan = new List<products>();
-            try
+            if (dbAvailable)
             {
                 lienQuan = db.products.Include(p => p.categories)
-                    .Where(p => p.category_id == product.category_id && p.id != product.id && p.status)
-                    .Take(4).ToList();
+                    .Where(p => p.category_id == product.category_id && p.id != product.id && p.status && p.categories.status)
+                    .OrderByDescending(p => p.id)
+                    .Take(4)
+                    .ToList();
             }
-            catch { }
-
-            if (!lienQuan.Any())
+            else
             {
                 lienQuan = GetMockProducts()
                     .Where(p => p.category_id == product.category_id && p.id != product.id)
                     .Take(4).ToList();
-            }
 
-            if (lienQuan.Count < 4)
-            {
-                var others = GetMockProducts().Where(p => p.id != product.id && !lienQuan.Any(l => l.id == p.id)).Take(4 - lienQuan.Count).ToList();
-                lienQuan.AddRange(others);
+                if (lienQuan.Count < 4)
+                {
+                    var others = GetMockProducts()
+                        .Where(p => p.id != product.id && !lienQuan.Any(l => l.id == p.id))
+                        .Take(4 - lienQuan.Count)
+                        .ToList();
+                    lienQuan.AddRange(others);
+                }
             }
 
             // 2. Danh sách Size (nếu là thức uống; nếu là topping thì không có size)
@@ -209,11 +202,11 @@ namespace WebApplication4.Controllers
                 dsSize.Add(new TuyChonSize { MaSize = "L", TenSize = "Size Lớn (L)", GiaCongThem = 6000, MacDinh = false });
             }
 
-            // 3. Danh sách Topping (Lấy từ danh mục Topping thêm)
+            // 3. Danh sách Topping
             var dsTopping = new List<TuyChonTopping>();
             if (product.category_id != 4)
             {
-                try
+                if (dbAvailable)
                 {
                     var dbToppings = db.products.Where(p => p.category_id == 4 && p.status).ToList();
                     if (dbToppings.Any())
@@ -226,10 +219,18 @@ namespace WebApplication4.Controllers
                             HinhAnh = t.image
                         }).ToList();
                     }
+                    else
+                    {
+                        dsTopping = db.toppings.Where(t => t.status).Select(t => new TuyChonTopping
+                        {
+                            Id = t.id,
+                            TenTopping = t.name,
+                            Gia = t.price,
+                            HinhAnh = t.image
+                        }).ToList();
+                    }
                 }
-                catch { }
-
-                if (!dsTopping.Any())
+                else
                 {
                     dsTopping = GetMockProducts().Where(p => p.category_id == 4).Select(t => new TuyChonTopping
                     {

@@ -23,45 +23,28 @@ namespace WebApplication4.Controllers
                 // Lấy sản phẩm và danh mục đang hoạt động (status = true) từ CSDL qua EF
                 var dsProducts = db.products
                                    .Include(p => p.categories)
-                                   .Where(p => p.status)
+                                   .Where(p => p.status && p.categories.status)
                                    .ToList();
 
                 var dsCategories = db.categories
                                      .Where(c => c.status)
+                                     .OrderBy(c => c.id)
                                      .ToList();
 
-                if (dsProducts.Any())
-                {
-                    // Bổ sung đầy đủ tất cả các món từ thư mục Images nếu CSDL chưa có đủ
-                    var existingNames = new HashSet<string>(dsProducts.Select(p => p.name.ToLower().Trim()));
-                    foreach (var mp in mockData.TatCaSanPham)
-                    {
-                        if (!existingNames.Contains(mp.name.ToLower().Trim()))
-                        {
-                            dsProducts.Add(mp);
-                        }
-                    }
+                viewModel.SanPhamBanChay = dsProducts
+                    .Where(p => p.is_featured)
+                    .OrderByDescending(p => p.id)
+                    .Take(4)
+                    .ToList();
+                viewModel.SanPhamMoi = dsProducts.OrderByDescending(p => p.id).Take(8).ToList();
+                viewModel.TatCaSanPham = dsProducts;
+                viewModel.DanhMucNoiBat = dsCategories;
 
-                    var existingCatIds = new HashSet<int>(dsCategories.Select(c => c.id));
-                    foreach (var mc in mockData.DanhMucNoiBat)
-                    {
-                        if (!existingCatIds.Contains(mc.id))
-                        {
-                            dsCategories.Add(mc);
-                        }
-                    }
-
-                    viewModel.SanPhamBanChay = dsProducts.Where(p => p.is_featured).Take(4).ToList();
-                    viewModel.SanPhamMoi = dsProducts.OrderByDescending(p => p.id).Take(8).ToList();
-                    viewModel.TatCaSanPham = dsProducts;
-                    viewModel.DanhMucNoiBat = dsCategories;
-
-                    return View(viewModel);
-                }
+                return View(viewModel);
             }
             catch (Exception)
             {
-              
+
             }
 
             return View(mockData);

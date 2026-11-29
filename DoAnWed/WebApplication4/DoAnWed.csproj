@@ -111,11 +111,19 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="App_Start\RouteConfig.cs" />
+    <Compile Include="Controllers\AdminBaseController.cs" />
     <Compile Include="Controllers\AdminController.cs" />
     <Compile Include="Controllers\DanhMucController.cs" />
+    <Compile Include="Controllers\KhuyenMaiController.cs" />
     <Compile Include="Controllers\NguoiDungController.cs" />
+    <Compile Include="Controllers\SanPhamAdminController.cs" />
     <Compile Include="Controllers\TrangChuController.cs" />
     <Compile Include="Controllers\SanPhamController.cs" />
+    <Compile Include="Controllers\ThongKeController.cs" />
+    <Compile Include="Helpers\DateInputHelper.cs" />
+    <Compile Include="Helpers\FlexibleDecimalModelBinder.cs" />
+    <Compile Include="Helpers\ProductImageHelper.cs" />
+    <Compile Include="Services\PromotionService.cs" />
     <Compile Include="Models\carts.cs">
       <DependentUpon>QuanLyTraSua.tt</DependentUpon>
     </Compile>
@@ -173,7 +181,10 @@
       <DesignTime>True</DesignTime>
       <DependentUpon>QuanLyTraSua.edmx</DependentUpon>
     </Compile>
+    <Compile Include="Models\KhuyenMaiViewModels.cs" />
     <Compile Include="Models\SanPham.cs" />
+    <Compile Include="Models\SanPhamAdminViewModels.cs" />
+    <Compile Include="Models\ThongKeViewModels.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
@@ -246,6 +257,13 @@
     <Content Include="Views\DanhMuc\Edit.cshtml" />
     <Content Include="Views\NguoiDung\DangKy.cshtml" />
     <Content Include="Views\NguoiDung\DangNhap.cshtml" />
+    <Content Include="Views\SanPhamAdmin\Index.cshtml" />
+    <Content Include="Views\SanPhamAdmin\Create.cshtml" />
+    <Content Include="Views\SanPhamAdmin\Edit.cshtml" />
+    <Content Include="Views\KhuyenMai\Index.cshtml" />
+    <Content Include="Views\KhuyenMai\Create.cshtml" />
+    <Content Include="Views\KhuyenMai\Edit.cshtml" />
+    <Content Include="Views\ThongKe\Index.cshtml" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
     </None>

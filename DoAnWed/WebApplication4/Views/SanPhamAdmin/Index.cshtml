@@ -1,0 +1,152 @@
+@model WebApplication4.Models.SanPhamAdminIndexViewModel
+@using System.Globalization
+@using WebApplication4.Helpers
+
+@{
+    ViewBag.Title = "Quản lý sản phẩm";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var viCulture = CultureInfo.GetCultureInfo("vi-VN");
+}
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="mb-0 fw-bold text-dark">
+            <i class="bi bi-cup-hot me-2 text-warning"></i>Danh sách sản phẩm
+        </h5>
+        <a href="@Url.Action("Create", "SanPhamAdmin")" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg"></i> Thêm sản phẩm mới
+        </a>
+    </div>
+
+    <div class="card-body">
+        <form method="get" action="@Url.Action("Index", "SanPhamAdmin")" class="row g-2 mb-3">
+            <div class="col-md-4">
+                <input type="text" name="tuKhoa" value="@Model.TuKhoa" class="form-control form-control-sm" placeholder="Tìm theo tên hoặc mô tả..." />
+            </div>
+            <div class="col-md-3">
+                <select name="maLoai" class="form-select form-select-sm">
+                    <option value="">-- Tất cả danh mục --</option>
+                    @foreach (var cat in Model.DanhMuc)
+                    {
+                        <option value="@cat.id" @(Model.MaLoai == cat.id ? "selected" : "")>
+                            @cat.name @(!cat.status ? "(Đã ẩn)" : "")
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="trangThai" class="form-select form-select-sm">
+                    <option value="" @(string.IsNullOrEmpty(Model.TrangThai) ? "selected" : "")>-- Tất cả trạng thái --</option>
+                    <option value="dang-ban" @(Model.TrangThai == "dang-ban" ? "selected" : "")>Đang bán</option>
+                    <option value="ngung-ban" @(Model.TrangThai == "ngung-ban" ? "selected" : "")>Ngừng bán (Đã ẩn)</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-outline-primary btn-sm flex-fill">
+                    <i class="bi bi-search"></i> Lọc
+                </button>
+                <a href="@Url.Action("Index", "SanPhamAdmin")" class="btn btn-outline-secondary btn-sm" title="Đặt lại">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+            </div>
+        </form>
+
+        @if (Model.DanhSachSanPham != null && Model.DanhSachSanPham.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 65px;">Mã</th>
+                            <th style="width: 80px;">Ảnh</th>
+                            <th>Tên sản phẩm</th>
+                            <th>Danh mục</th>
+                            <th style="width: 130px;">Giá bán</th>
+                            <th style="width: 120px;">Nổi bật</th>
+                            <th style="width: 130px;">Trạng thái</th>
+                            <th style="width: 210px;" class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.DanhSachSanPham)
+                        {
+                            <tr>
+                                <td class="fw-semibold">#@item.id</td>
+                                <td>
+                                    <img src="@ProductImageHelper.ResolveUrl(Url, item.image)"
+                                         alt="@item.name"
+                                         class="rounded border object-fit-cover"
+                                         style="width: 56px; height: 56px;" />
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-dark">@item.name</div>
+                                    @if (!string.IsNullOrWhiteSpace(item.description))
+                                    {
+                                        <small class="text-muted d-block text-truncate" style="max-width: 280px;">@item.description</small>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">
+                                        @(item.categories != null ? item.categories.name : "Chưa phân loại")
+                                    </span>
+                                </td>
+                                <td class="fw-bold text-primary">@item.price.ToString("N0", viCulture) ₫</td>
+                                <td>
+                                    @if (item.is_featured)
+                                    {
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>Nổi bật</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Thường</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.status)
+                                    {
+                                        <span class="badge bg-success">Đang bán</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Ngừng bán</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <a href="@Url.Action("Edit", "SanPhamAdmin", new { id = item.id })" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil-square"></i> Sửa
+                                    </a>
+
+                                    @using (Html.BeginForm("ToggleStatus", "SanPhamAdmin", new { id = item.id }, FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        if (item.status)
+                                        {
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                    onclick="return confirm('Ẩn sản phẩm này khỏi trang bán hàng? Lịch sử đơn hàng vẫn được giữ nguyên.');">
+                                                <i class="bi bi-eye-slash"></i> Ẩn
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit" class="btn btn-sm btn-outline-success"
+                                                    onclick="return confirm('Mở bán lại sản phẩm này?');">
+                                                <i class="bi bi-eye"></i> Mở bán lại
+                                            </button>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-light border text-center py-4 mb-0">
+                <i class="bi bi-inbox fs-3 text-muted d-block mb-2"></i>
+                <span class="text-muted">Chưa có sản phẩm nào phù hợp với điều kiện lọc.</span>
+            </div>
+        }
+    </div>
+</div>

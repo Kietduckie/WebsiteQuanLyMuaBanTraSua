@@ -12,60 +12,7 @@
 @functions {
     public string ResolveProductImage(string imgPath, string productName = "")
     {
-        string mappedFile = GetImageByProductName(productName);
-
-        if (!string.IsNullOrWhiteSpace(imgPath))
-        {
-            string fileName = System.IO.Path.GetFileName(imgPath);
-            string phys = System.Web.Hosting.HostingEnvironment.MapPath("~/Images/" + fileName);
-            if (!string.IsNullOrEmpty(phys) && System.IO.File.Exists(phys))
-            {
-                return Url.Content("~/Images/" + fileName);
-            }
-        }
-
-        if (!string.IsNullOrEmpty(mappedFile))
-        {
-            return Url.Content("~/Images/" + mappedFile);
-        }
-
-        if (!string.IsNullOrWhiteSpace(imgPath))
-        {
-            if (imgPath.StartsWith("~/")) return Url.Content(imgPath);
-            if (imgPath.StartsWith("/")) return Url.Content("~" + imgPath);
-            return Url.Content("~/Images/" + imgPath);
-        }
-
-        return Url.Content("~/Images/TraSuaTruyenThong.jpg");
-    }
-
-    public string GetImageByProductName(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name)) return null;
-        var n = name.ToLower();
-        if (n.Contains("truyền thống") || n.Contains("truyen thong")) return "TraSuaTruyenThong.jpg";
-        if (n.Contains("matcha")) return "TraSuaMatCha.jpg";
-        if (n.Contains("đào") || n.Contains("dao")) return "TraDaoCamSa.jpg";
-        if (n.Contains("vải") || n.Contains("vai")) return "TraVaiThanhMat.jpg";
-        if (n.Contains("nướng") || n.Contains("nuong") || n.Contains("o long") || n.Contains("ô long")) return "TraSuaOLongNuong.jpg";
-        if (n.Contains("đường đen") || n.Contains("duong den")) return "TraSuaTranChauDuongDen.jpg";
-        if (n.Contains("khoai môn") || n.Contains("khoai mon")) return "TraSuaKhoaiMon.jpg";
-        if (n.Contains("thái") || n.Contains("thai")) return "TraSuaThaiXanh.jpg";
-        if (n.Contains("socola") || n.Contains("chocolate")) return "TraSuaSocola.jpg";
-        if (n.Contains("xoài") || n.Contains("xoai")) return "TraXoai.jpg";
-        if (n.Contains("chanh dây") || n.Contains("chanh day")) return "TraChanhDay.jpg";
-        if (n.Contains("ổi") || n.Contains("oi")) return "TraOiHong.jpg";
-        if (n.Contains("dâu") || n.Contains("dau")) return "TraDau.jpg";
-        if (n.Contains("cà phê sữa") || n.Contains("cafe sữa") || n.Contains("ca phe sua")) return "CaPheSuaDa.jpg";
-        if (n.Contains("đen") || n.Contains("den")) return "CaPheDen.jpg";
-        if (n.Contains("bạc xỉu") || n.Contains("bac xiu")) return "BacXiu.jpg";
-        if (n.Contains("muối") || n.Contains("muoi")) return "CaPheMuoi.jpg";
-        if (n.Contains("trân châu đen") || n.Contains("tran chau den")) return "TranChauDen.jpg";
-        if (n.Contains("trân châu trắng") || n.Contains("tran chau trang")) return "TranChauTrang.jpg";
-        if (n.Contains("pudding")) return "puudingTrung.jpg";
-        if (n.Contains("thạch") || n.Contains("thach")) return "ThachTraiCay.jpg";
-        if (n.Contains("cheese") || n.Contains("kem")) return "KemChesse.jpg";
-        return null;
+        return WebApplication4.Helpers.ProductImageHelper.ResolveUrl(Url, imgPath);
     }
 }
 
@@ -435,7 +382,7 @@ else
         window.addEventListener("error", function (e) {
             var el = e.target;
             if (el && el.tagName === "IMG") {
-                var fallback = "@Url.Content("~/Images/TraSuaTruyenThong.jpg")";
+                var fallback = "@Url.Content("~/Images/default-tea.png")";
                 if (el.getAttribute("src") !== fallback) {
                     el.setAttribute("src", fallback);
                 }

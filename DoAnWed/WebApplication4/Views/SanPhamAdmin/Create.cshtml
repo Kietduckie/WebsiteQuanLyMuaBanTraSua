@@ -1,0 +1,90 @@
+@model WebApplication4.Models.SanPhamAdminFormViewModel
+@using System.Globalization
+
+@{
+    ViewBag.Title = "Thêm sản phẩm mới";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-plus-circle me-2 text-primary"></i>Thêm sản phẩm mới
+                </h5>
+            </div>
+            <div class="card-body">
+                @using (Html.BeginForm("Create", "SanPhamAdmin", FormMethod.Post, new { enctype = "multipart/form-data" }))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.ValidationSummary(true, "", new { @class = "alert alert-danger" })
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Tên sản phẩm <span class="text-danger">*</span></label>
+                            @Html.TextBoxFor(m => m.name, new { @class = "form-control", maxlength = "150", placeholder = "Ví dụ: Trà sữa ô long kem cheese", required = "required" })
+                            @Html.ValidationMessageFor(m => m.name, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Danh mục <span class="text-danger">*</span></label>
+                            @Html.DropDownListFor(m => m.category_id, (SelectList)ViewBag.CategoryList, "-- Chọn danh mục --", new { @class = "form-select", required = "required" })
+                            @Html.ValidationMessageFor(m => m.category_id, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Giá bán (VNĐ) <span class="text-danger">*</span></label>
+                            <input type="number" name="price" id="price" class="form-control" min="0" step="any"
+                                   value="@Model.price.ToString("0.##", CultureInfo.InvariantCulture)" required />
+                            @Html.ValidationMessageFor(m => m.price, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Ảnh sản phẩm (tùy chọn)</label>
+                            <input type="file" name="ImageFile" id="ImageFile" class="form-control" accept=".jpg,.jpeg,.png,.gif,.webp" />
+                            <div class="form-text">Chấp nhận JPG, JPEG, PNG, GIF, WEBP (tối đa 5 MB). Nếu bỏ trống sẽ dùng ảnh mặc định.</div>
+                            @Html.ValidationMessage("ImageFile", "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Mô tả (tối đa 500 ký tự)</label>
+                            @Html.TextAreaFor(m => m.description, new { @class = "form-control", rows = "3", maxlength = "500", placeholder = "Mô tả hương vị, thành phần..." })
+                            @Html.ValidationMessageFor(m => m.description, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold d-block">Trạng thái bán</label>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="status" id="statusActive" value="true" @(Model.status ? "checked" : "") />
+                                <label class="form-check-label" for="statusActive">Đang bán</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="status" id="statusInactive" value="false" @(!Model.status ? "checked" : "") />
+                                <label class="form-check-label" for="statusInactive">Ngừng bán (Ẩn)</label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 d-flex align-items-end">
+                            <div class="form-check">
+                                @Html.CheckBoxFor(m => m.is_featured, new { @class = "form-check-input", id = "isFeaturedCheck" })
+                                <label class="form-check-label fw-semibold" for="isFeaturedCheck">
+                                    Sản phẩm nổi bật (Best seller / Hot)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="@Url.Action("Index", "SanPhamAdmin")" class="btn btn-secondary">Quay lại</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Lưu sản phẩm
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
