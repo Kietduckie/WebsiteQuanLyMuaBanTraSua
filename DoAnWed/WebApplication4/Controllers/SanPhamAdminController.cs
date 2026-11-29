@@ -93,6 +93,26 @@ namespace WebApplication4.Controllers
                 db.products.Add(entity);
                 db.SaveChanges();
 
+                // Đảm bảo sản phẩm mới có sẵn size mặc định trong product_sizes để thêm được vào giỏ
+                if (entity.category_id != 4)
+                {
+                    db.product_sizes.Add(new product_sizes
+                    {
+                        product_id = entity.id,
+                        size_name = "M",
+                        extra_price = 0m,
+                        status = true
+                    });
+                    db.product_sizes.Add(new product_sizes
+                    {
+                        product_id = entity.id,
+                        size_name = "L",
+                        extra_price = 5000m,
+                        status = true
+                    });
+                    db.SaveChanges();
+                }
+
                 TempData["SuccessMessage"] = $"Đã thêm sản phẩm \"{entity.name}\" thành công!";
                 return RedirectToAction("Index");
             }

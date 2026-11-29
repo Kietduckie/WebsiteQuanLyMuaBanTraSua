@@ -40,6 +40,7 @@ namespace WebApplication4.Models
     // Model cho Tùy chọn Size (Phần 4)
     public class TuyChonSize
     {
+        public int Id { get; set; }
         public string MaSize { get; set; }
         public string TenSize { get; set; }
         public decimal GiaCongThem { get; set; }

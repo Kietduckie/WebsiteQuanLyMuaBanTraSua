@@ -5,6 +5,7 @@ using System.Text;
 using System.Web.Mvc;
 using System.Web.Script.Serialization;
 using WebApplication4.Models;
+using WebApplication4.Services;
 
 namespace WebApplication4.Controllers
 {
@@ -74,15 +75,18 @@ namespace WebApplication4.Controllers
         }
 
         [HttpGet]
-        public ActionResult DangNhap()
+        public ActionResult DangNhap(string returnUrl = null)
         {
+            ViewBag.ReturnUrl = returnUrl;
             return View();
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult DangNhap(string email, string password)
+        public ActionResult DangNhap(string email, string password, string returnUrl = null)
         {
+            ViewBag.ReturnUrl = returnUrl;
+
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             {
                 ViewBag.Error = "Vui lòng nhập email và mật khẩu.";
@@ -104,18 +108,28 @@ namespace WebApplication4.Controllers
                 return View();
             }
 
-            // Lưu đúng định dạng JSON mà LayoutPage.cshtml của TV2 đang đọc
+            // Lưu đúng định dạng JSON mà LayoutPage.cshtml đang đọc
             Session["TaiKhoan"] = new JavaScriptSerializer().Serialize(new
             {
                 id = taiKhoan.id,
                 name = taiKhoan.name,
-                role = taiKhoan.role
+                role = taiKhoan.role,
+                email = taiKhoan.email,
+                phone = taiKhoan.phone
             });
 
             // Lưu thêm biến đơn cho _AdminLayout.cshtml
             Session["UserId"] = taiKhoan.id;
             Session["UserName"] = taiKhoan.name;
             Session["UserRole"] = taiKhoan.role;
+
+            // Gộp giỏ khách trước khi đăng nhập (nếu có) và đồng bộ badge giỏ hàng
+            CartService.MergeGuestCartOnLogin(db, Session, taiKhoan.id);
+
+            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+            {
+                return Redirect(returnUrl);
+            }
 
             if (taiKhoan.role == "admin")
             {

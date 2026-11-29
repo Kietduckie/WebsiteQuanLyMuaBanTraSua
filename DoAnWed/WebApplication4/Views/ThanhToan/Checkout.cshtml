@@ -1,0 +1,542 @@
+@model WebApplication4.Models.ThanhToan
+@using System.Globalization
+@using WebApplication4.Helpers
+@using WebApplication4.Models
+
+@{
+    ViewBag.Title = "Xác nhận thanh toán";
+    Layout = "~/Views/Shared/LayoutPage.cshtml";
+    var viCulture = CultureInfo.GetCultureInfo("vi-VN");
+    var availablePromos = ViewBag.AvailablePromotions as List<promotions> ?? new List<promotions>();
+}
+
+@section styles {
+    <style>
+        .checkout-wrapper {
+            background: #FFFDF8;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 4px 16px var(--shadow);
+            overflow: hidden;
+        }
+
+        .checkout-banner-header {
+            background: linear-gradient(135deg, rgba(174,191,176,.35), rgba(232,196,95,.25));
+            border-bottom: 1px solid var(--border);
+            padding: 18px 28px;
+        }
+
+        .checkout-banner-title {
+            color: var(--accent-2);
+            font-weight: 800;
+            font-size: 1.25rem;
+            letter-spacing: .4px;
+            margin: 0;
+            text-transform: uppercase;
+        }
+
+        .checkout-section-title {
+            color: var(--heading);
+            font-weight: 700;
+            font-size: 1.05rem;
+            margin-bottom: 12px;
+        }
+
+        .shipping-info-card {
+            background: #FAF5E6;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+        }
+
+        .shipping-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px dashed rgba(133, 108, 82, 0.2);
+        }
+
+            .shipping-row:last-child {
+                border-bottom: 0;
+            }
+
+        .shipping-label {
+            color: var(--muted);
+            font-size: .92rem;
+            min-width: 145px;
+        }
+
+        .shipping-input {
+            background: #FFFDF8;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-weight: 600;
+            color: var(--heading);
+            text-align: right;
+            width: 100%;
+            transition: all .2s;
+        }
+
+            .shipping-input:focus {
+                outline: none;
+                border-color: var(--accent-2);
+                box-shadow: 0 0 0 3px rgba(188,106,82,.14);
+                text-align: left;
+                background: #FFFFFF;
+            }
+
+        .checkout-note-box {
+            background: #FFFDF8;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            color: var(--text);
+            resize: vertical;
+        }
+
+            .checkout-note-box:focus {
+                border-color: var(--accent-2);
+                box-shadow: 0 0 0 3px rgba(188,106,82,.14);
+                outline: none;
+            }
+
+        .order-items-card {
+            background: #FFFDF8;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .order-items-head {
+            background: linear-gradient(135deg, rgba(174,191,176,.32), rgba(232,196,95,.2));
+            color: var(--side-title-text);
+            font-weight: 700;
+            font-size: .9rem;
+            padding: 11px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .order-item-line {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            transition: background .15s;
+        }
+
+            .order-item-line:last-child {
+                border-bottom: 0;
+            }
+
+            .order-item-line:hover {
+                background: #F6EBC8;
+            }
+
+        .order-item-thumb {
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 1px solid var(--border);
+            background: #FAF5E6;
+        }
+
+        .summary-box-card {
+            background: #FAF5E6;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px 20px;
+        }
+
+        .summary-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: .95rem;
+            color: var(--text);
+        }
+
+        .summary-total-line {
+            border-top: 1px dashed var(--border);
+            padding-top: 14px;
+            margin-top: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .summary-total-price {
+            color: var(--accent-2);
+            font-size: 1.5rem;
+            font-weight: 800;
+        }
+
+        .payment-option-card {
+            display: flex;
+            align-items: center;
+            background: #FFFDF8;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all .2s;
+        }
+
+            .payment-option-card:hover {
+                background: #F6EBC8;
+                border-color: var(--accent);
+            }
+
+            .payment-option-card.active {
+                border-color: var(--accent-2);
+                background: rgba(232,196,95,.16);
+                box-shadow: 0 2px 8px rgba(188,106,82,.15);
+            }
+
+            .payment-option-card input[type="radio"] {
+                accent-color: var(--accent-2);
+                width: 18px;
+                height: 18px;
+                margin-right: 14px;
+                cursor: pointer;
+            }
+
+        .btn-confirm-order {
+            width: 100%;
+            background: linear-gradient(135deg, #C97A5F, #BC6A52);
+            border: 0;
+            color: var(--on-accent-2) !important;
+            font-weight: 700;
+            font-size: 1.02rem;
+            border-radius: 12px;
+            padding: 14px 24px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            box-shadow: 0 4px 12px rgba(188,106,82,.35);
+            transition: all .2s;
+            cursor: pointer;
+        }
+
+            .btn-confirm-order:hover {
+                background: linear-gradient(135deg, #B5624A, #8F4A37);
+                transform: translateY(-1px);
+                box-shadow: 0 6px 16px rgba(143,74,55,.42);
+            }
+    </style>
+}
+
+<div class="container my-4">
+    <div class="checkout-wrapper">
+        <div class="checkout-banner-header d-flex flex-wrap justify-content-between align-items-center">
+            <h4 class="checkout-banner-title">
+                Xác Nhận Thanh Toán Đơn Hàng
+            </h4>
+            <a href="@Url.Action("Index", "GioHang")" class="small font-weight-bold" style="color: var(--side-title-text);">
+                <i class="fas fa-arrow-left mr-1"></i> Quay lại giỏ hàng
+            </a>
+        </div>
+
+        @using (Html.BeginForm("Checkout", "ThanhToan", FormMethod.Post, new { id = "checkoutForm" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.AppliedVoucherCode, new { id = "hdnAppliedVoucherCode" })
+
+            if (ViewBag.VoucherWarning != null)
+            {
+                <div class="alert alert-warning m-4 mb-0 rounded">
+                    <i class="fas fa-exclamation-circle mr-1"></i> @ViewBag.VoucherWarning
+                </div>
+            }
+
+            if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger m-4 mb-0 rounded">
+                    @Html.ValidationSummary(false, "Vui lòng kiểm tra lại thông tin đặt hàng:")
+                </div>
+            }
+
+            <div class="p-4">
+                <div class="row">
+                    <!-- CỘT TRÁI -->
+                    <div class="col-lg-7 mb-4 mb-lg-0">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="checkout-section-title mb-0">
+                                Thông tin giao hàng
+                            </div>
+                            <small class="text-muted"><i class="fas fa-pen mr-1"></i> Nhấn vào ô để thay đổi</small>
+                        </div>
+
+                        <div class="shipping-info-card mb-4">
+                            <div class="shipping-row">
+                                <span class="shipping-label">Người nhận:</span>
+                                <div class="flex-grow-1">
+                                    @Html.TextBoxFor(m => m.ReceiverName, new { @class = "shipping-input", placeholder = "Nhập họ tên người nhận..." })
+                                    @Html.ValidationMessageFor(m => m.ReceiverName, "", new { @class = "text-danger small d-block text-right" })
+                                </div>
+                            </div>
+
+                            <div class="shipping-row">
+                                <span class="shipping-label">Số điện thoại:</span>
+                                <div class="flex-grow-1">
+                                    @Html.TextBoxFor(m => m.Phone, new { @class = "shipping-input", placeholder = "Nhập số điện thoại nhận hàng..." })
+                                    @Html.ValidationMessageFor(m => m.Phone, "", new { @class = "text-danger small d-block text-right" })
+                                </div>
+                            </div>
+
+                            <div class="shipping-row">
+                                <span class="shipping-label">Địa chỉ giao hàng:</span>
+                                <div class="flex-grow-1">
+                                    @Html.TextBoxFor(m => m.DeliveryAddress, new { @class = "shipping-input", placeholder = "Số nhà, tên đường, phường/xã, quận/huyện..." })
+                                    @Html.ValidationMessageFor(m => m.DeliveryAddress, "", new { @class = "text-danger small d-block text-right" })
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="checkout-section-title">
+                            Ghi chú cho đơn hàng
+                        </div>
+                        <div class="mb-4">
+                            @Html.TextAreaFor(m => m.OrderNote, 3, 40, new
+                            {
+                                @class = "form-control checkout-note-box",
+                                placeholder = "Nhập ghi chú cho quán hoặc tài xế giao hàng (Ví dụ: Giao giờ hành chính, gọi trước khi đến, để riêng đá...)"
+                            })
+                        </div>
+
+                        <div class="checkout-section-title">
+                            Chi tiết đơn
+                        </div>
+                        <div class="order-items-card">
+                            <div class="order-items-head d-none d-sm-flex text-center">
+                                <div class="col-sm-6 text-left pl-0">Sản phẩm</div>
+                                <div class="col-sm-2">Số lượng</div>
+                                <div class="col-sm-2">Đơn giá</div>
+                                <div class="col-sm-2 pr-0 text-right">Thành tiền</div>
+                            </div>
+
+                            @foreach (var item in Model.CartItems)
+                            {
+                                <div class="order-item-line">
+                                    <div class="row align-items-center text-center">
+                                        <div class="col-12 col-sm-6 text-left d-flex align-items-center mb-2 mb-sm-0">
+                                            <img src="@ProductImageHelper.ResolveUrl(Url, item.ProductImage)"
+                                                 alt="@item.ProductName"
+                                                 class="order-item-thumb mr-3 flex-shrink-0"
+                                                 onerror="this.onerror=null; this.src='@Url.Content("~/Images/default-tea.png")';" />
+                                            <div>
+                                                <div class="font-weight-bold" style="color: var(--heading);">@item.ProductName</div>
+                                                <div class="small text-muted">
+                                                    Size @item.SizeName, @item.SugarLevel% đường, @item.IceLevel% đá
+                                                    @if (item.ToppingNames != null && item.ToppingNames.Any())
+                                                    {
+                                                        <span> | Topping: @string.Join(", ", item.ToppingNames)</span>
+                                                    }
+                                                    @if (!string.IsNullOrEmpty(item.Note))
+                                                    {
+                                                        <span> | Ghi chú: @item.Note</span>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-4 col-sm-2 font-weight-bold">
+                                            @item.Quantity
+                                        </div>
+
+                                        <div class="col-4 col-sm-2 text-muted">
+                                            @item.UnitPriceWithToppings.ToString("N0", viCulture) ₫
+                                        </div>
+
+                                        <div class="col-4 col-sm-2 text-right font-weight-bold" style="color: var(--accent-2);">
+                                            @item.LineTotal.ToString("N0", viCulture) ₫
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- CỘT PHẢI -->
+                    <div class="col-lg-5">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="checkout-section-title mb-0">
+                                Mã khuyến mãi &amp; Chi phí
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-toggle="modal" data-target="#modalCheckoutVoucher">
+                                <i class="fas fa-ticket-alt mr-1"></i> Đổi mã
+                            </button>
+                        </div>
+
+                        <div class="summary-box-card mb-4">
+                            <div class="summary-line">
+                                <span class="text-muted">Mã khuyến mãi áp dụng:</span>
+                                <span id="lblCheckoutVoucher" class="font-weight-bold" style="color: var(--accent-2);">
+                                    @(string.IsNullOrEmpty(Model.AppliedVoucherCode) ? "Không sử dụng" : Model.AppliedVoucherCode)
+                                </span>
+                            </div>
+
+                            <div class="summary-line">
+                                <span class="text-muted">Tạm tính:</span>
+                                <span class="font-weight-bold" id="lblSubtotal">@Model.Subtotal.ToString("N0", viCulture) ₫</span>
+                            </div>
+
+                            <div class="summary-line">
+                                <span class="text-muted">Giảm giá khuyến mãi:</span>
+                                <span class="font-weight-bold text-success" id="lblDiscount">-@Model.TotalDiscount.ToString("N0", viCulture) ₫</span>
+                            </div>
+
+                            <div class="summary-line mb-0">
+                                <span class="text-muted">Phí vận chuyển:</span>
+                                <span class="font-weight-bold" id="lblShipping">@Model.ShippingFee.ToString("N0", viCulture) ₫</span>
+                            </div>
+
+                            <div class="summary-total-line">
+                                <span class="font-weight-bold" style="font-size: 1.1rem; color: var(--accent-2);">Tổng thanh toán:</span>
+                                <span class="summary-total-price" id="lblFinalTotal">@Model.FinalTotal.ToString("N0", viCulture) ₫</span>
+                            </div>
+                        </div>
+
+                        <div class="checkout-section-title">
+                            Chọn hình thức thanh toán
+                        </div>
+
+                        <div id="paymentMethodsGroup" class="mb-4">
+                            <label class="payment-option-card @(Model.PaymentMethod == "COD" ? "active" : "")">
+                                @Html.RadioButtonFor(m => m.PaymentMethod, "COD")
+                                <div>
+                                    <div class="font-weight-bold" style="color: var(--heading);">
+                                        <i class="fas fa-money-bill-wave mr-1" style="color: var(--accent-2);"></i> Thanh toán tiền mặt khi nhận hàng (COD)
+                                    </div>
+                                    <small class="text-muted">Thanh toán bằng tiền mặt trực tiếp cho nhân viên giao hàng (trạng thái chưa thanh toán cho tới khi giao xong).</small>
+                                </div>
+                            </label>
+
+                            <label class="payment-option-card @(Model.PaymentMethod == "BANK_QR" ? "active" : "")">
+                                @Html.RadioButtonFor(m => m.PaymentMethod, "BANK_QR")
+                                <div>
+                                    <div class="font-weight-bold" style="color: var(--heading);">
+                                        <i class="fas fa-qrcode mr-1" style="color: var(--accent-2);"></i> Chuyển khoản ngân hàng (QR Code)
+                                    </div>
+                                    <small class="text-muted">Quét mã QR qua ứng dụng ngân hàng (chờ đối soát xác nhận thanh toán).</small>
+                                </div>
+                            </label>
+
+                            <label class="payment-option-card @(Model.PaymentMethod == "CARD" ? "active" : "")">
+                                @Html.RadioButtonFor(m => m.PaymentMethod, "CARD")
+                                <div>
+                                    <div class="font-weight-bold" style="color: var(--heading);">
+                                        <i class="fas fa-credit-card mr-1" style="color: var(--accent-2);"></i> Thẻ ngân hàng (Credit/Debit Card)
+                                    </div>
+                                    <small class="text-muted">Ghi nhận yêu cầu thanh toán thẻ (chờ xác nhận giao dịch).</small>
+                                </div>
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn-confirm-order">
+                            <i class="fas fa-check-circle mr-2"></i> XÁC NHẬN THANH TOÁN &amp; ĐẶT HÀNG
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- MODAL ĐỔI MÃ KHUYẾN MÃI TẠI CHECKOUT -->
+<div class="modal fade" id="modalCheckoutVoucher" tabindex="-1" role="dialog" aria-labelledby="modalCheckoutVoucherLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius: 16px; background: #FFFDF8;">
+            <div class="modal-header" style="background: var(--side-title-bg); color: var(--side-title-text); border-radius: 14px 14px 0 0;">
+                <h5 class="modal-title font-weight-bold" id="modalCheckoutVoucherLabel">
+                    <i class="fas fa-ticket-alt mr-2" style="color: var(--accent-2);"></i> Áp Dụng Mã Khuyến Mãi
+                </h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Đóng">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group mb-2">
+                    <input type="text" id="txtCheckoutVoucher" class="form-control text-uppercase" placeholder="Nhập mã khuyến mãi..." value="@Model.AppliedVoucherCode" />
+                    <div class="input-group-append ml-2">
+                        <button type="button" class="btn btn-ts" id="btnApplyCheckoutVoucher">Áp dụng</button>
+                    </div>
+                </div>
+                <small id="lblModalVoucherErr" class="font-weight-bold d-block mb-3 text-danger"></small>
+
+                @if (availablePromos.Any())
+                {
+                    foreach (var p in availablePromos)
+                    {
+                        bool isPercent = string.Equals(p.discount_type, "percent", StringComparison.OrdinalIgnoreCase);
+                        <div class="d-flex justify-content-between align-items-center p-2 mb-2 rounded border bg-white">
+                            <div>
+                                <span class="font-weight-bold text-danger">@p.code</span>
+                                <small class="d-block text-muted">
+                                    @(isPercent ? ("Giảm " + p.discount_value.ToString("0.##", viCulture) + "%") : ("Giảm " + p.discount_value.ToString("N0", viCulture) + " ₫"))
+                                    | Đơn tối thiểu @p.min_order_amount.ToString("N0", viCulture) ₫
+                                </small>
+                            </div>
+                            <button type="button" class="btn btn-ts btn-sm quick-voucher" data-code="@p.code">Chọn</button>
+                        </div>
+                    }
+                }
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light btn-sm rounded-pill" id="btnClearCheckoutVoucher">Bỏ chọn mã</button>
+                <button type="button" class="btn btn-secondary btn-sm rounded-pill" data-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(document).ready(function () {
+            function formatVND(num) {
+                return Math.max(0, Math.round(num)).toLocaleString('vi-VN') + ' ₫';
+            }
+
+            $('#paymentMethodsGroup input[type="radio"]').on('change', function () {
+                $('.payment-option-card').removeClass('active');
+                $(this).closest('.payment-option-card').addClass('active');
+            });
+
+            function updateCheckoutVoucher(code) {
+                var token = $('#checkoutForm input[name="__RequestVerificationToken"]').val();
+                $.post('@Url.Action("ApplyCheckoutVoucherAjax", "ThanhToan")', {
+                    __RequestVerificationToken: token,
+                    code: code
+                }, function (res) {
+                    if (!res.success) {
+                        $('#lblModalVoucherErr').text(res.message);
+                        return;
+                    }
+                    $('#lblModalVoucherErr').text('');
+                    $('#hdnAppliedVoucherCode').val(res.code);
+                    $('#lblCheckoutVoucher').text(res.code ? res.code : 'Không sử dụng');
+                    $('#lblDiscount').text('-' + formatVND(res.discount));
+                    $('#lblShipping').text(formatVND(res.shippingFee));
+                    $('#lblFinalTotal').text(formatVND(res.finalTotal));
+                    $('#modalCheckoutVoucher').modal('hide');
+                });
+            }
+
+            $('#btnApplyCheckoutVoucher').on('click', function () {
+                updateCheckoutVoucher($('#txtCheckoutVoucher').val());
+            });
+
+            $('.quick-voucher').on('click', function () {
+                var code = $(this).data('code');
+                $('#txtCheckoutVoucher').val(code);
+                updateCheckoutVoucher(code);
+            });
+
+            $('#btnClearCheckoutVoucher').on('click', function () {
+                $('#txtCheckoutVoucher').val('');
+                updateCheckoutVoucher('');
+            });
+        });
+    </script>
+}

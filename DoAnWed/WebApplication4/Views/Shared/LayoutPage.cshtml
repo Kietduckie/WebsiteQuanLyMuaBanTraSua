@@ -461,7 +461,15 @@
         }
 
         var gio = session != null ? session["GioHang"] : null;
-        if (gio is string)
+        if (gio is int)
+        {
+            soLuongGio = (int)gio;
+        }
+        else if (gio is IEnumerable<WebApplication4.Models.cart_items>)
+        {
+            soLuongGio = ((IEnumerable<WebApplication4.Models.cart_items>)gio).Sum(ci => ci.quantity);
+        }
+        else if (gio is string)
         {
             try
             {
@@ -474,6 +482,10 @@
         {
             soLuongGio = ((System.Collections.ICollection)gio).Count;
         }
+
+        bool hasOrderHistoryRoute = typeof(WebApplication4.Controllers.AdminController).Assembly
+            .GetType("WebApplication4.Controllers.DonHangController")?
+            .GetMethod("LichSuDonHang") != null;
 
         bool hasFlashSale = false;
         if (ViewBag.HasFlashSale is bool && (bool)ViewBag.HasFlashSale)
@@ -537,7 +549,7 @@
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="@Url.Action("Index", "GioHang")">
-                        <i class="fas fa-shopping-cart"></i> Giỏ hàng (<span class="badge badge-pill badge-warning">@soLuongGio</span>)
+                        <i class="fas fa-shopping-cart"></i> Giỏ hàng (<span class="badge badge-pill badge-warning cart-badge">@soLuongGio</span>)
                     </a>
                 </li>
             </ul>
@@ -679,7 +691,10 @@
                             {
                                 <a href="@Url.Action("Index", "Admin")" class="btn btn-ts btn-sm"><i class="fas fa-tools mr-1"></i> Trang quản trị</a>
                             }
-                            <a href="@Url.Action("LichSuDonHang", "DonHang")" class="btn btn-outline-secondary btn-sm rounded-pill"><i class="fas fa-history mr-1"></i> Lịch sử đơn hàng</a>
+                            @if (hasOrderHistoryRoute)
+                            {
+                                <a href="@Url.Action("LichSuDonHang", "DonHang")" class="btn btn-outline-secondary btn-sm rounded-pill"><i class="fas fa-history mr-1"></i> Lịch sử đơn hàng</a>
+                            }
                             <a href="@Url.Action("DangXuat", "NguoiDung")" class="btn btn-danger btn-sm rounded-pill"><i class="fas fa-sign-out-alt mr-1"></i> Đăng xuất</a>
                         </div>
                     </div>
@@ -701,24 +716,17 @@
                 <div class="modal-body">
                     <div class="voucher-ticket d-flex justify-content-between align-items-center">
                         <div>
-                            <h6 class="font-weight-bold text-danger mb-1">FREESHIP</h6>
-                            <small class="text-muted">Miễn phí vận chuyển cho đơn từ 50.000đ</small>
+                            <h6 class="font-weight-bold text-danger mb-1">WELCOME10</h6>
+                            <small class="text-muted">Giảm 10% (tối đa 20.000đ) cho đơn từ 50.000đ</small>
                         </div>
-                        <button type="button" class="btn btn-ts btn-sm btn-save-voucher" data-code="FREESHIP">Lưu mã</button>
-                    </div>
-                    <div class="voucher-ticket d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="font-weight-bold text-danger mb-1">GIAM20K</h6>
-                            <small class="text-muted">Giảm trực tiếp 20.000đ cho đơn từ 100.000đ</small>
-                        </div>
-                        <button type="button" class="btn btn-ts btn-sm btn-save-voucher" data-code="GIAM20K">Lưu mã</button>
+                        <button type="button" class="btn btn-ts btn-sm btn-save-voucher" data-code="WELCOME10">Lưu mã</button>
                     </div>
                     <div class="voucher-ticket d-flex justify-content-between align-items-center mb-0">
                         <div>
-                            <h6 class="font-weight-bold text-danger mb-1">MEOW15</h6>
-                            <small class="text-muted">Giảm 15% tối đa 30.000đ cho thành viên mới</small>
+                            <h6 class="font-weight-bold text-danger mb-1">GIAM5K</h6>
+                            <small class="text-muted">Giảm 5.000đ cho đơn từ 30.000đ</small>
                         </div>
-                        <button type="button" class="btn btn-ts btn-sm btn-save-voucher" data-code="MEOW15">Lưu mã</button>
+                        <button type="button" class="btn btn-ts btn-sm btn-save-voucher" data-code="GIAM5K">Lưu mã</button>
                     </div>
                 </div>
             </div>
@@ -738,7 +746,7 @@
             }
 
             var pageSections = [];
-            $('#pageRenderBody').find('h2, h3, h4, h5').not('.card-title, .card-body h4, .card-body h5, .store-intro-overlay h3, .home-hero-banner-dark h2, .home-hero-banner h2').each(function (idx) {
+            $('#pageRenderBody').find('h2, h3, h4, h5').not('.card-title, .card-body h4, .card-body h5, .store-intro-overlay h3').each(function (idx) {
                 var $heading = $(this);
                 if ($heading.is(':hidden') || $heading.closest(':hidden').length > 0) return;
 

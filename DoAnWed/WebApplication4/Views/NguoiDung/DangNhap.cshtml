@@ -27,6 +27,7 @@
                 @using (Html.BeginForm("DangNhap", "NguoiDung", FormMethod.Post))
                 {
                     @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
 
                     <div class="form-group">
                         <label class="font-weight-bold">Email</label>

@@ -1,7 +1,7 @@
 ﻿@model WebApplication4.Models.TrangChuViewModel
 
 @{
-    ViewBag.Title = "Trang Chủ - Tiệm Trà Sữa Thơm Ngon";
+    ViewBag.Title = "Trang Chủ";
     Layout = "~/Views/Shared/LayoutPage.cshtml";
 }
 
@@ -10,7 +10,7 @@
 }
 
 @functions {
-    public string ResolveProductImage(string imgPath, string productName = "")
+    public string ResolveProductImage(string imgPath)
     {
         return WebApplication4.Helpers.ProductImageHelper.ResolveUrl(Url, imgPath);
     }
@@ -109,12 +109,12 @@
         right: 16px;
     }
 
-    /* Store Intro Hero (Nền lá trà) */
+    /* Store Intro Hero (Nền ảnh trong repo) */
     .store-intro-hero {
         position: relative;
         border-radius: 16px;
         overflow: hidden;
-        background-image: url('https://hacoocha.com/wp-content/uploads/tra-la-gi.jpg');
+        background-image: url('@Url.Content("~/Images/banner-matcha.jpg")');
         background-size: cover;
         background-position: center;
         box-shadow: 0 4px 16px var(--shadow);
@@ -123,7 +123,7 @@
     }
 
     .store-intro-overlay {
-        background: linear-gradient(135deg, rgba(44, 34, 30, 0.72), rgba(74, 58, 48, 0.62));
+        background: linear-gradient(135deg, rgba(44, 34, 30, 0.78), rgba(74, 58, 48, 0.68));
         backdrop-filter: blur(3.5px);
         -webkit-backdrop-filter: blur(3.5px);
         padding: 2.2rem 1.75rem;
@@ -146,6 +146,32 @@
             font-size: 0.98rem;
         }
 
+    /* Category pills */
+    .cat-pill {
+        background: rgba(255, 253, 248, 0.95);
+        border: 1px solid var(--border);
+        border-radius: 25px;
+        padding: 7px 16px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text);
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+        margin: 4px;
+        text-decoration: none !important;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    }
+
+        .cat-pill:hover {
+            background: var(--accent);
+            color: var(--on-accent);
+            border-color: var(--accent);
+            transform: translateY(-2px);
+        }
+
+    /* Section Headings */
     .section-title-wrap {
         display: flex;
         justify-content: space-between;
@@ -156,22 +182,23 @@
         margin-top: 10px;
     }
 
-    .section-title-wrap h3 {
-        font-size: 1.45rem;
-        font-weight: 700;
-        margin: 0;
-        color: var(--heading);
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
+        .section-title-wrap h3 {
+            font-size: 1.45rem;
+            font-weight: 700;
+            margin: 0;
+            color: var(--heading);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
 
-    .section-title-wrap a {
-        font-size: 0.95rem;
-        font-weight: 600;
-        color: var(--link);
-    }
+        .section-title-wrap a {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--link);
+        }
 
+    /* Product Cards */
     .ts-card {
         background: #FFFFFF;
         border: 1px solid var(--border);
@@ -184,16 +211,16 @@
         position: relative;
     }
 
-    .ts-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 10px 20px rgba(87, 76, 80, 0.12);
-        border-color: var(--accent-2);
-    }
+        .ts-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(87, 76, 80, 0.12);
+            border-color: var(--accent-2);
+        }
 
     .ts-card-img-wrap {
         position: relative;
         width: 100%;
-        height: 175px;
+        height: 190px;
         background: #FAF7F0;
         overflow: hidden;
         display: flex;
@@ -201,12 +228,12 @@
         justify-content: center;
     }
 
-    .ts-card-img-wrap img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        transition: transform 0.3s ease;
-    }
+        .ts-card-img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
 
     .ts-card:hover .ts-card-img-wrap img {
         transform: scale(1.05);
@@ -259,13 +286,13 @@
         -webkit-box-orient: vertical;
     }
 
-    .ts-product-name a {
-        color: var(--heading);
-    }
+        .ts-product-name a {
+            color: var(--heading);
+        }
 
-    .ts-product-name a:hover {
-        color: var(--link);
-    }
+            .ts-product-name a:hover {
+                color: var(--link);
+            }
 
     .ts-product-desc {
         font-size: 0.82rem;
@@ -300,70 +327,11 @@
         gap: 6px;
     }
 
-    .ts-card-actions .btn {
-        font-size: 0.85rem;
-        padding: 6px 10px;
-        border-radius: 8px;
-    }
-
-    /* Category pills */
-    .cat-pill {
-        background: #FFFFFF;
-        border: 1px solid var(--border);
-        border-radius: 25px;
-        padding: 8px 18px;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        color: var(--text);
-        font-weight: 600;
-        font-size: 0.92rem;
-        transition: all 0.2s ease;
-        margin: 4px;
-        text-decoration: none !important;
-    }
-
-    .cat-pill:hover {
-        background: var(--accent);
-        color: var(--on-accent);
-        border-color: var(--accent);
-        transform: translateY(-2px);
-    }
-
-    /* Policy boxes */
-    .policy-box {
-        background: #FFFFFF;
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 18px 14px;
-        text-align: center;
-        height: 100%;
-        transition: transform 0.2s ease;
-    }
-
-    .policy-box:hover {
-        transform: translateY(-3px);
-    }
-
-    .policy-icon {
-        font-size: 2rem;
-        margin-bottom: 10px;
-        display: inline-block;
-    }
-
-    .policy-title {
-        font-weight: 700;
-        font-size: 0.98rem;
-        color: var(--heading);
-        margin-bottom: 4px;
-    }
-
-    .policy-desc {
-        font-size: 0.82rem;
-        color: var(--muted);
-        margin-bottom: 0;
-    }
-
+        .ts-card-actions .btn {
+            font-size: 0.85rem;
+            padding: 6px 10px;
+            border-radius: 8px;
+        }
 </style>
 
 <!-- BANNER ĐÔI -->
@@ -400,15 +368,27 @@
 
 <div class="store-intro-hero">
     <div class="store-intro-overlay">
-        <h3 class="mb-2">Chào Mừng Đến Với MILKTEA STORE</h3>
-        <p class="mb-0">
+        <h3 class="mb-2">CHÀO MỪNG ĐẾN VỚI MILKTEA STORE</h3>
+        <p>
             Hành trình đánh thức vị giác từ những búp trà nguyên lá tuyển chọn vùng cao nguyên, kết hợp cùng sữa tươi thanh khiết và trân châu thủ công nấu mới mỗi ngày. Mỗi ly trà tại MILKTEA STORE đều được pha chế tỉ mỉ theo khẩu vị riêng của bạn — đậm đà, trọn hương và sảng khoái.
         </p>
+        @if (Model != null && Model.DanhMucNoiBat != null && Model.DanhMucNoiBat.Any())
+        {
+            <div class="mt-2">
+                @foreach (var cat in Model.DanhMucNoiBat)
+                {
+                    <a href="@Url.Action("Index", "SanPham", new { maLoai = cat.id })" class="cat-pill">
+                        <span>@GetCategoryIcon(cat.name)</span>
+                        <span>@cat.name</span>
+                    </a>
+                }
+            </div>
+        }
     </div>
 </div>
 
 <!-- ============================================== -->
-<!-- 3. MÓN BÁN CHẠY NHẤT (BEST SELLER) -->
+<!-- 1. MÓN BÁN CHẠY NHẤT (BEST SELLER) -->
 <!-- ============================================== -->
 <div class="section-title-wrap">
     <h3>🔥 Món Bán Chạy / Nổi Bật</h3>
@@ -427,8 +407,9 @@
                         <span class="ts-badge ts-badge-hot">BEST SELLER</span>
                     }
                     <div class="ts-card-img-wrap">
-                        <img src="@ResolveProductImage(item.image, item.name)" 
-                             alt="@item.name" />
+                        <img src="@ResolveProductImage(item.image)"
+                             alt="@item.name"
+                             onerror="this.onerror=null; this.src='@Url.Content("~/Images/default-tea.png")';" />
                     </div>
                     <div class="ts-card-body">
                         <span class="ts-category-tag">@(item.categories != null ? item.categories.name : "Trà sữa")</span>
@@ -459,96 +440,55 @@
 </div>
 
 <!-- ============================================== -->
-<!-- 4. THỰC ĐƠN ĐA DẠNG DÀNH CHO BẠN -->
+<!-- 2. THỰC ĐƠN ĐA DẠNG DÀNH CHO BẠN -->
 <!-- ============================================== -->
 <div class="section-title-wrap mt-2">
     <h3>✨ Món Mới & Đa Dạng Hương Vị</h3>
     <a href="@Url.Action("Index", "SanPham")">Xem thực đơn đầy đủ &rarr;</a>
 </div>
 
-@if (Model != null && Model.DanhMucNoiBat != null)
-{
-    foreach (var cat in Model.DanhMucNoiBat)
+<div class="row">
+    @if (Model != null && Model.SanPhamMoi != null && Model.SanPhamMoi.Any())
     {
-        var prodsInCat = Model.TatCaSanPham != null
-            ? Model.TatCaSanPham.Where(p => p.category_id == cat.id).ToList()
-            : new List<WebApplication4.Models.products>();
-
-        if (prodsInCat.Any())
+        foreach (var item in Model.SanPhamMoi)
         {
-            <div class="section-title-wrap mt-3" id="cat-sec-@cat.id">
-                <h3>@GetCategoryIcon(cat.name) @cat.name</h3>
-                <a href="@Url.Action("Index", "SanPham", new { maLoai = cat.id })">Xem tất cả @cat.name &rarr;</a>
-            </div>
-
-            <div class="row">
-                @foreach (var item in prodsInCat)
-                {
-                    <div class="col-12 col-sm-6 col-lg-3 mb-4">
-                        <div class="ts-card">
-                            @if (item.is_featured)
-                            {
-                                <span class="ts-badge ts-badge-hot">HOT</span>
-                            }
-                            <div class="ts-card-img-wrap">
-                                <img src="@ResolveProductImage(item.image, item.name)" 
-                                     alt="@item.name" />
-                            </div>
-                            <div class="ts-card-body">
-                                <span class="ts-category-tag">@(item.categories != null ? item.categories.name : cat.name)</span>
-                                <div class="ts-product-name">
-                                    <a href="@Url.Action("Details", "SanPham", new { id = item.id })" title="@item.name">
-                                        @item.name
-                                    </a>
-                                </div>
-                                <p class="ts-product-desc" title="@item.description">
-                                    @(string.IsNullOrEmpty(item.description) ? "Thức uống thơm ngon pha chế từ trà tươi mỗi ngày." : item.description)
-                                </p>
-                                <div class="ts-price-box">
-                                    <span class="ts-current-price">@item.price.ToString("N0") đ</span>
-                                </div>
-                                <div class="ts-card-actions">
-                                    <a href="@Url.Action("Details", "SanPham", new { id = item.id })" class="btn btn-outline-primary flex-fill">
-                                        Chi tiết
-                                    </a>
-                                    <a href="@Url.Action("Details", "SanPham", new { id = item.id })" class="btn btn-ts flex-fill">
-                                        Chọn món
-                                    </a>
-                                </div>
-                            </div>
+            <div class="col-12 col-sm-6 col-lg-3 mb-4">
+                <div class="ts-card">
+                    @if (item.is_featured)
+                    {
+                        <span class="ts-badge ts-badge-hot">HOT</span>
+                    }
+                    <div class="ts-card-img-wrap">
+                        <img src="@ResolveProductImage(item.image)"
+                             alt="@item.name"
+                             onerror="this.onerror=null; this.src='@Url.Content("~/Images/default-tea.png")';" />
+                    </div>
+                    <div class="ts-card-body">
+                        <span class="ts-category-tag">@(item.categories != null ? item.categories.name : "Trà sữa")</span>
+                        <div class="ts-product-name">
+                            <a href="@Url.Action("Details", "SanPham", new { id = item.id })" title="@item.name">
+                                @item.name
+                            </a>
+                        </div>
+                        <p class="ts-product-desc" title="@item.description">
+                            @(string.IsNullOrEmpty(item.description) ? "Thức uống thơm ngon pha chế từ trà tươi mỗi ngày." : item.description)
+                        </p>
+                        <div class="ts-price-box">
+                            <span class="ts-current-price">@item.price.ToString("N0") đ</span>
+                        </div>
+                        <div class="ts-card-actions">
+                            <a href="@Url.Action("Details", "SanPham", new { id = item.id })" class="btn btn-outline-primary flex-fill">
+                                Chi tiết
+                            </a>
+                            <a href="@Url.Action("Details", "SanPham", new { id = item.id })" class="btn btn-ts flex-fill">
+                                Chọn món
+                            </a>
                         </div>
                     </div>
-                }
+                </div>
             </div>
         }
     }
-}
-
-<!-- ============================================== -->
-<!-- 5. CAM KẾT DỊCH VỤ -->
-<!-- ============================================== -->
-<div class="row mt-4 mb-3">
-    <div class="col-12 col-md-4 mb-3">
-        <div class="policy-box">
-            <span class="policy-icon">🍃</span>
-            <div class="policy-title">100% Trà Tươi Hảo Hạng</div>
-            <p class="policy-desc">Chắt lọc từ những búp trà tươi tuyển chọn, đảm bảo an toàn & thanh khiết.</p>
-        </div>
-    </div>
-    <div class="col-12 col-md-4 mb-3">
-        <div class="policy-box">
-            <span class="policy-icon">🧋</span>
-            <div class="policy-title">Topping Nấu Mới Mỗi Ngày</div>
-            <p class="policy-desc">Trân châu dẻo bùi, thạch giòn sần sật được nấu mới liên tục trong ngày.</p>
-        </div>
-    </div>
-    <div class="col-12 col-md-4 mb-3">
-        <div class="policy-box">
-            <span class="policy-icon">🛵</span>
-            <div class="policy-title">Giao Hàng Siêu Tốc</div>
-            <p class="policy-desc">Đóng gói cẩn thận, giữ trọn độ lạnh và hương vị thơm ngon tận tay bạn.</p>
-        </div>
-    </div>
 </div>
 
 @section scripts {
@@ -585,7 +525,6 @@
 
             $(window).on('resize', updateBannerPosition);
 
-            // Tự động chuyển banner sau mỗi 5s
             var bannerInterval = setInterval(function () {
                 var visibleCount = window.innerWidth < 768 ? 1 : 2;
                 var maxIndex = Math.max(0, totalSlides - visibleCount);
@@ -605,15 +544,5 @@
                 }
             );
         });
-
-        window.addEventListener("error", function (e) {
-            var el = e.target;
-            if (el && el.tagName === "IMG") {
-                var fallback = "@Url.Content("~/Images/default-tea.png")";
-                if (el.getAttribute("src") !== fallback) {
-                    el.setAttribute("src", fallback);
-                }
-            }
-        }, true);
     </script>
 }
