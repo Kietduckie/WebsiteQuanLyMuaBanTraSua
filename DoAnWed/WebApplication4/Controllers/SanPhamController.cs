@@ -194,41 +194,65 @@ namespace WebApplication4.Controllers
                 }
             }
 
-            // 2. Danh sách Size (nếu là thức uống; nếu là topping thì không có size)
+            // 2. Danh sách Size lấy từ bảng product_sizes
             var dsSize = new List<TuyChonSize>();
-            if (product.category_id != 4)
+            if (dbAvailable)
             {
-                dsSize.Add(new TuyChonSize { MaSize = "M", TenSize = "Size Vừa (M)", GiaCongThem = 0, MacDinh = true });
-                dsSize.Add(new TuyChonSize { MaSize = "L", TenSize = "Size Lớn (L)", GiaCongThem = 6000, MacDinh = false });
+                var dbSizes = db.product_sizes
+                    .Where(s => s.product_id == product.id && s.status)
+                    .OrderBy(s => s.extra_price)
+                    .ThenBy(s => s.id)
+                    .ToList();
+
+                if (!dbSizes.Any() && product.category_id != 4)
+                {
+                    var sizeM = new product_sizes { product_id = product.id, size_name = "M", extra_price = 0m, status = true };
+                    var sizeL = new product_sizes { product_id = product.id, size_name = "L", extra_price = 5000m, status = true };
+                    db.product_sizes.Add(sizeM);
+                    db.product_sizes.Add(sizeL);
+                    db.SaveChanges();
+                    dbSizes = new List<product_sizes> { sizeM, sizeL };
+                }
+
+                for (int i = 0; i < dbSizes.Count; i++)
+                {
+                    var s = dbSizes[i];
+                    string label = s.size_name == "M"
+                        ? "Size Vừa (M)"
+                        : (s.size_name == "L" ? "Size Lớn (L)" : "Size " + s.size_name);
+                    dsSize.Add(new TuyChonSize
+                    {
+                        Id = s.id,
+                        MaSize = s.size_name,
+                        TenSize = label,
+                        GiaCongThem = s.extra_price,
+                        MacDinh = (i == 0)
+                    });
+                }
+            }
+            else if (product.category_id != 4)
+            {
+                dsSize.Add(new TuyChonSize { Id = 1, MaSize = "M", TenSize = "Size Vừa (M)", GiaCongThem = 0, MacDinh = true });
+                dsSize.Add(new TuyChonSize { Id = 2, MaSize = "L", TenSize = "Size Lớn (L)", GiaCongThem = 6000, MacDinh = false });
             }
 
-            // 3. Danh sách Topping
+            // 3. Danh sách Topping lấy trực tiếp từ bảng toppings (vì cart_item_toppings FK tới toppings.id)
             var dsTopping = new List<TuyChonTopping>();
             if (product.category_id != 4)
             {
                 if (dbAvailable)
                 {
-                    var dbToppings = db.products.Where(p => p.category_id == 4 && p.status).ToList();
-                    if (dbToppings.Any())
-                    {
-                        dsTopping = dbToppings.Select(t => new TuyChonTopping
+                    dsTopping = db.toppings
+                        .Where(t => t.status)
+                        .OrderBy(t => t.id)
+                        .Select(t => new TuyChonTopping
                         {
                             Id = t.id,
                             TenTopping = t.name,
                             Gia = t.price,
                             HinhAnh = t.image
-                        }).ToList();
-                    }
-                    else
-                    {
-                        dsTopping = db.toppings.Where(t => t.status).Select(t => new TuyChonTopping
-                        {
-                            Id = t.id,
-                            TenTopping = t.name,
-                            Gia = t.price,
-                            HinhAnh = t.image
-                        }).ToList();
-                    }
+                        })
+                        .ToList();
                 }
                 else
                 {

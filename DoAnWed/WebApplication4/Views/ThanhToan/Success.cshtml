@@ -1,0 +1,153 @@
+@model WebApplication4.Models.orders
+@using System.Globalization
+
+@{
+    ViewBag.Title = "Đặt hàng thành công";
+    Layout = "~/Views/Shared/LayoutPage.cshtml";
+    var viCulture = CultureInfo.GetCultureInfo("vi-VN");
+    decimal shippingFee = Math.Max(0m, Model.total - Math.Max(0m, Model.subtotal - Model.discount_amount));
+
+    string paymentStatusText = string.Equals(Model.payment_status, "paid", StringComparison.OrdinalIgnoreCase)
+        ? "Đã thanh toán"
+        : "Chưa thanh toán";
+
+    string orderStatusText;
+    switch ((Model.status ?? "").ToLowerInvariant())
+    {
+        case "completed":
+            orderStatusText = "Hoàn thành";
+            break;
+        case "cancelled":
+            orderStatusText = "Đã hủy";
+            break;
+        case "processing":
+            orderStatusText = "Đang pha chế / giao";
+            break;
+        default:
+            orderStatusText = "Đơn mới (Chờ xác nhận)";
+            break;
+    }
+}
+
+<div class="container my-4">
+    <div class="card border-0 shadow-sm" style="border-radius: 16px; background: #FFFDF8; border: 1px solid var(--border) !important;">
+        <div class="card-body p-4 p-md-5">
+            <div class="text-center mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                     style="width: 76px; height: 76px; background: rgba(39, 174, 96, 0.14); color: #27AE60; font-size: 2.3rem;">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h3 class="font-weight-bold mb-1" style="color: var(--heading);">Đặt Hàng Thành Công!</h3>
+                <p class="text-muted mb-2">
+                    Cảm ơn bạn đã đặt món tại <strong>MILKTEA STORE</strong>. Mã đơn hàng của bạn là
+                    <span class="badge badge-warning px-3 py-1 font-weight-bold">#@Model.id</span>.
+                </p>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-6 mb-3 mb-md-0">
+                    <div class="p-3 rounded h-100" style="background: #FAF5E6; border: 1px solid var(--border);">
+                        <h6 class="font-weight-bold mb-3" style="color: var(--accent-2);">
+                            <i class="fas fa-shipping-fast mr-1"></i> Thông tin nhận hàng
+                        </h6>
+                        <p class="mb-1"><strong>Người nhận:</strong> @Model.receiver_name</p>
+                        <p class="mb-1"><strong>Số điện thoại:</strong> @Model.phone</p>
+                        <p class="mb-0"><strong>Địa chỉ:</strong> @Model.delivery_address</p>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="p-3 rounded h-100" style="background: #FAF5E6; border: 1px solid var(--border);">
+                        <h6 class="font-weight-bold mb-3" style="color: var(--accent-2);">
+                            <i class="fas fa-receipt mr-1"></i> Thông tin thanh toán
+                        </h6>
+                        <p class="mb-1"><strong>Ngày đặt:</strong> @Model.created_at.ToString("dd/MM/yyyy HH:mm")</p>
+                        <p class="mb-1"><strong>Phương thức:</strong> @Model.payment_method</p>
+                        <p class="mb-1">
+                            <strong>Thanh toán:</strong>
+                            <span class="badge @(Model.payment_status == "paid" ? "badge-success" : "badge-secondary")">@paymentStatusText</span>
+                        </p>
+                        <p class="mb-0">
+                            <strong>Trạng thái đơn:</strong>
+                            <span class="badge badge-info">@orderStatusText</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <h6 class="font-weight-bold mb-3" style="color: var(--heading);">
+                <i class="fas fa-mug-hot mr-1"></i> Chi tiết sản phẩm đã đặt
+            </h6>
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered bg-white mb-0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Món</th>
+                            <th class="text-center">SL</th>
+                            <th class="text-right">Đơn giá ly</th>
+                            <th class="text-right">Thành tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.order_items)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="font-weight-bold">@item.product_name_snapshot</div>
+                                    <small class="text-muted">
+                                        Size @item.size_name_snapshot, @item.sugar_level% đường, @item.ice_level% đá
+                                        @if (item.order_item_toppings != null && item.order_item_toppings.Any())
+                                        {
+                                            <span> | Topping: @string.Join(", ", item.order_item_toppings.Select(t => t.quantity > 1 ? $"{t.topping_name_snapshot} (x{t.quantity})" : t.topping_name_snapshot))</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(item.note))
+                                        {
+                                            <span> | Ghi chú: @item.note</span>
+                                        }
+                                    </small>
+                                </td>
+                                <td class="text-center">@item.quantity</td>
+                                <td class="text-right">@item.unit_price.ToString("N0", viCulture) ₫</td>
+                                <td class="text-right font-weight-bold">@item.line_total.ToString("N0", viCulture) ₫</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row justify-content-end mb-4">
+                <div class="col-md-6 col-lg-5">
+                    <div class="p-3 rounded" style="background: #FAF5E6; border: 1px solid var(--border);">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Tạm tính:</span>
+                            <span class="font-weight-bold">@Model.subtotal.ToString("N0", viCulture) ₫</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">
+                                Giảm giá @(Model.promotions != null ? $"({Model.promotions.code})" : ""):
+                            </span>
+                            <span class="font-weight-bold text-success">-@Model.discount_amount.ToString("N0", viCulture) ₫</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Phí vận chuyển:</span>
+                            <span class="font-weight-bold">@shippingFee.ToString("N0", viCulture) ₫</span>
+                        </div>
+                        <hr class="my-2" />
+                        <div class="d-flex justify-content-between align-items-baseline">
+                            <span class="font-weight-bold" style="color: var(--heading);">Tổng thanh toán:</span>
+                            <span class="font-weight-bold" style="font-size: 1.35rem; color: var(--accent-2);">@Model.total.ToString("N0", viCulture) ₫</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center d-flex flex-wrap justify-content-center" style="gap: 12px;">
+                <a href="@Url.Action("Index", "TrangChu")" class="btn btn-ts px-4">
+                    <i class="fas fa-home mr-1"></i> Về trang chủ
+                </a>
+                <a href="@Url.Action("Index", "SanPham")" class="btn btn-outline-secondary rounded-pill px-4">
+                    <i class="fas fa-utensils mr-1"></i> Tiếp tục chọn món
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

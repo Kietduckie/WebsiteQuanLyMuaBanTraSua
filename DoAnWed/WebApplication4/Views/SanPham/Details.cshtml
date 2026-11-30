@@ -541,7 +541,8 @@
                     : Model.SanPham.description)
             </p>
 
-            <form id="formProductOptions" onsubmit="event.preventDefault(); addToCart();">
+            <form id="formProductOptions" onsubmit="event.preventDefault(); addToCart(false);">
+                @Html.AntiForgeryToken()
                 <!-- 1. TÙY CHỌN SIZE (Chỉ áp dụng cho đồ uống) -->
                 @if (Model.DanhSachSize != null && Model.DanhSachSize.Any())
                 {
@@ -553,7 +554,7 @@
                             @foreach (var s in Model.DanhSachSize)
                             {
                                 <label class="option-pill-label">
-                                    <input type="radio" name="optSize" value="@s.MaSize" data-price="@s.GiaCongThem.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                    <input type="radio" name="optSize" value="@s.Id" data-size-name="@s.MaSize" data-price="@s.GiaCongThem.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                                            @(s.MacDinh ? "checked" : "") onchange="calculatePrice()" />
                                     <span class="option-pill-btn">
                                         @s.TenSize @(s.GiaCongThem > 0 ? "(+" + s.GiaCongThem.ToString("N0") + "đ)" : "")
@@ -567,6 +568,8 @@
                 <!-- 2. TÙY CHỌN LƯỢNG ĐƯỜNG & LƯỢNG ĐÁ (Chỉ áp dụng cho đồ uống) -->
                 @if (Model.DanhSachDuong != null && Model.DanhSachDuong.Any() && Model.SanPham.category_id != 4)
                 {
+                    int[] sugarValues = new[] { 100, 70, 50, 30, 0 };
+                    int[] iceValues = new[] { 100, 70, 50, 0, 0 };
                     <div class="row">
                         <!-- Chọn Đường -->
                         <div class="col-12 col-sm-6 mb-3">
@@ -577,8 +580,9 @@
                                 @for (int i = 0; i < Model.DanhSachDuong.Count; i++)
                                 {
                                     var duong = Model.DanhSachDuong[i];
+                                    int sVal = i < sugarValues.Length ? sugarValues[i] : 100;
                                     <label class="option-pill-label">
-                                        <input type="radio" name="optDuong" value="@duong" @(i == 0 ? "checked" : "") />
+                                        <input type="radio" name="optDuong" value="@sVal" data-label="@duong" @(i == 0 ? "checked" : "") />
                                         <span class="option-pill-btn">@duong</span>
                                     </label>
                                 }
@@ -594,8 +598,9 @@
                                 @for (int i = 0; i < Model.DanhSachDa.Count; i++)
                                 {
                                     var da = Model.DanhSachDa[i];
+                                    int iVal = i < iceValues.Length ? iceValues[i] : 100;
                                     <label class="option-pill-label">
-                                        <input type="radio" name="optDa" value="@da" @(i == 0 ? "checked" : "") />
+                                        <input type="radio" name="optDa" value="@iVal" data-label="@da" @(i == 0 ? "checked" : "") />
                                         <span class="option-pill-btn">@da</span>
                                     </label>
                                 }
@@ -630,6 +635,14 @@
                     </div>
                 }
 
+                <!-- 3b. GHI CHÚ RIÊNG -->
+                <div class="mb-3">
+                    <div class="option-group-title">
+                        <i class="fas fa-sticky-note text-warning"></i> Ghi chú món (tùy chọn):
+                    </div>
+                    <input type="text" id="txtItemNote" class="form-control" maxlength="255" placeholder="Ví dụ: ít đá, thêm ống hút, để đá riêng..." />
+                </div>
+
                 <!-- 4. CHỌN SỐ LƯỢNG & NÚT THÊM VÀO GIỎ HÀNG -->
                 <div class="dt-action-box">
                     <div class="row align-items-center">
@@ -656,7 +669,7 @@
                         <a href="@Url.Action("Index", "SanPham", new { maLoai = Model.SanPham.category_id })" class="btn btn-outline-secondary rounded-pill px-3 mr-auto">
                             <i class="fas fa-arrow-left mr-1"></i> Quay lại thực đơn
                         </a>
-                        <button type="button" class="btn btn-add-cart" onclick="addToCart()">
+                        <button type="button" class="btn btn-add-cart" onclick="addToCart(false)">
                             <i class="fas fa-cart-plus mr-1"></i> Thêm vào giỏ hàng
                         </button>
                         <button type="button" class="btn btn-buy-now ml-2" onclick="buyNow()">
@@ -765,62 +778,112 @@
             }
         }
 
-        // Xử lý thêm vào giỏ hàng (sẵn sàng tích hợp sang TV3)
-        function addToCart() {
-            var qty = parseInt(document.getElementById('txtQuantity').value) || 1;
-            var size = "M";
+        // Xử lý thêm vào giỏ hàng thật qua GioHang/AddToCart
+        function addToCart(redirectToCheckout) {
+            var qty = parseInt(document.getElementById('txtQuantity').value, 10) || 1;
+            var sizeId = null;
+            var sizeName = "M";
             var sizeRadios = document.getElementsByName('optSize');
             for (var i = 0; i < sizeRadios.length; i++) {
                 if (sizeRadios[i].checked) {
-                    size = sizeRadios[i].value;
+                    sizeId = parseInt(sizeRadios[i].value, 10);
+                    sizeName = sizeRadios[i].getAttribute('data-size-name') || "M";
                     break;
                 }
             }
 
-            var toppings = [];
-            var toppingChecks = document.getElementsByName('optTopping');
-            for (var j = 0; j < toppingChecks.length; j++) {
-                if (toppingChecks[j].checked) {
-                    toppings.push(toppingChecks[j].getAttribute('data-name'));
+            var sugarLevel = 100;
+            var sugarRadios = document.getElementsByName('optDuong');
+            for (var s = 0; s < sugarRadios.length; s++) {
+                if (sugarRadios[s].checked) {
+                    sugarLevel = parseInt(sugarRadios[s].value, 10);
+                    break;
                 }
             }
 
+            var iceLevel = 100;
+            var iceLabel = "";
+            var iceRadios = document.getElementsByName('optDa');
+            for (var k = 0; k < iceRadios.length; k++) {
+                if (iceRadios[k].checked) {
+                    iceLevel = parseInt(iceRadios[k].value, 10);
+                    iceLabel = iceRadios[k].getAttribute('data-label') || "";
+                    break;
+                }
+            }
+
+            var toppingIds = [];
+            var toppingNames = [];
+            var toppingChecks = document.getElementsByName('optTopping');
+            for (var j = 0; j < toppingChecks.length; j++) {
+                if (toppingChecks[j].checked) {
+                    toppingIds.push(parseInt(toppingChecks[j].value, 10));
+                    toppingNames.push(toppingChecks[j].getAttribute('data-name'));
+                }
+            }
+
+            var noteInput = document.getElementById('txtItemNote');
+            var noteText = noteInput ? noteInput.value.trim() : "";
+            if (iceLabel && iceLabel.indexOf("Để đá riêng") !== -1) {
+                noteText = noteText ? (noteText + " | Để đá riêng") : "Để đá riêng";
+            }
+
+            var token = $('#formProductOptions input[name="__RequestVerificationToken"]').val();
             var totalText = document.getElementById('displayTotalPrice').innerText;
 
-            // Hiển thị Toast thông báo
-            var toast = document.getElementById('cartToast');
-            var toastTitle = document.getElementById('toastTitle');
-            var toastDesc = document.getElementById('toastDesc');
+            $.ajax({
+                url: '@Url.Action("AddToCart", "GioHang")',
+                type: 'POST',
+                traditional: true,
+                data: {
+                    __RequestVerificationToken: token,
+                    product_id: @Model.SanPham.id,
+                    product_size_id: sizeId,
+                    quantity: qty,
+                    sugar_level: sugarLevel,
+                    ice_level: iceLevel,
+                    note: noteText,
+                    topping_ids: toppingIds
+                },
+                success: function (res) {
+                    if (!res || !res.success) {
+                        alert((res && res.message) ? res.message : "Không thể thêm món vào giỏ hàng.");
+                        return;
+                    }
 
-            toastTitle.innerText = "Đã thêm " + qty + " ly vào giỏ hàng!";
-            var desc = "Size: " + size;
-            if (toppings.length > 0) {
-                desc += " | Topping: " + toppings.join(', ');
-            }
-            desc += " (" + totalText + ")";
-            toastDesc.innerText = desc;
+                    $('.cart-badge, .cart-count, .badge-cart').text(res.totalItems);
 
-            toast.style.display = 'flex';
-            setTimeout(function () {
-                toast.style.display = 'none';
-            }, 3500);
+                    if (redirectToCheckout) {
+                        window.location.href = '@Url.Action("Checkout", "ThanhToan")';
+                        return;
+                    }
 
-            // Cập nhật số lượng hiển thị trên Badge giỏ hàng Navbar (nếu có)
-            var cartBadges = document.querySelectorAll('.cart-count, .badge-cart');
-            cartBadges.forEach(function (b) {
-                var currentCount = parseInt(b.innerText) || 0;
-                b.innerText = currentCount + qty;
+                    var toast = document.getElementById('cartToast');
+                    var toastTitle = document.getElementById('toastTitle');
+                    var toastDesc = document.getElementById('toastDesc');
+
+                    toastTitle.innerText = res.message || ("Đã thêm " + qty + " ly vào giỏ hàng!");
+                    var desc = "Size: " + sizeName;
+                    if (toppingNames.length > 0) {
+                        desc += " | Topping: " + toppingNames.join(', ');
+                    }
+                    desc += " (" + totalText + ")";
+                    toastDesc.innerText = desc;
+
+                    toast.style.background = '#27AE60';
+                    toast.style.display = 'flex';
+                    setTimeout(function () {
+                        toast.style.display = 'none';
+                    }, 3500);
+                },
+                error: function () {
+                    alert("Đã xảy ra lỗi khi thêm sản phẩm vào giỏ hàng. Vui lòng thử lại.");
+                }
             });
         }
 
         function buyNow() {
-            addToCart();
-            var toastTitle = document.getElementById('toastTitle');
-            var toastDesc = document.getElementById('toastDesc');
-            if (toastTitle && toastDesc) {
-                toastTitle.innerText = "Đã chuẩn bị đơn Mua Ngay!";
-                toastDesc.innerText = "Món đã được thêm vào đơn hàng. Sẵn sàng chuyển tiếp sang module Thanh toán (TV3).";
-            }
+            addToCart(true);
         }
 
         // Bắt lỗi ảnh fallback an toàn không gây lỗi TypeScript
