@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Entity;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Web.Mvc;
 using WebApplication4.Models;
 
@@ -11,8 +13,113 @@ namespace WebApplication4.Controllers
     {
         private QuanLyMuaBanTraSuaEntities db = new QuanLyMuaBanTraSuaEntities();
 
+        // ----------------------------------------------------------------
+        // Helpers: accent/case-insensitive (including đ/d) multi-token matcher
+        // ----------------------------------------------------------------
+        private static string NormalizeSearchText(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+
+            var sb = new StringBuilder(text.Length);
+            foreach (char c in text.Normalize(NormalizationForm.FormD))
+            {
+                var cat = CharUnicodeInfo.GetUnicodeCategory(c);
+                if (cat != UnicodeCategory.NonSpacingMark)
+                    sb.Append(c);
+            }
+
+            return sb.ToString()
+                .Normalize(NormalizationForm.FormC)
+                .Replace('đ', 'd')
+                .Replace('Đ', 'D')
+                .ToLowerInvariant()
+                .Trim();
+        }
+
+        private static string[] TokenizeSearchQuery(string query)
+        {
+            string normalized = NormalizeSearchText(query);
+            if (string.IsNullOrEmpty(normalized))
+                return new string[0];
+
+            return normalized.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        private static bool IsProductMatch(products product, string[] tokens)
+        {
+            if (product == null || !product.status || product.categories == null || !product.categories.status)
+                return false;
+
+            if (tokens == null || tokens.Length == 0)
+                return true;
+
+            string searchable = string.Concat(
+                NormalizeSearchText(product.name), " ",
+                NormalizeSearchText(product.categories.name), " ",
+                NormalizeSearchText(product.description)
+            );
+
+            foreach (string token in tokens)
+            {
+                if (!searchable.Contains(token))
+                    return false;
+            }
+
+            return true;
+        }
+
+        // ----------------------------------------------------------------
+        // GET: SanPham/SearchTypeahead?q=tra+sua
+        // Returns max 5 active products in active categories as JSON
+        // for the navbar typeahead. Click goes to Index with highlight=id.
+        // ----------------------------------------------------------------
+        [HttpGet]
+        public JsonResult SearchTypeahead(string q)
+        {
+            string trimmedQuery = (q ?? string.Empty).Trim();
+            string[] tokens = TokenizeSearchQuery(trimmedQuery);
+            if (tokens.Length == 0)
+                return Json(new { results = new object[0] }, JsonRequestBehavior.AllowGet);
+
+            List<products> allProds;
+
+            try
+            {
+                allProds = db.products
+                    .Include(p => p.categories)
+                    .Where(p => p.status && p.categories != null && p.categories.status)
+                    .ToList();
+            }
+            catch
+            {
+                allProds = GetMockProducts()
+                    .Where(p => p.status && p.categories != null && p.categories.status)
+                    .ToList();
+            }
+
+            string normalizedQuery = NormalizeSearchText(trimmedQuery);
+            var matches = allProds
+                .Where(p => IsProductMatch(p, tokens))
+                .OrderByDescending(p => NormalizeSearchText(p.name).Contains(normalizedQuery))
+                .ThenByDescending(p => tokens.All(t => NormalizeSearchText(p.name).Contains(t)))
+                .ThenByDescending(p => p.is_featured)
+                .ThenByDescending(p => p.id)
+                .Take(5)
+                .Select(p => new
+                {
+                    id    = p.id,
+                    name  = p.name,
+                    price = p.price.ToString("N0", CultureInfo.GetCultureInfo("vi-VN")) + " ₫",
+                    cat   = p.categories != null ? p.categories.name : "",
+                    url   = Url.Action("Index", "SanPham", new { tuKhoa = trimmedQuery, highlight = p.id })
+                })
+                .ToList();
+
+            return Json(new { results = matches }, JsonRequestBehavior.AllowGet);
+        }
+
         // GET: SanPham (Danh sách & Bộ lọc sản phẩm - Nhiệm vụ TV2 Phần 3)
-        public ActionResult Index(int? maLoai, string tuKhoa, string sort, string mucGia, int page = 1)
+        public ActionResult Index(int? maLoai, string tuKhoa, string sort, string mucGia, int? highlight, int page = 1)
         {
             int pageSize = 12; // Hiển thị 12 món / trang (3 hàng x 4 cột)
             if (page < 1) page = 1;
@@ -28,7 +135,7 @@ namespace WebApplication4.Controllers
                 // Khi kết nối CSDL thành công, chỉ lấy dữ liệu thật (không trộn sản phẩm mẫu)
                 allProducts = db.products
                     .Include(p => p.categories)
-                    .Where(p => p.status && p.categories.status)
+                    .Where(p => p.status && p.categories != null && p.categories.status)
                     .ToList();
                 allCategories = db.categories
                     .Where(c => c.status)
@@ -38,11 +145,16 @@ namespace WebApplication4.Controllers
             catch
             {
                 // Dự phòng trường hợp CSDL chưa kết nối
-                allProducts = mockProds;
-                allCategories = mockCats;
+                allProducts = mockProds
+                    .Where(p => p.status && p.categories != null && p.categories.status)
+                    .ToList();
+                allCategories = mockCats
+                    .Where(c => c.status)
+                    .OrderBy(c => c.id)
+                    .ToList();
             }
 
-            var query = allProducts.AsQueryable();
+            IEnumerable<products> query = allProducts;
 
             // 1. Lọc theo Danh mục (maLoai)
             string tenLoaiHienTai = "Tất Cả Sản Phẩm";
@@ -56,18 +168,32 @@ namespace WebApplication4.Controllers
                 }
             }
 
-            // 2. Tìm kiếm theo Từ khóa (tuKhoa)
-            if (!string.IsNullOrWhiteSpace(tuKhoa))
+            // 2. Tìm kiếm theo Từ khóa (tuKhoa) và mở rộng sản phẩm liên quan khi có highlight
+            products highlightedProduct = null;
+            if (highlight.HasValue && highlight.Value > 0)
             {
-                string kw = tuKhoa.Trim().ToLower();
-                query = query.Where(p => (p.name != null && p.name.ToLower().Contains(kw)) ||
-                                         (p.description != null && p.description.ToLower().Contains(kw)));
+                highlightedProduct = allProducts.FirstOrDefault(p => p.id == highlight.Value);
+            }
+
+            string[] searchTokens = TokenizeSearchQuery(tuKhoa);
+            bool hasSearch = searchTokens.Length > 0;
+
+            if (highlightedProduct != null)
+            {
+                query = query.Where(p =>
+                    p.id == highlightedProduct.id ||
+                    p.category_id == highlightedProduct.category_id ||
+                    (hasSearch && IsProductMatch(p, searchTokens)));
+            }
+            else if (hasSearch)
+            {
+                query = query.Where(p => IsProductMatch(p, searchTokens));
             }
 
             // 3. Lọc theo Mức giá (mucGia)
             if (!string.IsNullOrWhiteSpace(mucGia))
             {
-                switch (mucGia.ToLower())
+                switch (mucGia.Trim().ToLowerInvariant())
                 {
                     case "duoi30":
                         query = query.Where(p => p.price < 30000);
@@ -81,30 +207,71 @@ namespace WebApplication4.Controllers
                 }
             }
 
-            // 4. Sắp xếp (sort)
-            switch (sort)
+            // 4. Sắp xếp (sort) & ghim highlight lên đầu trước khi phân trang
+            if (highlightedProduct != null)
             {
-                case "gia-tang":
-                    query = query.OrderBy(p => p.price);
-                    break;
-                case "gia-giam":
-                    query = query.OrderByDescending(p => p.price);
-                    break;
-                case "banchay":
-                    query = query.OrderByDescending(p => p.is_featured).ThenBy(p => p.name);
-                    break;
-                case "moi-nhat":
-                default:
-                    query = query.OrderByDescending(p => p.id);
-                    break;
+                switch (sort)
+                {
+                    case "gia-tang":
+                        query = query
+                            .OrderByDescending(p => p.id == highlightedProduct.id)
+                            .ThenBy(p => p.price)
+                            .ThenByDescending(p => p.id);
+                        break;
+                    case "gia-giam":
+                        query = query
+                            .OrderByDescending(p => p.id == highlightedProduct.id)
+                            .ThenByDescending(p => p.price)
+                            .ThenByDescending(p => p.id);
+                        break;
+                    case "banchay":
+                        query = query
+                            .OrderByDescending(p => p.id == highlightedProduct.id)
+                            .ThenByDescending(p => p.is_featured)
+                            .ThenBy(p => p.name);
+                        break;
+                    case "moi-nhat":
+                    default:
+                        query = query
+                            .OrderByDescending(p => p.id == highlightedProduct.id)
+                            .ThenByDescending(p => hasSearch && p.category_id == highlightedProduct.category_id && IsProductMatch(p, searchTokens))
+                            .ThenByDescending(p => hasSearch && IsProductMatch(p, searchTokens))
+                            .ThenByDescending(p => p.category_id == highlightedProduct.category_id)
+                            .ThenByDescending(p => p.id);
+                        break;
+                }
+            }
+            else
+            {
+                switch (sort)
+                {
+                    case "gia-tang":
+                        query = query.OrderBy(p => p.price);
+                        break;
+                    case "gia-giam":
+                        query = query.OrderByDescending(p => p.price);
+                        break;
+                    case "banchay":
+                        query = query.OrderByDescending(p => p.is_featured).ThenBy(p => p.name);
+                        break;
+                    case "moi-nhat":
+                    default:
+                        query = query.OrderByDescending(p => p.id);
+                        break;
+                }
             }
 
-            int totalItems = query.Count();
+            // 5. Phân trang sau khi đã sắp xếp và ghim highlight
+            List<products> orderedList = query.ToList();
+            int totalItems = orderedList.Count;
             int totalPages = (int)Math.Ceiling((double)totalItems / pageSize);
             if (totalPages == 0) totalPages = 1;
             if (page > totalPages) page = totalPages;
 
-            var pagedList = query.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            List<products> pagedList = orderedList
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
 
             var viewModel = new DanhSachSanPhamViewModel
             {

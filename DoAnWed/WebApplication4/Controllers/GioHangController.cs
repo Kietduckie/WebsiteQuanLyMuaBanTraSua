@@ -21,11 +21,14 @@ namespace WebApplication4.Controllers
             var viewModels = CartService.BuildCartViewModels(db, userCart.id);
             CartService.SyncCartSessionBadge(db, Session, userCart.id);
 
+            int? userId = CartService.GetCurrentUserId(Session);
+            string guestKey = userId.HasValue ? null : VoucherService.GetExistingGuestKey(HttpContext);
+
             string savedCode = Session["CartVoucher"] as string ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(savedCode))
             {
                 decimal subtotal = viewModels.Sum(x => x.LineTotal);
-                var preview = PromotionService.PreviewPromotion(db, savedCode, subtotal);
+                var preview = VoucherService.PreviewCartOrCheckoutVoucher(db, userId, guestKey, savedCode, subtotal);
                 if (preview.IsValid)
                 {
                     ViewBag.AppliedVoucher = preview.Code;
@@ -36,6 +39,7 @@ namespace WebApplication4.Controllers
                     Session.Remove("CartVoucherType");
                     Session.Remove("CartVoucherDiscount");
                     ViewBag.AppliedVoucher = string.Empty;
+                    ViewBag.VoucherWarning = preview.Message;
                 }
             }
             else
@@ -43,6 +47,7 @@ namespace WebApplication4.Controllers
                 ViewBag.AppliedVoucher = string.Empty;
             }
 
+            ViewBag.WalletVouchers = VoucherService.GetWallet(db, userId, guestKey);
             ViewBag.AvailablePromotions = CartService.GetActivePromotions(db);
             return View(viewModels);
         }
@@ -328,7 +333,7 @@ namespace WebApplication4.Controllers
 
         private object EvaluateVoucherPreview(string code, decimal subtotal, bool updateSession)
         {
-            string cleanCode = PromotionService.NormalizeCode(code);
+            string cleanCode = VoucherService.NormalizeVoucherCode(code);
             if (string.IsNullOrEmpty(cleanCode))
             {
                 if (updateSession)
@@ -348,19 +353,25 @@ namespace WebApplication4.Controllers
                 };
             }
 
-            var preview = PromotionService.PreviewPromotion(db, cleanCode, subtotal);
+            int? userId = CartService.GetCurrentUserId(Session);
+            string guestKey = userId.HasValue ? null : VoucherService.GetExistingGuestKey(HttpContext);
+
+            var preview = VoucherService.PreviewCartOrCheckoutVoucher(db, userId, guestKey, cleanCode, subtotal);
             if (!preview.IsValid)
             {
+                bool cleared = false;
                 if (updateSession && string.Equals(Session["CartVoucher"] as string, cleanCode, StringComparison.OrdinalIgnoreCase))
                 {
                     Session.Remove("CartVoucher");
                     Session.Remove("CartVoucherType");
                     Session.Remove("CartVoucherDiscount");
+                    cleared = true;
                 }
 
                 return new
                 {
                     success = false,
+                    cleared,
                     message = preview.Message
                 };
             }

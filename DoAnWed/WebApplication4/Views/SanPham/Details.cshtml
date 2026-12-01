@@ -489,7 +489,14 @@
                 {
                     <span class="dt-badge">HOT SELLER</span>
                 }
-                <img src="@ResolveProductImage(Model.SanPham.image, Model.SanPham.name)" alt="@Model.SanPham.name" id="mainProductImg" />
+                @if (WebApplication4.Helpers.ProductImageHelper.HasValidImage(Model.SanPham.image))
+                {
+                    <img src="@ResolveProductImage(Model.SanPham.image, Model.SanPham.name)" alt="@Model.SanPham.name" id="mainProductImg" />
+                }
+                else
+                {
+                    @WebApplication4.Helpers.ProductImageHelper.RenderPlaceholder(Model.SanPham.name, Model.SanPham.categories != null ? Model.SanPham.categories.name : null, true)
+                }
             </div>
 
             <!-- Cam kết chất lượng -->
@@ -622,7 +629,14 @@
                                 <label class="topping-item-label">
                                     <input type="checkbox" name="optTopping" value="@tp.Id" data-name="@tp.TenTopping" data-price="@tp.Gia.ToString(System.Globalization.CultureInfo.InvariantCulture)" onchange="calculatePrice()" />
                                     <div class="topping-card">
-                                        <img src="@ResolveProductImage(tp.HinhAnh, tp.TenTopping)" alt="@tp.TenTopping" />
+                                        @if (WebApplication4.Helpers.ProductImageHelper.HasValidImage(tp.HinhAnh))
+                        {
+                            <img src="@ResolveProductImage(tp.HinhAnh, tp.TenTopping)" alt="@tp.TenTopping" />
+                        }
+                        else
+                        {
+                            <span style="width:38px;height:38px;border-radius:8px;background:#FAF7F0;border:1px dashed var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;">🧋</span>
+                        }
                                         <div>
                                             <p class="tp-name">@tp.TenTopping</p>
                                             <p class="tp-price">+@tp.Gia.ToString("N0")đ</p>
@@ -696,7 +710,14 @@
                 <div class="col-12 col-sm-6 col-lg-3 mb-4">
                     <div class="ts-card">
                         <div class="ts-card-img-wrap">
-                            <img src="@ResolveProductImage(item.image, item.name)" alt="@item.name" />
+                            @if (WebApplication4.Helpers.ProductImageHelper.HasValidImage(item.image))
+                            {
+                                <img src="@ResolveProductImage(item.image, item.name)" alt="@item.name" />
+                            }
+                            else
+                            {
+                                @WebApplication4.Helpers.ProductImageHelper.RenderPlaceholder(item.name, item.categories != null ? item.categories.name : null, false)
+                            }
                         </div>
                         <div class="ts-card-body">
                             <span class="small text-muted font-weight-bold text-uppercase mb-1">

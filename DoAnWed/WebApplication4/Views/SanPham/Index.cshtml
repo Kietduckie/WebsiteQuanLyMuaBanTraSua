@@ -3,6 +3,8 @@
 @{
     ViewBag.Title = Model.TenLoaiHienTai + " - Thực Đơn MilkTea Store";
     Layout = "~/Views/Shared/LayoutPage.cshtml";
+    int highlightId = 0;
+    int.TryParse(Request.QueryString["highlight"], out highlightId);
 }
 
 @section Sidebar {
@@ -276,15 +278,24 @@
     <div class="row">
         @foreach (var item in Model.DanhSachSanPham)
         {
-            <div class="col-12 col-sm-6 col-lg-3 mb-4">
-                <div class="ts-card">
+            bool isHighlighted = highlightId > 0 && item.id == highlightId;
+            string hlId    = isHighlighted ? "highlighted-product" : null;
+            string hlStyle = isHighlighted ? "border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(188,106,82,.35);" : null;
+            <div class="col-12 col-sm-6 col-lg-3 mb-4" id="@hlId">
+                <div class="ts-card" style="@hlStyle">
                     @if (item.is_featured)
                     {
                         <span class="ts-badge ts-badge-hot">BEST SELLER</span>
                     }
                     <div class="ts-card-img-wrap">
-                        <img src="@ResolveProductImage(item.image, item.name)" 
-                             alt="@item.name" />
+                        @if (WebApplication4.Helpers.ProductImageHelper.HasValidImage(item.image))
+                        {
+                            <img src="@ResolveProductImage(item.image, item.name)" alt="@item.name" />
+                        }
+                        else
+                        {
+                            @WebApplication4.Helpers.ProductImageHelper.RenderPlaceholder(item.name, item.categories != null ? item.categories.name : null, false)
+                        }
                     </div>
                     <div class="ts-card-body">
                         <span class="ts-category-tag">@(item.categories != null ? item.categories.name : "Trà sữa")</span>
@@ -316,12 +327,13 @@
     <!-- THANH PHÂN TRANG (PAGINATION) -->
     if (Model.TongSoTrang > 1)
     {
+        int? routeHighlight = highlightId > 0 ? (int?)highlightId : null;
         <div class="d-flex justify-content-center mt-3 mb-4">
             <nav aria-label="Phân trang sản phẩm">
                 <ul class="pagination pagination-custom">
                     <!-- Nút Trang trước -->
                     <li class="page-item @(Model.TrangHienTai <= 1 ? "disabled" : "")">
-                        <a class="page-link" href="@Url.Action("Index", "SanPham", new { page = Model.TrangHienTai - 1, maLoai = Model.MaLoaiHienTai, tuKhoa = Model.TuKhoa, mucGia = Model.MucGia, sort = Model.Sort })" aria-label="Trước">
+                        <a class="page-link" href="@Url.Action("Index", "SanPham", new { page = Model.TrangHienTai - 1, maLoai = Model.MaLoaiHienTai, tuKhoa = Model.TuKhoa, mucGia = Model.MucGia, sort = Model.Sort, highlight = routeHighlight })" aria-label="Trước">
                             <i class="fas fa-chevron-left"></i>
                         </a>
                     </li>
@@ -330,7 +342,7 @@
                     @for (int p = 1; p <= Model.TongSoTrang; p++)
                     {
                         <li class="page-item @(p == Model.TrangHienTai ? "active" : "")">
-                            <a class="page-link" href="@Url.Action("Index", "SanPham", new { page = p, maLoai = Model.MaLoaiHienTai, tuKhoa = Model.TuKhoa, mucGia = Model.MucGia, sort = Model.Sort })">
+                            <a class="page-link" href="@Url.Action("Index", "SanPham", new { page = p, maLoai = Model.MaLoaiHienTai, tuKhoa = Model.TuKhoa, mucGia = Model.MucGia, sort = Model.Sort, highlight = routeHighlight })">
                                 @p
                             </a>
                         </li>
@@ -338,7 +350,7 @@
 
                     <!-- Nút Trang sau -->
                     <li class="page-item @(Model.TrangHienTai >= Model.TongSoTrang ? "disabled" : "")">
-                        <a class="page-link" href="@Url.Action("Index", "SanPham", new { page = Model.TrangHienTai + 1, maLoai = Model.MaLoaiHienTai, tuKhoa = Model.TuKhoa, mucGia = Model.MucGia, sort = Model.Sort })" aria-label="Sau">
+                        <a class="page-link" href="@Url.Action("Index", "SanPham", new { page = Model.TrangHienTai + 1, maLoai = Model.MaLoaiHienTai, tuKhoa = Model.TuKhoa, mucGia = Model.MucGia, sort = Model.Sort, highlight = routeHighlight })" aria-label="Sau">
                             <i class="fas fa-chevron-right"></i>
                         </a>
                     </li>
@@ -369,6 +381,10 @@ else
             var mucGia = document.getElementById("selectMucGia").value;
             var sort = document.getElementById("selectSort").value;
             var url = '@Url.Action("Index", "SanPham")?maLoai=@(Model.MaLoaiHienTai)&tuKhoa=@(Url.Encode(Model.TuKhoa))';
+            @if (highlightId > 0)
+            {
+                <text>url += '&highlight=@highlightId';</text>
+            }
             if (mucGia) {
                 url += '&mucGia=' + encodeURIComponent(mucGia);
             }
@@ -388,5 +404,26 @@ else
                 }
             }
         }, true);
+
+        // Scroll to highlighted product (chosen via typeahead)
+        @if (highlightId > 0)
+        {
+            <text>
+        (function () {
+            var el = document.getElementById('highlighted-product');
+            if (el) {
+                setTimeout(function () {
+                    var top = el.getBoundingClientRect().top + window.pageYOffset - 120;
+                    var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    if (prefersReducedMotion) {
+                        window.scrollTo(0, Math.max(0, top));
+                    } else {
+                        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+                    }
+                }, 220);
+            }
+        })();
+            </text>
+        }
     </script>
 }

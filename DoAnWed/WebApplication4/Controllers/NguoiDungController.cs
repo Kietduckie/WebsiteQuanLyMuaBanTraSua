@@ -123,8 +123,9 @@ namespace WebApplication4.Controllers
             Session["UserName"] = taiKhoan.name;
             Session["UserRole"] = taiKhoan.role;
 
-            // Gộp giỏ khách trước khi đăng nhập (nếu có) và đồng bộ badge giỏ hàng
+            // Gộp giỏ khách và ví voucher khách trước khi đăng nhập (nếu có) và đồng bộ badge giỏ hàng
             CartService.MergeGuestCartOnLogin(db, Session, taiKhoan.id);
+            VoucherService.MergeGuestVouchersOnLogin(db, HttpContext, taiKhoan.id);
 
             if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
             {

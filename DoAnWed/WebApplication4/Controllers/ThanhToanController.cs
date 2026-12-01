@@ -69,7 +69,7 @@ namespace WebApplication4.Controllers
             string savedVoucher = Session["CartVoucher"] as string ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(savedVoucher))
             {
-                var preview = PromotionService.PreviewPromotion(db, savedVoucher, model.Subtotal);
+                var preview = VoucherService.PreviewCartOrCheckoutVoucher(db, userId, null, savedVoucher, model.Subtotal);
                 if (preview.IsValid)
                 {
                     model.AppliedVoucherCode = preview.Code;
@@ -78,14 +78,12 @@ namespace WebApplication4.Controllers
                 }
                 else
                 {
-                    Session.Remove("CartVoucher");
-                    Session.Remove("CartVoucherType");
-                    Session.Remove("CartVoucherDiscount");
+                    ClearVoucherSession();
                     ViewBag.VoucherWarning = preview.Message;
                 }
             }
 
-            ViewBag.AvailablePromotions = CartService.GetActivePromotions(db);
+            PopulateCheckoutViewBags(userId.Value);
             return View(model);
         }
 
@@ -116,31 +114,26 @@ namespace WebApplication4.Controllers
             form.CartItems = cartItems;
             form.Subtotal = cartItems.Sum(x => x.LineTotal);
             form.ShippingFee = DEFAULT_SHIPPING_FEE;
-            ViewBag.AvailablePromotions = CartService.GetActivePromotions(db);
+            PopulateCheckoutViewBags(userId.Value);
 
             string paymentMethod = (form.PaymentMethod ?? "COD").Trim().ToUpperInvariant();
             if (!AllowedPaymentMethods.Contains(paymentMethod))
             {
                 ModelState.AddModelError("PaymentMethod", "Phương thức thanh toán không hợp lệ.");
             }
+            else if (!VoucherService.IsPaymentMethodAvailable(db, paymentMethod))
+            {
+                ModelState.AddModelError("PaymentMethod", "Phương thức thanh toán trực tuyến này hiện chưa khả dụng vì chưa cấu hình cổng thanh toán. Vui lòng chọn COD.");
+            }
             form.PaymentMethod = paymentMethod;
 
             string voucherCode = !string.IsNullOrWhiteSpace(form.AppliedVoucherCode)
-                ? form.AppliedVoucherCode
-                : (Session["CartVoucher"] as string ?? string.Empty);
+                ? VoucherService.NormalizeVoucherCode(form.AppliedVoucherCode)
+                : VoucherService.NormalizeVoucherCode(Session["CartVoucher"] as string);
 
             if (!ModelState.IsValid)
             {
-                if (!string.IsNullOrWhiteSpace(voucherCode))
-                {
-                    var preview = PromotionService.PreviewPromotion(db, voucherCode, form.Subtotal);
-                    if (preview.IsValid)
-                    {
-                        form.AppliedVoucherCode = preview.Code;
-                        form.VoucherType = "ITEM";
-                        form.ItemDiscount = preview.DiscountAmount;
-                    }
-                }
+                RestoreOrClearPreviewOnInvalidForm(form, userId.Value, voucherCode);
                 return View(form);
             }
 
@@ -148,33 +141,93 @@ namespace WebApplication4.Controllers
             {
                 try
                 {
+                    var dbCartItems = db.cart_items.Where(ci => ci.cart_id == userCart.id).ToList();
+
+                    if (!dbCartItems.Any())
+                    {
+                        TempData["Error"] = "Giỏ hàng của bạn hiện đang trống. Vui lòng thêm sản phẩm trước khi đặt hàng.";
+                        return RedirectToAction("Index", "GioHang");
+                    }
+
+                    var configurations = (from ci in db.cart_items
+                                          where ci.cart_id == userCart.id
+                                          join p in db.products on ci.product_id equals p.id
+                                          join c in db.categories on p.category_id equals c.id
+                                          join s in db.product_sizes on ci.product_size_id equals s.id
+                                          select new
+                                          {
+                                              ci.id,
+                                              ProductName = p.name,
+                                              SizeName = s.size_name,
+                                              UnitPrice = p.price + s.extra_price,
+                                              ProductAvailable = p.status && c.status,
+                                              SizeAvailable = s.status && s.product_id == ci.product_id,
+                                              Toppings = (from ct in db.cart_item_toppings
+                                                          where ct.cart_item_id == ci.id
+                                                          join t in db.toppings on ct.topping_id equals t.id into matches
+                                                          from t in matches.DefaultIfEmpty()
+                                                          select new
+                                                          {
+                                                              Id = ct.topping_id,
+                                                              Name = t.name,
+                                                              Price = (decimal?)t.price,
+                                                              Available = (bool?)t.status,
+                                                              Quantity = ct.quantity
+                                                          }).ToList()
+                                          }).ToDictionary(x => x.id);
+
+                    foreach (var ci in dbCartItems)
+                    {
+                        if (!configurations.TryGetValue(ci.id, out var config))
+                        {
+                            ModelState.AddModelError(string.Empty, "Một sản phẩm trong giỏ hiện không còn được bán. Vui lòng kiểm tra lại giỏ hàng.");
+                        }
+                        else if (!config.ProductAvailable)
+                        {
+                            ModelState.AddModelError(string.Empty, $"Sản phẩm \"{config.ProductName}\" hiện không còn được bán.");
+                        }
+                        else if (!config.SizeAvailable || config.Toppings.Any(t => t.Available != true))
+                        {
+                            ModelState.AddModelError(string.Empty, $"Kích cỡ hoặc topping của \"{config.ProductName}\" không còn khả dụng. Vui lòng cập nhật giỏ hàng.");
+                        }
+                    }
+
+                    if (!ModelState.IsValid)
+                    {
+                        RestoreOrClearPreviewOnInvalidForm(form, userId.Value, voucherCode);
+                        return View(form);
+                    }
+
+                    var lineTotals = dbCartItems.ToDictionary(ci => ci.id, ci =>
+                    {
+                        var config = configurations[ci.id];
+                        return (config.UnitPrice + config.Toppings.Sum(t => t.Price.GetValueOrDefault() * t.Quantity)) * ci.quantity;
+                    });
+                    form.Subtotal = lineTotals.Values.Sum();
+
                     int? promotionId = null;
+                    int? walletVoucherId = null;
                     decimal discountAmount = 0m;
 
                     if (!string.IsNullOrWhiteSpace(voucherCode))
                     {
-                        var promoResult = PromotionService.ApplyPromotionInTransaction(db, voucherCode, form.Subtotal);
-                        if (!promoResult.IsValid)
+                        var voucherResult = VoucherService.PrepareAndLockVoucherInTransaction(db, userId.Value, voucherCode, form.Subtotal);
+                        if (!voucherResult.IsValid)
                         {
                             transaction.Rollback();
-                            Session.Remove("CartVoucher");
-                            Session.Remove("CartVoucherType");
-                            Session.Remove("CartVoucherDiscount");
-                            form.AppliedVoucherCode = string.Empty;
-                            form.VoucherType = string.Empty;
-                            form.ItemDiscount = 0m;
-                            ModelState.AddModelError(string.Empty, promoResult.Message);
+                            ResetInvalidVoucherState(form, voucherResult.Message);
                             return View(form);
                         }
 
-                        promotionId = promoResult.PromotionId;
-                        discountAmount = promoResult.DiscountAmount;
+                        promotionId = voucherResult.PromotionId;
+                        walletVoucherId = voucherResult.IsWalletVoucher ? voucherResult.WalletVoucherId : null;
+                        discountAmount = voucherResult.DiscountAmount;
                     }
 
                     decimal finalTotal = Math.Max(0m, form.Subtotal - discountAmount) + form.ShippingFee;
 
                     // 1. Lưu bảng orders
-                    // Chưa có cổng thanh toán xác nhận thực tế nên mọi đơn mới (kể cả COD) đều ở trạng thái unpaid
+                    // Chưa có cổng thanh toán xác nhận thực tế nên đơn mới (COD) ở trạng thái unpaid / new
                     var order = new orders
                     {
                         user_id = userId.Value,
@@ -193,22 +246,24 @@ namespace WebApplication4.Controllers
                     db.orders.Add(order);
                     db.SaveChanges();
 
+                    // 1b. Chỉ tiêu thụ voucher ví bên trong giao dịch đặt hàng thành công (recheck expiry & ownership)
+                    if (walletVoucherId.HasValue)
+                    {
+                        bool consumed = VoucherService.ConsumeLockedWalletVoucherInTransaction(
+                            db, userId.Value, walletVoucherId.Value, order.id);
+
+                        if (!consumed)
+                        {
+                            transaction.Rollback();
+                            ResetInvalidVoucherState(form, "Mã voucher vừa hết hạn hoặc đã được sử dụng. Đơn hàng chưa được tạo.");
+                            return View(form);
+                        }
+                    }
+
                     // 2. Lưu bảng order_items & order_item_toppings (snapshot tên & giá tại thời điểm mua)
-                    var dbCartItems = db.cart_items.Where(ci => ci.cart_id == userCart.id).ToList();
                     foreach (var ci in dbCartItems)
                     {
-                        var prod = db.products.Find(ci.product_id);
-                        var size = db.product_sizes.Find(ci.product_size_id);
-
-                        decimal unitPrice = (prod != null ? prod.price : 0m) + (size != null ? size.extra_price : 0m);
-
-                        var ciToppings = (from cit in db.cart_item_toppings
-                                          where cit.cart_item_id == ci.id
-                                          join t in db.toppings on cit.topping_id equals t.id
-                                          select new { cit, t }).ToList();
-
-                        decimal toppingPerCup = ciToppings.Sum(x => x.t.price * x.cit.quantity);
-                        decimal lineTotal = (unitPrice + toppingPerCup) * ci.quantity;
+                        var config = configurations[ci.id];
 
                         string itemNote = ci.note;
                         if (!string.IsNullOrWhiteSpace(form.OrderNote))
@@ -229,27 +284,27 @@ namespace WebApplication4.Controllers
                             order_id = order.id,
                             product_id = ci.product_id,
                             product_size_id = ci.product_size_id,
-                            product_name_snapshot = prod != null ? prod.name : "Sản phẩm",
-                            size_name_snapshot = size != null ? size.size_name : "M",
+                            product_name_snapshot = config.ProductName,
+                            size_name_snapshot = config.SizeName,
                             quantity = ci.quantity,
-                            unit_price = unitPrice,
+                            unit_price = config.UnitPrice,
                             sugar_level = ci.sugar_level,
                             ice_level = ci.ice_level,
                             note = itemNote,
-                            line_total = lineTotal
+                            line_total = lineTotals[ci.id]
                         };
                         db.order_items.Add(orderItem);
                         db.SaveChanges();
 
-                        foreach (var top in ciToppings)
+                        foreach (var top in config.Toppings)
                         {
                             db.order_item_toppings.Add(new order_item_toppings
                             {
                                 order_item_id = orderItem.id,
-                                topping_id = top.t.id,
-                                topping_name_snapshot = top.t.name,
-                                unit_price = top.t.price,
-                                quantity = top.cit.quantity
+                                topping_id = top.Id,
+                                topping_name_snapshot = top.Name,
+                                unit_price = top.Price.GetValueOrDefault(),
+                                quantity = top.Quantity
                             });
                         }
                     }
@@ -279,16 +334,15 @@ namespace WebApplication4.Controllers
                     transaction.Commit();
 
                     Session.Remove("GioHang");
-                    Session.Remove("CartVoucher");
-                    Session.Remove("CartVoucherType");
-                    Session.Remove("CartVoucherDiscount");
+                    ClearVoucherSession();
 
                     return RedirectToAction("Success", new { id = order.id });
                 }
-                catch (Exception ex)
+                catch
                 {
                     transaction.Rollback();
-                    ModelState.AddModelError(string.Empty, "Không thể tạo đơn hàng: " + ex.Message);
+                    RestoreOrClearPreviewOnInvalidForm(form, userId.Value, voucherCode);
+                    ModelState.AddModelError(string.Empty, "Không thể tạo đơn hàng lúc này. Vui lòng kiểm tra lại và thử lại.");
                     return View(form);
                 }
             }
@@ -315,12 +369,10 @@ namespace WebApplication4.Controllers
                 ShippingFee = DEFAULT_SHIPPING_FEE
             };
 
-            string cleanCode = PromotionService.NormalizeCode(code);
+            string cleanCode = VoucherService.NormalizeVoucherCode(code);
             if (string.IsNullOrEmpty(cleanCode))
             {
-                Session.Remove("CartVoucher");
-                Session.Remove("CartVoucherType");
-                Session.Remove("CartVoucherDiscount");
+                ClearVoucherSession();
                 return Json(new
                 {
                     success = true,
@@ -332,12 +384,22 @@ namespace WebApplication4.Controllers
                 });
             }
 
-            var preview = PromotionService.PreviewPromotion(db, cleanCode, subtotal);
+            var preview = VoucherService.PreviewCartOrCheckoutVoucher(db, userId, null, cleanCode, subtotal);
             if (!preview.IsValid)
             {
+                bool cleared = false;
+                if (string.Equals(Session["CartVoucher"] as string, cleanCode, StringComparison.OrdinalIgnoreCase))
+                {
+                    ClearVoucherSession();
+                    cleared = true;
+                }
+
                 return Json(new
                 {
                     success = false,
+                    cleared,
+                    shippingFee = tempModel.ShippingFee,
+                    finalTotal = tempModel.FinalTotal,
                     message = preview.Message
                 });
             }
@@ -394,6 +456,53 @@ namespace WebApplication4.Controllers
             }
 
             return View(order);
+        }
+
+        private void PopulateCheckoutViewBags(int userId)
+        {
+            ViewBag.AvailablePromotions = CartService.GetActivePromotions(db);
+            ViewBag.WalletVouchers = VoucherService.GetWallet(db, userId, null);
+            ViewBag.BankQrAvailable = VoucherService.IsPaymentMethodAvailable(db, "BANK_QR");
+            ViewBag.CardAvailable = VoucherService.IsPaymentMethodAvailable(db, "CARD");
+        }
+
+        private void ClearVoucherSession()
+        {
+            Session.Remove("CartVoucher");
+            Session.Remove("CartVoucherType");
+            Session.Remove("CartVoucherDiscount");
+        }
+
+        private void ResetInvalidVoucherState(ThanhToan form, string errorMessage)
+        {
+            ClearVoucherSession();
+            ModelState.Remove("AppliedVoucherCode");
+            form.AppliedVoucherCode = string.Empty;
+            form.VoucherType = string.Empty;
+            form.ItemDiscount = 0m;
+            ModelState.AddModelError(string.Empty, errorMessage);
+        }
+
+        private void RestoreOrClearPreviewOnInvalidForm(ThanhToan form, int userId, string voucherCode)
+        {
+            if (string.IsNullOrWhiteSpace(voucherCode)) return;
+
+            var preview = VoucherService.PreviewCartOrCheckoutVoucher(db, userId, null, voucherCode, form.Subtotal);
+            if (preview.IsValid)
+            {
+                form.AppliedVoucherCode = preview.Code;
+                form.VoucherType = "ITEM";
+                form.ItemDiscount = preview.DiscountAmount;
+            }
+            else
+            {
+                ClearVoucherSession();
+                ModelState.Remove("AppliedVoucherCode");
+                form.AppliedVoucherCode = string.Empty;
+                form.VoucherType = string.Empty;
+                form.ItemDiscount = 0m;
+                ViewBag.VoucherWarning = preview.Message;
+            }
         }
 
         protected override void Dispose(bool disposing)

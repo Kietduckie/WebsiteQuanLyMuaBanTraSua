@@ -1,0 +1,135 @@
+@model IEnumerable<WebApplication4.Models.toppings>
+@using System.Globalization
+@using WebApplication4.Helpers
+
+@{
+    ViewBag.Title = "Quản lý topping";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var viCulture = CultureInfo.GetCultureInfo("vi-VN");
+    string tuKhoa = ViewBag.TuKhoa as string ?? "";
+    string trangThai = ViewBag.TrangThai as string ?? "";
+}
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="mb-0 fw-bold text-dark">
+            <i class="bi bi-plus-circle me-2 text-warning"></i>Danh sách topping
+        </h5>
+        <a href="@Url.Action("Create", "ToppingAdmin")" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg"></i> Thêm topping mới
+        </a>
+    </div>
+
+    <div class="card-body">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+        }
+
+        <form method="get" action="@Url.Action("Index", "ToppingAdmin")" class="row g-2 mb-3">
+            <div class="col-md-5">
+                <input type="text" name="tuKhoa" value="@tuKhoa" class="form-control form-control-sm" placeholder="Tìm kiếm theo tên topping..." />
+            </div>
+            <div class="col-md-4">
+                <select name="trangThai" class="form-select form-select-sm">
+                    <option value="" @(string.IsNullOrEmpty(trangThai) ? "selected" : "")>-- Tất cả trạng thái --</option>
+                    <option value="dang-ban" @(trangThai == "dang-ban" ? "selected" : "")>Đang bán (Hiển thị)</option>
+                    <option value="ngung-ban" @(trangThai == "ngung-ban" ? "selected" : "")>Ngừng bán (Đã ẩn)</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-1">
+                <button type="submit" class="btn btn-outline-primary btn-sm flex-fill">
+                    <i class="bi bi-search"></i> Lọc
+                </button>
+                <a href="@Url.Action("Index", "ToppingAdmin")" class="btn btn-outline-secondary btn-sm" title="Đặt lại">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+            </div>
+        </form>
+
+        @if (Model != null && Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 70px;">Mã</th>
+                            <th style="width: 80px;">Hình ảnh</th>
+                            <th>Tên topping</th>
+                            <th style="width: 150px;">Đơn giá</th>
+                            <th style="width: 140px;">Trạng thái</th>
+                            <th style="width: 150px;" class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            string imgUrl = ProductImageHelper.ResolveUrl(Url, item.image);
+                            <tr>
+                                <td class="fw-semibold text-secondary">#@item.id</td>
+                                <td>
+                                    <img src="@imgUrl" alt="@item.name" class="rounded object-fit-cover shadow-sm" style="width: 48px; height: 48px;" />
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-dark">@item.name</div>
+                                </td>
+                                <td>
+                                    <span class="fw-bold text-success">@item.price.ToString("N0", viCulture) đ</span>
+                                </td>
+                                <td>
+                                    @if (item.status)
+                                    {
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                                            <i class="bi bi-check-circle me-1"></i>Đang bán
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1">
+                                            <i class="bi bi-eye-slash me-1"></i>Ngừng bán
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="@Url.Action("Edit", "ToppingAdmin", new { id = item.id })" class="btn btn-outline-primary" title="Chỉnh sửa topping">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        @using (Html.BeginForm("ToggleStatus", "ToppingAdmin", new { id = item.id }, FormMethod.Post, new { @class = "d-inline", onsubmit = "return confirm('Bạn có chắc muốn thay đổi trạng thái bán của topping này?');" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn @(item.status ? "btn-outline-warning" : "btn-outline-success")" title="@(item.status ? "Ẩn / Ngừng bán" : "Mở bán lại")">
+                                                <i class="bi @(item.status ? "bi-eye-slash" : "bi-eye")"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
+                <h6 class="text-secondary fw-semibold">Không tìm thấy topping nào phù hợp</h6>
+                <p class="text-muted small mb-3">Thử thay đổi bộ lọc tìm kiếm hoặc thêm topping mới.</p>
+                <a href="@Url.Action("Create", "ToppingAdmin")" class="btn btn-primary btn-sm">
+                    <i class="bi bi-plus-lg"></i> Thêm topping mới
+                </a>
+            </div>
+        }
+    </div>
+</div>
