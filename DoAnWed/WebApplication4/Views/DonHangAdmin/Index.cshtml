@@ -1,0 +1,206 @@
+@model IEnumerable<WebApplication4.Models.orders>
+@using System.Globalization
+
+@{
+    ViewBag.Title = "Quản lý đơn hàng";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var viCulture = CultureInfo.GetCultureInfo("vi-VN");
+
+    string tuKhoa = ViewBag.TuKhoa as string ?? "";
+    string trangThai = ViewBag.TrangThai as string ?? "";
+    string paymentStatus = ViewBag.PaymentStatus as string ?? "";
+    string tuNgay = ViewBag.TuNgay as string ?? "";
+    string denNgay = ViewBag.DenNgay as string ?? "";
+
+    int countAll = Model != null ? Model.Count() : 0;
+    int countNew = Model != null ? Model.Count(o => string.Equals(o.status, "new", StringComparison.OrdinalIgnoreCase)) : 0;
+    int countProcessing = Model != null ? Model.Count(o => string.Equals(o.status, "processing", StringComparison.OrdinalIgnoreCase)) : 0;
+    int countCompleted = Model != null ? Model.Count(o => string.Equals(o.status, "completed", StringComparison.OrdinalIgnoreCase)) : 0;
+    int countCancelled = Model != null ? Model.Count(o => string.Equals(o.status, "cancelled", StringComparison.OrdinalIgnoreCase)) : 0;
+}
+
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="mb-0 fw-bold text-dark">
+            <i class="bi bi-receipt-cutoff me-2 text-warning"></i>Quản lý đơn hàng
+        </h5>
+        <div class="d-flex gap-2">
+            <span class="badge bg-light text-dark border">Tổng hiển thị: @countAll đơn</span>
+        </div>
+    </div>
+
+    <div class="card-body">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+        }
+
+        <!-- Thanh thống kê nhanh -->
+        <div class="row g-2 mb-3">
+            <div class="col-6 col-md-3">
+                <div class="p-2 border rounded bg-warning-subtle text-dark text-center">
+                    <div class="small fw-semibold">Đơn mới</div>
+                    <div class="fs-5 fw-bold text-warning-emphasis">@countNew</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-2 border rounded bg-primary-subtle text-dark text-center">
+                    <div class="small fw-semibold">Đang xử lý</div>
+                    <div class="fs-5 fw-bold text-primary">@countProcessing</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-2 border rounded bg-success-subtle text-dark text-center">
+                    <div class="small fw-semibold">Hoàn thành</div>
+                    <div class="fs-5 fw-bold text-success">@countCompleted</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-2 border rounded bg-secondary-subtle text-dark text-center">
+                    <div class="small fw-semibold">Đã hủy</div>
+                    <div class="fs-5 fw-bold text-secondary">@countCancelled</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bộ lọc -->
+        <form method="get" action="@Url.Action("Index", "DonHangAdmin")" class="row g-2 mb-3">
+            <div class="col-md-3">
+                <input type="text" name="tuKhoa" value="@tuKhoa" class="form-control form-control-sm" placeholder="Mã đơn, người nhận, SĐT..." />
+            </div>
+            <div class="col-md-2">
+                <select name="trangThai" class="form-select form-select-sm">
+                    <option value="" @(string.IsNullOrEmpty(trangThai) ? "selected" : "")>-- Trạng thái đơn --</option>
+                    <option value="new" @(trangThai == "new" ? "selected" : "")>Mới đặt (new)</option>
+                    <option value="processing" @(trangThai == "processing" ? "selected" : "")>Đang xử lý (processing)</option>
+                    <option value="completed" @(trangThai == "completed" ? "selected" : "")>Hoàn thành (completed)</option>
+                    <option value="cancelled" @(trangThai == "cancelled" ? "selected" : "")>Đã hủy (cancelled)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="paymentStatus" class="form-select form-select-sm">
+                    <option value="" @(string.IsNullOrEmpty(paymentStatus) ? "selected" : "")>-- Thanh toán --</option>
+                    <option value="unpaid" @(paymentStatus == "unpaid" ? "selected" : "")>Chưa thanh toán</option>
+                    <option value="paid" @(paymentStatus == "paid" ? "selected" : "")>Đã thanh toán</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="tuNgay" value="@tuNgay" class="form-control form-control-sm" title="Từ ngày" />
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="denNgay" value="@denNgay" class="form-control form-control-sm" title="Đến ngày" />
+            </div>
+            <div class="col-md-1 d-flex gap-1">
+                <button type="submit" class="btn btn-outline-primary btn-sm flex-fill" title="Lọc">
+                    <i class="bi bi-search"></i>
+                </button>
+                <a href="@Url.Action("Index", "DonHangAdmin")" class="btn btn-outline-secondary btn-sm" title="Đặt lại">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+            </div>
+        </form>
+
+        @if (Model != null && Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 75px;">Mã</th>
+                            <th style="width: 140px;">Ngày tạo</th>
+                            <th>Người nhận & SĐT</th>
+                            <th style="width: 130px;">Tổng tiền</th>
+                            <th style="width: 130px;">Thanh toán</th>
+                            <th style="width: 140px;">Trạng thái đơn</th>
+                            <th style="width: 90px;" class="text-center">Chi tiết</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            string st = (item.status ?? "").ToLowerInvariant();
+                            string ps = (item.payment_status ?? "").ToLowerInvariant();
+                            <tr>
+                                <td>
+                                    <span class="fw-bold text-primary">#@item.id</span>
+                                </td>
+                                <td>
+                                    <div class="small text-dark">@item.created_at.ToString("dd/MM/yyyy")</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">@item.created_at.ToString("HH:mm:ss")</div>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-dark">@item.receiver_name</div>
+                                    <div class="small text-muted"><i class="bi bi-telephone me-1"></i>@item.phone</div>
+                                </td>
+                                <td>
+                                    <span class="fw-bold text-danger">@item.total.ToString("N0", viCulture) đ</span>
+                                </td>
+                                <td>
+                                    <div>
+                                        <span class="badge @(ps == "paid" ? "bg-success-subtle text-success border border-success-subtle" : "bg-warning-subtle text-warning-emphasis border border-warning-subtle") px-2 py-1">
+                                            @(ps == "paid" ? "Đã thanh toán" : "Chưa TT")
+                                        </span>
+                                    </div>
+                                    <div class="text-muted mt-1" style="font-size: 0.75rem;">
+                                        PT: @(item.payment_method == "COD" ? "Tiền mặt (COD)" : (item.payment_method == "BANK_QR" ? "VietQR" : "Thẻ"))
+                                    </div>
+                                </td>
+                                <td>
+                                    @switch (st)
+                                    {
+                                        case "new":
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1">
+                                                <i class="bi bi-clock me-1"></i>Đơn mới
+                                            </span>
+                                            break;
+                                        case "processing":
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                                                <i class="bi bi-gear-wide-connected me-1"></i>Đang xử lý
+                                            </span>
+                                            break;
+                                        case "completed":
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                                                <i class="bi bi-check2-circle me-1"></i>Hoàn thành
+                                            </span>
+                                            break;
+                                        case "cancelled":
+                                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1">
+                                                <i class="bi bi-x-circle me-1"></i>Đã hủy
+                                            </span>
+                                            break;
+                                        default:
+                                            <span class="badge bg-light text-dark border px-2 py-1">@item.status</span>
+                                            break;
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <a href="@Url.Action("Details", "DonHangAdmin", new { id = item.id })" class="btn btn-outline-primary btn-sm" title="Xem chi tiết đơn hàng">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-receipt fs-1 text-muted d-block mb-2"></i>
+                <h6 class="text-secondary fw-semibold">Không tìm thấy đơn hàng nào</h6>
+                <p class="text-muted small mb-0">Thử điều chỉnh lại bộ lọc tìm kiếm hoặc khoảng thời gian.</p>
+            </div>
+        }
+    </div>
+</div>

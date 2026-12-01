@@ -36,36 +36,28 @@
             --input-text: #574C50;
             --ring: rgba(188,106,82,.25);
             --stripe: rgba(174,191,176,.18);
-            --footer-bg: #574C50;
+            --footer-bg: #3A2F32;
             --footer-text: #E9E7D8;
             --shadow: rgba(87,76,80,.12);
         }
 
-        html {
-            scroll-behavior: smooth;
-        }
+        html { scroll-behavior: smooth; }
 
         body {
             background-color: var(--bg);
-            background-image: radial-gradient(circle at 8% 0%, rgba(232,196,95,.22), transparent 38%), radial-gradient(circle at 95% 25%, rgba(174,191,176,.30), transparent 40%), radial-gradient(circle at 50% 100%, rgba(188,106,82,.10), transparent 45%);
+            background-image: radial-gradient(circle at 8% 0%, rgba(232,196,95,.22), transparent 38%),
+                              radial-gradient(circle at 95% 25%, rgba(174,191,176,.30), transparent 40%),
+                              radial-gradient(circle at 50% 100%, rgba(188,106,82,.10), transparent 45%);
             background-attachment: fixed;
             color: var(--text);
             font-family: "Segoe UI", Roboto, Arial, sans-serif;
         }
 
-        a {
-            color: var(--link);
-        }
+        a { color: var(--link); }
+        a:hover { color: var(--link-hover); text-decoration: none; }
+        h1,h2,h3,h4,h5,h6 { color: var(--heading); }
 
-            a:hover {
-                color: var(--link-hover);
-                text-decoration: none;
-            }
-
-        h1, h2, h3, h4, h5, h6 {
-            color: var(--heading);
-        }
-
+        /* ===== NAVBAR ===== */
         .ts-navbar {
             background: linear-gradient(180deg, #FFFDF6, #FAF5E6);
             border-radius: 0 0 12px 12px;
@@ -74,344 +66,299 @@
             padding: .55rem 1.5rem;
             z-index: 1030;
         }
+        .ts-navbar .navbar-brand {
+            color: var(--brand);
+            font-weight: 700;
+            font-size: 1.35rem;
+            background: linear-gradient(90deg, #BC6A52, #D98B4A);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            white-space: nowrap;
+        }
+        .ts-navbar .nav-link {
+            color: var(--nav-text) !important;
+            border-radius: 20px;
+            padding: .4rem .75rem !important;
+            transition: background .2s;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .ts-navbar .nav-link:hover { background: rgba(232,196,95,.35); color: #8F4A37 !important; }
 
-            .ts-navbar .navbar-brand {
-                color: var(--brand);
-                font-weight: 700;
-                font-size: 1.35rem;
-                background: linear-gradient(90deg, #BC6A52, #D98B4A);
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
-                white-space: nowrap;
-            }
-
-            .ts-navbar .nav-link {
-                color: var(--nav-text) !important;
-                border-radius: 20px;
-                padding: .4rem .75rem !important;
-                transition: background .2s;
-                cursor: pointer;
-                white-space: nowrap;
-            }
-
-                .ts-navbar .nav-link:hover {
-                    background: rgba(232,196,95,.35);
-                    color: #8F4A37 !important;
-                }
-
+        /* Branch dropdown */
         .dropdown-menu.branch-dropdown-menu {
-            width: 390px !important;
-            min-width: 390px !important;
-            max-width: 92vw;
-            border-radius: 14px;
-            border: 1px solid var(--border);
-            background: #FFFDF8;
-            box-shadow: 0 8px 24px var(--shadow);
-            padding: 12px 14px;
-            margin-top: 8px;
-            white-space: normal;
+            width: 390px !important; min-width: 390px !important; max-width: 92vw;
+            border-radius: 14px; border: 1px solid var(--border);
+            background: #FFFDF8; box-shadow: 0 8px 24px var(--shadow);
+            padding: 12px 14px; margin-top: 8px; white-space: normal;
         }
+        .branch-item { padding: 10px 12px; border-radius: 10px; border-bottom: 1px dashed var(--border); transition: background .2s; }
+        .branch-item:last-child { border-bottom: 0; }
+        .branch-item:hover { background: #F6EBC8; }
 
-        .branch-item {
-            padding: 10px 12px;
-            border-radius: 10px;
-            border-bottom: 1px dashed var(--border);
-            transition: background .2s;
-        }
-
-            .branch-item:last-child {
-                border-bottom: 0;
-            }
-
-            .branch-item:hover {
-                background: #F6EBC8;
-            }
-
+        /* Address pill */
         .address-pill {
-            display: inline-flex;
-            align-items: center;
-            background: var(--input-bg);
-            color: var(--input-text);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            height: 36px;
-            padding: 0 14px;
-            font-size: .875rem;
+            display: inline-flex; align-items: center;
+            background: var(--input-bg); color: var(--input-text);
+            border: 1px solid var(--border); border-radius: 20px;
+            height: 36px; padding: 0 14px; font-size: .875rem;
             cursor: pointer;
             transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
-            max-width: 240px;
-            white-space: nowrap;
+            max-width: 220px; white-space: nowrap;
         }
+        .address-pill:hover { border-color: var(--accent); box-shadow: 0 0 0 .2rem var(--ring); }
+        .address-pill .addr-text { color: var(--link); font-weight: 600; overflow: hidden; text-overflow: ellipsis; margin-left: 4px; }
 
-            .address-pill:hover {
-                border-color: var(--accent);
-                box-shadow: 0 0 0 .2rem var(--ring);
-            }
-
-            .address-pill .addr-text {
-                color: var(--link);
-                font-weight: 600;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                margin-left: 4px;
-            }
-
+        /* Search pill */
         .search-pill-box {
-            display: inline-flex;
-            align-items: center;
-            background: var(--input-bg);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            height: 36px;
-            padding: 0 6px 0 14px;
+            position: relative;
+            display: inline-flex; align-items: center;
+            background: var(--input-bg); border: 1px solid var(--border);
+            border-radius: 20px; height: 36px; padding: 0 6px 0 14px;
             transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
         }
+        .search-pill-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 .2rem var(--ring); }
+        .search-pill-box input {
+            border: 0 !important; background: transparent !important;
+            box-shadow: none !important; outline: none !important;
+            height: 34px; font-size: .875rem; color: var(--input-text); width: 175px; padding: 0;
+        }
+        .btn-search-inner {
+            width: 28px; height: 28px; border-radius: 50%; border: 0;
+            background: linear-gradient(135deg, #F0CD6B, #E2B94C); color: var(--on-accent);
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: .8rem; cursor: pointer; transition: all .2s; flex-shrink: 0;
+        }
+        .btn-search-inner:hover { background: linear-gradient(135deg, #C97A5F, #B5624A); color: #FFF; }
 
-            .search-pill-box:focus-within {
-                border-color: var(--accent);
-                box-shadow: 0 0 0 .2rem var(--ring);
-            }
+        /* Search suggestions dropdown */
+        .search-suggestions {
+            position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+            background: #FFFDF8; border: 1px solid var(--border);
+            border-radius: 12px; box-shadow: 0 8px 24px var(--shadow);
+            z-index: 1050; overflow: hidden; display: none;
+        }
+        .search-suggestion-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 9px 14px; cursor: pointer; transition: background .15s;
+            border-bottom: 1px solid var(--border);
+            font-size: .875rem;
+        }
+        .search-suggestion-item:last-child { border-bottom: 0; }
+        .search-suggestion-item:hover, .search-suggestion-item.active { background: #F6EBC8; }
+        .search-suggestion-item .sug-name { font-weight: 600; color: var(--heading); flex: 1; }
+        .search-suggestion-item .sug-price { color: var(--accent-2); font-size: .8rem; white-space: nowrap; }
 
-            .search-pill-box input {
-                border: 0 !important;
-                background: transparent !important;
-                box-shadow: none !important;
-                outline: none !important;
-                height: 34px;
-                font-size: .875rem;
-                color: var(--input-text);
-                width: 175px;
-                padding: 0;
-            }
+        /* Address suggestions */
+        .addr-suggestions {
+            position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+            background: #FFFDF8; border: 1px solid var(--border);
+            border-radius: 10px; box-shadow: 0 6px 20px var(--shadow);
+            z-index: 1060; display: none; max-height: 220px; overflow-y: auto;
+        }
+        .addr-suggestion-item {
+            display: block; width: 100%; text-align: left;
+            background: transparent; border: 0; color: var(--text);
+            padding: 9px 14px; cursor: pointer; font-size: .875rem;
+            border-bottom: 1px solid var(--border); transition: background .15s;
+        }
+        .addr-suggestion-item:last-child { border-bottom: 0; }
+        .addr-suggestion-item:hover, .addr-suggestion-item:focus, .addr-suggestion-item.active {
+            background: #F6EBC8; outline: none;
+        }
 
-            .search-pill-box .btn-search-inner {
-                width: 28px;
-                height: 28px;
-                border-radius: 50%;
-                border: 0;
-                background: linear-gradient(135deg, #F0CD6B, #E2B94C);
-                color: var(--on-accent);
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                font-size: .8rem;
-                cursor: pointer;
-                transition: all .2s;
-                flex-shrink: 0;
-            }
-
-                .search-pill-box .btn-search-inner:hover {
-                    background: linear-gradient(135deg, #C97A5F, #B5624A);
-                    color: #FFFFFF;
-                }
-
+        /* User profile */
         .user-profile-trigger {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: .25rem .65rem;
-            border-radius: 24px;
-            cursor: pointer;
-            transition: background .2s;
-            white-space: nowrap;
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: .25rem .65rem; border-radius: 24px; cursor: pointer;
+            transition: background .2s; white-space: nowrap;
         }
-
-            .user-profile-trigger:hover {
-                background: rgba(232,196,95,.3);
-            }
-
+        .user-profile-trigger:hover { background: rgba(232,196,95,.3); }
         .user-avatar-circle {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: #8E54A3;
-            color: #FFFFFF;
-            font-weight: 700;
-            font-size: 1rem;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
+            width: 34px; height: 34px; border-radius: 50%;
+            background: #8E54A3; color: #FFF; font-weight: 700;
+            font-size: 1rem; display: inline-flex; align-items: center;
+            justify-content: center; flex-shrink: 0;
         }
+        .user-name-upper { font-weight: 700; color: #3E3A3B; text-transform: uppercase; font-size: .92rem; letter-spacing: .3px; }
 
-        .user-name-upper {
-            font-weight: 700;
-            color: #3E3A3B;
-            text-transform: uppercase;
-            font-size: .92rem;
-            letter-spacing: .3px;
-        }
-
+        /* Buttons */
         .btn-ts, .btn-primary {
             background: linear-gradient(135deg, #F0CD6B, #E2B94C);
-            border: 0;
-            color: var(--on-accent);
-            font-weight: 600;
-            border-radius: 20px;
-            padding-left: 1rem;
-            padding-right: 1rem;
-            box-shadow: 0 2px 6px rgba(226,185,76,.45);
-            white-space: nowrap;
+            border: 0; color: var(--on-accent); font-weight: 600;
+            border-radius: 20px; padding-left: 1rem; padding-right: 1rem;
+            box-shadow: 0 2px 6px rgba(226,185,76,.45); white-space: nowrap;
         }
-
-            .btn-ts:hover, .btn-primary:hover {
-                background: linear-gradient(135deg, #C97A5F, #B5624A);
-                color: #fff;
-                box-shadow: 0 3px 8px rgba(188,106,82,.4);
-            }
-
+        .btn-ts:hover, .btn-primary:hover {
+            background: linear-gradient(135deg, #C97A5F, #B5624A);
+            color: #FFF; box-shadow: 0 3px 8px rgba(188,106,82,.4);
+        }
         .form-control {
-            background: var(--input-bg);
-            color: var(--input-text);
-            border: 1px solid var(--border);
-            border-radius: 20px;
+            background: var(--input-bg); color: var(--input-text);
+            border: 1px solid var(--border); border-radius: 20px;
         }
+        .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 .2rem var(--ring); }
 
-            .form-control:focus {
-                border-color: var(--accent);
-                box-shadow: 0 0 0 .2rem var(--ring);
-            }
-
-        #sidebarCol, #mainContentCol {
-            transition: all 0.35s ease;
-        }
-
+        /* Sidebar */
+        #sidebarCol, #mainContentCol { transition: all 0.35s ease; }
         .ts-side-sticky {
-            position: -webkit-sticky;
-            position: sticky;
-            top: 78px;
-            z-index: 1010;
-            max-height: calc(100vh - 96px);
-            overflow-y: auto;
+            position: -webkit-sticky; position: sticky;
+            top: 78px; z-index: 1010;
+            max-height: calc(100vh - 96px); overflow-y: auto;
         }
-
         .ts-side {
-            background: #FFFDF8;
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 12px;
-            box-shadow: 0 2px 10px var(--shadow);
+            background: #FFFDF8; border: 1px solid var(--border);
+            border-radius: 12px; padding: 12px; box-shadow: 0 2px 10px var(--shadow);
         }
-
-            .ts-side .ts-side-title {
-                background: linear-gradient(135deg, #AEBFB0, #C9D6C7);
-                font-weight: 700;
-                border-radius: 8px;
-                margin: 6px 0;
-                border: 0;
-                padding: .6rem 1rem;
-                display: flex;
-                align-items: center;
-                gap: 8px;
-            }
-
-                .ts-side .ts-side-title a, .ts-side .ts-side-title span {
-                    color: var(--side-title-text);
-                    display: inline-block;
-                }
-
-            .ts-side .list-group-item:not(.ts-side-title) {
-                background: transparent;
-                border: 0;
-                border-left: 3px solid transparent;
-                border-radius: 8px;
-                margin-bottom: 2px;
-                padding: .55rem 1rem;
-                color: var(--text);
-                transition: all .15s;
-            }
-
-                .ts-side .list-group-item:not(.ts-side-title) a {
-                    color: var(--text);
-                    display: block;
-                    cursor: pointer;
-                }
-
-                .ts-side .list-group-item:not(.ts-side-title):hover {
-                    background: #F6EBC8;
-                    border-left-color: #E8C45F;
-                    padding-left: 1.3rem;
-                }
-
-                .ts-side .list-group-item:not(.ts-side-title) a:hover {
-                    color: #8F4A37;
-                }
+        .ts-side .ts-side-title {
+            background: linear-gradient(135deg, #AEBFB0, #C9D6C7);
+            font-weight: 700; border-radius: 8px; margin: 6px 0; border: 0;
+            padding: .6rem 1rem; display: flex; align-items: center; gap: 8px;
+        }
+        .ts-side .ts-side-title a, .ts-side .ts-side-title span { color: var(--side-title-text); display: inline-block; }
+        .ts-side .list-group-item:not(.ts-side-title) {
+            background: transparent; border: 0; border-left: 3px solid transparent;
+            border-radius: 8px; margin-bottom: 2px; padding: .55rem 1rem;
+            color: var(--text); transition: all .15s;
+        }
+        .ts-side .list-group-item:not(.ts-side-title) a { color: var(--text); display: block; cursor: pointer; }
+        .ts-side .list-group-item:not(.ts-side-title):hover { background: #F6EBC8; border-left-color: #E8C45F; padding-left: 1.3rem; }
+        .ts-side .list-group-item:not(.ts-side-title) a:hover { color: #8F4A37; }
 
         .sticky-expand-bar {
-            position: -webkit-sticky;
-            position: sticky;
-            top: 76px;
-            z-index: 1020;
-            pointer-events: none;
-            margin-bottom: 10px;
+            position: -webkit-sticky; position: sticky;
+            top: 76px; z-index: 1020; pointer-events: none; margin-bottom: 10px;
         }
-
         .btn-toggle-sidebar {
-            pointer-events: auto;
-            background: #FFFDF8;
-            border: 1.5px solid var(--border);
-            color: var(--heading);
-            border-radius: 24px;
-            padding: 8px 18px;
-            font-size: .95rem;
-            font-weight: 700;
-            box-shadow: 0 4px 12px var(--shadow);
+            pointer-events: auto; background: #FFFDF8; border: 1.5px solid var(--border);
+            color: var(--heading); border-radius: 24px; padding: 8px 18px;
+            font-size: .95rem; font-weight: 700; box-shadow: 0 4px 12px var(--shadow);
             transition: opacity 0.25s ease, background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+        }
+        .btn-toggle-sidebar.is-collapsed { opacity: 0.52; }
+        .btn-toggle-sidebar.is-collapsed:hover {
+            opacity: 1; background: #F6EBC8; color: #8F4A37;
+            border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 6px 16px var(--shadow);
         }
 
-            .btn-toggle-sidebar.is-collapsed {
-                opacity: 0.52;
-            }
-
-                .btn-toggle-sidebar.is-collapsed:hover {
-                    opacity: 1;
-                    background: #F6EBC8;
-                    color: #8F4A37;
-                    border-color: var(--accent);
-                    transform: translateY(-1px);
-                    box-shadow: 0 6px 16px var(--shadow);
-                }
-
+        /* Flash sale */
         .flash-sale-banner {
             background: linear-gradient(135deg, #FFF0F0, #FFE2E2);
-            border: 2px dashed #E06D6D;
-            border-radius: 14px;
-            padding: 1.25rem;
+            border: 2px dashed #E06D6D; border-radius: 14px; padding: 1.25rem;
         }
 
+        /* Cards */
         .card {
-            background: #FFFDF8;
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            box-shadow: 0 2px 10px var(--shadow);
+            background: #FFFDF8; border: 1px solid var(--border);
+            border-radius: 14px; box-shadow: 0 2px 10px var(--shadow);
         }
+        .card:hover { box-shadow: 0 6px 16px var(--shadow); transform: translateY(-2px); transition: all .2s; }
 
-            .card:hover {
-                box-shadow: 0 6px 16px var(--shadow);
-                transform: translateY(-2px);
-                transition: all .2s;
-            }
-
+        /* Voucher tickets */
         .voucher-ticket {
-            border: 1.5px dashed var(--accent-2);
-            background: #FFFDF8;
-            border-radius: 10px;
-            padding: 12px 16px;
-            margin-bottom: 12px;
+            border: 1.5px dashed var(--accent-2); background: #FFFDF8;
+            border-radius: 10px; padding: 12px 16px; margin-bottom: 12px;
         }
+        .voucher-bronze { border-color: #CD7F32; background: linear-gradient(135deg, #FFF8F0, #FFF3E0); }
+        .voucher-silver { border-color: #AAB7C4; background: linear-gradient(135deg, #F8FAFB, #EEF2F5); }
+        .voucher-gold   { border-color: #D4AC0D; background: linear-gradient(135deg, #FFFDE7, #FFF9C4); }
+        .badge-bronze { background: linear-gradient(135deg, #CD7F32, #A0522D); color: #FFF; }
+        .badge-silver { background: linear-gradient(135deg, #AAB7C4, #8899A6); color: #FFF; }
+        .badge-gold   { background: linear-gradient(135deg, #F9A825, #F57F17); color: #FFF; }
 
+        /* Dynamic voucher offer card */
+        .dyn-offer-card {
+            border-radius: 14px; padding: 18px 20px; margin-bottom: 14px;
+            border: 2px solid; position: relative; overflow: hidden;
+        }
+        .dyn-offer-card.voucher-bronze { border-color: #CD7F32; }
+        .dyn-offer-card.voucher-silver { border-color: #AAB7C4; }
+        .dyn-offer-countdown { font-size: 1.1rem; font-weight: 700; letter-spacing: 1px; }
+        .dyn-offer-code { font-size: 1.3rem; font-weight: 800; letter-spacing: 2px; font-family: monospace; }
+
+        /* ===== FOOTER ===== */
         .ts-footer {
-            background: linear-gradient(135deg, #574C50, #6C5C5F);
+            background: var(--footer-bg);
             color: var(--footer-text);
             border-top: 4px solid #E8C45F;
-            border-radius: 0;
-            font-size: .95rem;
-            margin-left: -15px;
-            margin-right: -15px;
+            font-size: .93rem;
+            margin-top: 3rem;
+        }
+        .ts-footer h5, .ts-footer h6 { color: #F6D87B; }
+        .ts-footer a { color: #D4C9B0; transition: color .15s; }
+        .ts-footer a:hover { color: #E8C45F; text-decoration: none; }
+        .ts-footer .footer-divider { border-color: rgba(255,255,255,.12); }
+        .ts-footer .footer-col-title {
+            font-size: .8rem; letter-spacing: 1.2px; text-transform: uppercase;
+            color: #E8C45F; font-weight: 700; margin-bottom: .9rem;
+            border-bottom: 1px solid rgba(255,255,255,.1); padding-bottom: .4rem;
+        }
+        .ts-footer ul { list-style: none; padding: 0; margin: 0; }
+        .ts-footer ul li { margin-bottom: .45rem; }
+        .ts-footer .social-icons a {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 36px; height: 36px; border-radius: 50%;
+            background: rgba(255,255,255,.08); color: #D4C9B0;
+            transition: all .2s; margin-right: 6px;
+        }
+        .ts-footer .social-icons a:hover { background: #E8C45F; color: #3A2F32; }
+        .ts-footer .footer-map-wrap {
+            border-radius: 10px; overflow: hidden;
+            border: 2px solid rgba(255,255,255,.12);
+            min-height: 180px; background: #2A2225;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .ts-footer .footer-map-placeholder {
+            text-align: center; padding: 1.5rem;
+            color: rgba(255,255,255,.45); font-size: .85rem;
+        }
+        .ts-footer .footer-map-placeholder i { font-size: 2.5rem; margin-bottom: .5rem; display: block; }
+        .ts-footer .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,.1);
+            padding: 14px 0; font-size: .8rem; color: rgba(255,255,255,.45);
+        }
+
+        /* ===== SCROLL REVEAL ===== */
+        @@media (prefers-reduced-motion: no-preference) {
+            .reveal-enabled .reveal {
+                opacity: 0;
+                transform: translateY(22px);
+                transition: opacity .55s ease, transform .55s ease;
+            }
+            .reveal-enabled .reveal.visible { opacity: 1; transform: none; }
+        }
+        /* When JS disabled / reduced motion: content always visible */
+        @@media (prefers-reduced-motion: reduce) {
+            .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+        }
+
+        /* ===== MAPS EMBED ===== */
+        #footerMapEmbed iframe { width: 100%; height: 180px; border: 0; border-radius: 8px; display: block; }
+
+        /* ===== DELIVERY MAP CANVAS (interactive) ===== */
+        #deliveryMapCanvas { width: 100%; height: 220px; border-radius: 8px; margin-top: 10px; border: 1px solid var(--border); background: #EFECE3; }
+        @@media (prefers-reduced-motion: reduce) {
+            #deliveryMapCanvas, .addr-suggestion-item { animation: none !important; transition: none !important; }
+        }
+
+        /* ===== REWARD WHEEL overlay (canvas drawn via JS) ===== */
+        #wheelModal .modal-content { border-radius: 20px; background: #FFFDF8; }
+        #wheelCanvas { display: block; margin: 0 auto; max-width: 100%; }
+        .wheel-spin-btn {
+            background: linear-gradient(135deg, #E8C45F, #D4A93A);
+            border: 0; color: #3A2F32; font-weight: 700; border-radius: 24px;
+            padding: 10px 36px; font-size: 1.1rem; cursor: pointer;
+            box-shadow: 0 3px 10px rgba(232,196,95,.5);
+            transition: all .2s;
+        }
+        .wheel-spin-btn:disabled { opacity: .55; cursor: not-allowed; }
+        .wheel-spin-btn:not(:disabled):hover { background: linear-gradient(135deg, #BC6A52, #A0522D); color: #FFF; }
+
+        /* Fireworks canvas */
+        #fireworksCanvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 9999; display: none;
         }
     </style>
     @RenderSection("styles", required: false)
@@ -421,7 +368,6 @@
         string tenTk = null, vaiTro = null, emailTk = null, sdtTk = null;
         int soLuongGio = 0;
 
-        // Xác định xem có đang ở TrangChu hay không để ẩn/hiện thanh tìm kiếm
         string currentController = Convert.ToString(ViewContext.RouteData.Values["controller"]);
         bool isTrangChu = string.Equals(currentController, "TrangChu", StringComparison.OrdinalIgnoreCase);
 
@@ -461,48 +407,26 @@
         }
 
         var gio = session != null ? session["GioHang"] : null;
-        if (gio is int)
-        {
-            soLuongGio = (int)gio;
-        }
-        else if (gio is IEnumerable<WebApplication4.Models.cart_items>)
-        {
-            soLuongGio = ((IEnumerable<WebApplication4.Models.cart_items>)gio).Sum(ci => ci.quantity);
-        }
-        else if (gio is string)
-        {
-            try
-            {
-                var arr = new JavaScriptSerializer().DeserializeObject((string)gio) as object[];
-                soLuongGio = arr == null ? 0 : arr.Length;
-            }
-            catch { soLuongGio = 0; }
-        }
-        else if (gio is System.Collections.ICollection)
-        {
-            soLuongGio = ((System.Collections.ICollection)gio).Count;
-        }
+        if (gio is int) { soLuongGio = (int)gio; }
+        else if (gio is IEnumerable<WebApplication4.Models.cart_items>) { soLuongGio = ((IEnumerable<WebApplication4.Models.cart_items>)gio).Sum(ci => ci.quantity); }
+        else if (gio is string) { try { var arr = new JavaScriptSerializer().DeserializeObject((string)gio) as object[]; soLuongGio = arr == null ? 0 : arr.Length; } catch { soLuongGio = 0; } }
+        else if (gio is System.Collections.ICollection) { soLuongGio = ((System.Collections.ICollection)gio).Count; }
 
         bool hasOrderHistoryRoute = typeof(WebApplication4.Controllers.AdminController).Assembly
-            .GetType("WebApplication4.Controllers.DonHangController")?
-            .GetMethod("LichSuDonHang") != null;
+            .GetType("WebApplication4.Controllers.DonHangController")?.GetMethod("LichSuDonHang") != null;
 
         bool hasFlashSale = false;
-        if (ViewBag.HasFlashSale is bool && (bool)ViewBag.HasFlashSale)
-        {
-            hasFlashSale = true;
-        }
-        else if (session != null && session["HasFlashSale"] is bool && (bool)session["HasFlashSale"])
-        {
-            hasFlashSale = true;
-        }
+        if (ViewBag.HasFlashSale is bool && (bool)ViewBag.HasFlashSale) { hasFlashSale = true; }
+        else if (session != null && session["HasFlashSale"] is bool && (bool)session["HasFlashSale"]) { hasFlashSale = true; }
+
+        bool isLoggedIn = tenTk != null;
     }
 
     <!-- HEADER -->
-    <nav class="navbar navbar-expand-xl navbar-light ts-navbar sticky-top">
+    <nav class="navbar navbar-expand-xl navbar-light ts-navbar sticky-top" role="banner">
         <a class="navbar-brand mr-3" href="@Url.Action("Index", "TrangChu")">MILKTEA STORE</a>
         <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarMain"
-                aria-controls="navbarMain" aria-expanded="false" aria-label="Mở menu">
+                aria-controls="navbarMain" aria-expanded="false" aria-label="Mở menu điều hướng">
             <span class="navbar-toggler-icon"></span>
         </button>
 
@@ -512,80 +436,97 @@
                 <li class="nav-item">
                     <a class="nav-link" href="@Url.Action("Index", "TrangChu")"><i class="fas fa-home"></i> Trang chủ</a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "SanPham")"><i class="fas fa-th-large"></i> Thực đơn</a>
+                </li>
 
                 <!-- DROPDOWN CHI NHÁNH -->
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" id="dropdownChiNhanh" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    <a class="nav-link dropdown-toggle" href="#" id="dropdownChiNhanh" role="button"
+                       data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                         <i class="fas fa-store text-success"></i> Chi nhánh
                     </a>
                     <div class="dropdown-menu branch-dropdown-menu" aria-labelledby="dropdownChiNhanh">
                         <div class="branch-item">
-                            <div class="font-weight-bold text-dark">Chi nhánh 1 - Tân Phú (Cơ sở chính)</div>
+                            <div class="font-weight-bold text-dark">Chi nhánh 1 – Tân Phú (Cơ sở chính)</div>
                             <div class="small text-muted mt-1"><i class="fas fa-map-marker-alt text-danger mr-1"></i> 140 Lê Trọng Tấn, P. Tây Thạnh, Q. Tân Phú, TP.HCM</div>
-                            <div class="small text-muted"><i class="fas fa-phone-alt text-primary mr-1"></i> Hotline: 0901 000 001</div>
-                            <div class="small text-success font-weight-bold"><i class="far fa-clock mr-1"></i> Mở cửa: 08:00 - 22:00 (Hằng ngày)</div>
+                            <div class="small text-muted"><i class="fas fa-phone-alt text-primary mr-1"></i> 0901 000 001</div>
+                            <div class="small text-success font-weight-bold"><i class="far fa-clock mr-1"></i> 08:00 – 22:00 (Hằng ngày)</div>
                         </div>
-
                         <div class="branch-item">
-                            <div class="font-weight-bold text-dark">Chi nhánh 2 - Quận 1</div>
+                            <div class="font-weight-bold text-dark">Chi nhánh 2 – Quận 1</div>
                             <div class="small text-muted mt-1"><i class="fas fa-map-marker-alt text-danger mr-1"></i> 68 Nguyễn Huệ, P. Bến Nghé, Q. 1, TP.HCM</div>
-                            <div class="small text-muted"><i class="fas fa-phone-alt text-primary mr-1"></i> Hotline: 0901 000 002</div>
-                            <div class="small text-success font-weight-bold"><i class="far fa-clock mr-1"></i> Mở cửa: 08:30 - 22:30 (Hằng ngày)</div>
+                            <div class="small text-muted"><i class="fas fa-phone-alt text-primary mr-1"></i> 0901 000 002</div>
+                            <div class="small text-success font-weight-bold"><i class="far fa-clock mr-1"></i> 08:30 – 22:30 (Hằng ngày)</div>
                         </div>
-
                         <div class="branch-item">
-                            <div class="font-weight-bold text-dark">Chi nhánh 3 - Quận 10</div>
+                            <div class="font-weight-bold text-dark">Chi nhánh 3 – Quận 10</div>
                             <div class="small text-muted mt-1"><i class="fas fa-map-marker-alt text-danger mr-1"></i> 250 Sư Vạn Hạnh, P. 12, Q. 10, TP.HCM</div>
-                            <div class="small text-muted"><i class="fas fa-phone-alt text-primary mr-1"></i> Hotline: 0901 000 003</div>
-                            <div class="small text-success font-weight-bold"><i class="far fa-clock mr-1"></i> Mở cửa: 08:00 - 22:00 (Hằng ngày)</div>
+                            <div class="small text-muted"><i class="fas fa-phone-alt text-primary mr-1"></i> 0901 000 003</div>
+                            <div class="small text-success font-weight-bold"><i class="far fa-clock mr-1"></i> 08:00 – 22:00 (Hằng ngày)</div>
                         </div>
                     </div>
                 </li>
 
                 <li class="nav-item">
-                    <a class="nav-link" href="#" data-toggle="modal" data-target="#modalVoucher">
+                    <a class="nav-link" href="#" data-toggle="modal" data-target="#modalVoucher"
+                       aria-haspopup="dialog">
                         <i class="fa-solid fa-ticket"></i> Voucher
                     </a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="@Url.Action("Index", "GioHang")">
-                        <i class="fas fa-shopping-cart"></i> Giỏ hàng (<span class="badge badge-pill badge-warning cart-badge">@soLuongGio</span>)
+                        <i class="fas fa-shopping-cart"></i> Giỏ hàng
+                        (<span class="badge badge-pill badge-warning cart-badge">@soLuongGio</span>)
                     </a>
                 </li>
             </ul>
 
             <!-- BÊN PHẢI -->
             <div class="d-flex flex-wrap align-items-center" style="gap: 10px;">
-                <div class="address-pill" data-toggle="modal" data-target="#modalDiaChi" title="Bấm để thay đổi địa chỉ giao hàng">
-                    <i class="fas fa-map-marker-alt text-danger mr-1"></i>
+                <!-- ĐỊA CHỈ GIAO HÀNG -->
+                <button type="button" class="address-pill" data-toggle="modal" data-target="#modalDiaChi"
+                        title="Bấm để thay đổi địa chỉ giao hàng" aria-label="Địa chỉ giao hàng: chọn địa chỉ">
+                    <i class="fas fa-map-marker-alt text-danger mr-1" aria-hidden="true"></i>
                     <span class="text-muted">Giao đến:</span>
                     <span class="addr-text" id="displayDiaChi">Chọn địa chỉ...</span>
-                </div>
+                </button>
 
-                @* Chỉ hiển thị thanh tìm kiếm món ăn ở Trang Chủ *@
-                @if (isTrangChu)
-                {
-                    using (Html.BeginForm("TimKiem", "SanPham", FormMethod.Get, new { @class = "form-inline my-1 my-xl-0" }))
-                    {
-                        <div class="search-pill-box">
-                            <input type="search" name="tuKhoa" placeholder="Tìm kiếm món yêu thích..." value="@Request.QueryString["tuKhoa"]" />
-                            <button class="btn-search-inner" type="submit" title="Tìm kiếm"><i class="fas fa-search"></i></button>
+                <!-- THANH TÌM KIẾM (trên mọi trang, không chỉ trang chủ) -->
+                <form action="@Url.Action("Index", "SanPham")" method="get" class="form-inline my-1 my-xl-0" role="search">
+                    <div class="search-pill-box" style="position:relative;">
+                        <label for="navSearchInput" class="sr-only">Tìm kiếm sản phẩm</label>
+                        <input type="search" name="tuKhoa" id="navSearchInput"
+                               placeholder="Tìm kiếm món yêu thích..."
+                               value="@Request.QueryString["tuKhoa"]"
+                               autocomplete="off"
+                               role="combobox"
+                               aria-expanded="false"
+                               aria-autocomplete="list"
+                               aria-controls="navSearchSuggestions"
+                               aria-haspopup="listbox" />
+                        <button class="btn-search-inner" type="submit" title="Tìm kiếm" aria-label="Tìm kiếm">
+                            <i class="fas fa-search" aria-hidden="true"></i>
+                        </button>
+                        <div class="search-suggestions" id="navSearchSuggestions" role="listbox" aria-label="Gợi ý tìm kiếm">
                         </div>
-                    }
-                }
+                    </div>
+                </form>
 
                 @if (tenTk == null)
                 {
-                    <a class="btn btn-ts btn-sm d-inline-flex align-items-center" style="height: 36px;" href="@Url.Action("DangNhap", "NguoiDung")">
-                        <i class="fas fa-sign-in-alt mr-1"></i> Đăng nhập
+                    <a class="btn btn-ts btn-sm d-inline-flex align-items-center" style="height: 36px;"
+                       href="@Url.Action("DangNhap", "NguoiDung")">
+                        <i class="fas fa-sign-in-alt mr-1" aria-hidden="true"></i> Đăng nhập
                     </a>
                 }
                 else
                 {
-                    <div class="user-profile-trigger" data-toggle="modal" data-target="#modalTaiKhoan" title="Xem thông tin tài khoản">
-                        <span class="user-avatar-circle">@chuCaiDau</span>
+                    <button type="button" class="user-profile-trigger" data-toggle="modal" data-target="#modalTaiKhoan"
+                            title="Xem thông tin tài khoản" aria-haspopup="dialog">
+                        <span class="user-avatar-circle" aria-hidden="true">@chuCaiDau</span>
                         <span class="user-name-upper">@tenTk.ToUpper()</span>
-                    </div>
+                    </button>
                 }
             </div>
         </div>
@@ -594,7 +535,6 @@
     <!-- CONTAINER CHÍNH -->
     <div class="container-fluid px-4">
         <div class="row mt-3">
-            @* Chỉ hiển thị khi View con (TrangChu) khai báo @section Sidebar *@
             @if (IsSectionDefined("Sidebar"))
             {
                 @RenderSection("Sidebar", required: false)
@@ -627,33 +567,189 @@
                 </div>
             </div>
         </div>
-
-        <!-- FOOTER -->
-        <div class="row ts-footer mt-4 py-4 px-3 text-center">
-            <div class="col">
-                <h5 class="text-warning font-weight-bold">MILKTEA STORE</h5>
-                <p class="mb-1">Website quản lý mua bán trà sữa - Đồ án Lập trình web ASP.NET MVC</p>
-                <p class="mb-0"><i class="fas fa-phone-alt"></i> Hotline: 0901 000 001 &nbsp;|&nbsp; <i class="fas fa-envelope"></i> Email: admin@trasua.local &nbsp;|&nbsp; <i class="fas fa-clock"></i> Mở cửa: 8:00 - 22:00</p>
-            </div>
-        </div>
     </div>
 
-    <!-- MODAL NHẬP ĐỊA CHỈ GIAO HÀNG -->
-    <div class="modal fade" id="modalDiaChi" tabindex="-1" role="dialog" aria-labelledby="modalDiaChiLabel" aria-hidden="true">
+    <!-- ===== FOOTER ===== -->
+    <footer class="ts-footer" role="contentinfo">
+        <div class="container-fluid px-4 py-5">
+            <div class="row">
+                <!-- CỘT 1: Thương hiệu & giới thiệu -->
+                <div class="col-12 col-md-4 col-lg-3 mb-4">
+                    <h5 class="font-weight-bold mb-2">🧋 MILKTEA STORE</h5>
+                    <p class="small" style="color: rgba(255,255,255,.65); line-height: 1.65;">
+                        Thức uống thủ công từ trà nguyên lá tuyển chọn, sữa tươi thanh khiết và trân châu nấu mới mỗi ngày. Pha chế tỉ mỉ theo khẩu vị riêng của bạn.
+                    </p>
+                    <div class="social-icons mt-3" aria-label="Mạng xã hội">
+                        <!-- Chú ý: các liên kết mạng xã hội bên dưới chỉ là ví dụ.
+                             Thay thế href="#" bằng URL thực của trang khi có. -->
+                        <a href="#" title="Facebook MilkTea Store" aria-label="Facebook" rel="noopener noreferrer">
+                            <i class="fab fa-facebook-f" aria-hidden="true"></i>
+                        </a>
+                        <a href="#" title="Instagram MilkTea Store" aria-label="Instagram" rel="noopener noreferrer">
+                            <i class="fab fa-instagram" aria-hidden="true"></i>
+                        </a>
+                        <a href="#" title="Zalo MilkTea Store" aria-label="Zalo" rel="noopener noreferrer">
+                            <i class="fas fa-comment-dots" aria-hidden="true"></i>
+                        </a>
+                        <a href="#" title="TikTok MilkTea Store" aria-label="TikTok" rel="noopener noreferrer">
+                            <i class="fab fa-tiktok" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- CỘT 2: Menu nhanh -->
+                <div class="col-6 col-md-2 mb-4">
+                    <div class="footer-col-title">Khám phá</div>
+                    <ul>
+                        <li><a href="@Url.Action("Index", "TrangChu")"><i class="fas fa-home fa-fw mr-1" aria-hidden="true"></i> Trang chủ</a></li>
+                        <li><a href="@Url.Action("Index", "SanPham")"><i class="fas fa-th-large fa-fw mr-1" aria-hidden="true"></i> Thực đơn</a></li>
+                        <li><a href="@Url.Action("Index", "SanPham", new { sort = "banchay" })"><i class="fas fa-fire fa-fw mr-1" aria-hidden="true"></i> Bán chạy</a></li>
+                        <li><a href="@Url.Action("Index", "SanPham", new { sort = "moi-nhat" })"><i class="fas fa-star fa-fw mr-1" aria-hidden="true"></i> Mới nhất</a></li>
+                        <li><a href="@Url.Action("Index", "GioHang")"><i class="fas fa-shopping-cart fa-fw mr-1" aria-hidden="true"></i> Giỏ hàng</a></li>
+                    </ul>
+                </div>
+
+                <!-- CỘT 3: Hỗ trợ & ưu đãi -->
+                <div class="col-6 col-md-2 mb-4">
+                    <div class="footer-col-title">Ưu đãi & hỗ trợ</div>
+                    <ul>
+                        <li>
+                            <a href="#" data-toggle="modal" data-target="#modalVoucher">
+                                <i class="fas fa-ticket-alt fa-fw mr-1" aria-hidden="true"></i> Voucher ưu đãi
+                            </a>
+                        </li>
+                        @if (isLoggedIn)
+                        {
+                            <li>
+                                <a href="#" data-toggle="modal" data-target="#modalTaiKhoan">
+                                    <i class="fas fa-wallet fa-fw mr-1" aria-hidden="true"></i> Ví voucher
+                                </a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li>
+                                <a href="@Url.Action("DangNhap", "NguoiDung")">
+                                    <i class="fas fa-sign-in-alt fa-fw mr-1" aria-hidden="true"></i> Đăng nhập
+                                </a>
+                            </li>
+                            <li>
+                                <a href="@Url.Action("DangKy", "NguoiDung")">
+                                    <i class="fas fa-user-plus fa-fw mr-1" aria-hidden="true"></i> Đăng ký
+                                </a>
+                            </li>
+                        }
+                        <li>
+                            <a href="@Url.Action("Index", "GioHang")">
+                                <i class="fas fa-truck fa-fw mr-1" aria-hidden="true"></i> Đặt giao hàng
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- CỘT 4: Thông tin liên hệ -->
+                <div class="col-12 col-md-4 col-lg-2 mb-4">
+                    <div class="footer-col-title">Liên hệ</div>
+                    <ul>
+                        <li><i class="fas fa-map-marker-alt fa-fw mr-1 text-warning" aria-hidden="true"></i>
+                            140 Lê Trọng Tấn, P. Tây Thạnh, Q. Tân Phú, TP.HCM
+                        </li>
+                        <li><i class="fas fa-phone-alt fa-fw mr-1 text-warning" aria-hidden="true"></i>
+                            <a href="tel:0901000001">0901 000 001</a>
+                        </li>
+                        <li><i class="far fa-clock fa-fw mr-1 text-warning" aria-hidden="true"></i>
+                            08:00 – 22:00 (Hằng ngày)
+                        </li>
+                        <li>
+                            <i class="fas fa-envelope fa-fw mr-1 text-warning" aria-hidden="true"></i>
+                            <!-- Email liên hệ chưa cấu hình – để trống thay vì đặt email giả -->
+                            <span style="color:rgba(255,255,255,.4); font-style:italic;">Chưa cập nhật</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- CỘT 5: Bản đồ cửa hàng -->
+                <div class="col-12 col-md-12 col-lg-3 mb-4">
+                    <div class="footer-col-title">Tìm cửa hàng</div>
+                    <div class="footer-map-wrap" id="footerMapWrap">
+                        <!-- Bản đồ được tải lười (lazy) khi người dùng cuộn đến footer -->
+                        <div class="footer-map-placeholder" id="footerMapPlaceholder">
+                            <i class="fas fa-map-marked-alt"></i>
+                            <span>Bản đồ cửa hàng<br><small>Đang tải...</small></span>
+                        </div>
+                        <div id="footerMapEmbed" style="display:none; width:100%;"></div>
+                    </div>
+                    <a href="https://maps.google.com/?q=140+L%C3%AA+Tr%E1%BB%8Dng+T%E1%BA%A5n,+T%C3%A2y+Th%E1%BA%A1nh,+T%C3%A2n+Ph%C3%BA,+TP+H%E1%BB%93+Ch%C3%AD+Minh"
+                       target="_blank" rel="noopener noreferrer"
+                       class="d-block text-center mt-2 small"
+                       aria-label="Xem chỉ đường đến MilkTea Store trên Google Maps (mở tab mới)">
+                        <i class="fas fa-directions mr-1" aria-hidden="true"></i> Xem chỉ đường
+                    </a>
+                </div>
+            </div>
+
+            <div class="footer-bottom text-center">
+                <span>© 2024 MilkTea Store – Đồ án Lập trình Web ASP.NET MVC | Dữ liệu cửa hàng mang tính minh hoạ cho học thuật.</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- FIREWORKS canvas (reward wheel) -->
+    <canvas id="fireworksCanvas" aria-hidden="true"></canvas>
+
+    <!-- ===== MODAL ĐỊA CHỈ GIAO HÀNG ===== -->
+    @{
+        string envGmKey = System.Environment.GetEnvironmentVariable("GOOGLE_MAPS_API_KEY");
+        string cfgGmKey = System.Configuration.ConfigurationManager.AppSettings["GoogleMapsApiKey"];
+        string gmKey = !string.IsNullOrWhiteSpace(envGmKey) ? envGmKey.Trim() : (cfgGmKey ?? "").Trim();
+
+        string envGmMapId = System.Environment.GetEnvironmentVariable("GOOGLE_MAPS_MAP_ID");
+        string cfgGmMapId = System.Configuration.ConfigurationManager.AppSettings["GoogleMapsMapId"];
+        string gmMapId = !string.IsNullOrWhiteSpace(envGmMapId) ? envGmMapId.Trim() : (cfgGmMapId ?? "").Trim();
+    }
+    <div class="modal fade" id="modalDiaChi" tabindex="-1" role="dialog" aria-labelledby="modalDiaChiLabel" aria-modal="true"
+         data-gmaps-key="@gmKey" data-gmaps-map-id="@gmMapId">
         <div class="modal-dialog modal-dialog-centered" role="document">
             <div class="modal-content" style="border-radius: 16px;">
                 <div class="modal-header" style="background: var(--side-title-bg); border-radius: 14px 14px 0 0;">
-                    <h5 class="modal-title font-weight-bold" id="modalDiaChiLabel"><i class="fas fa-map-marker-alt text-danger mr-2"></i> Địa Chỉ Giao Hàng</h5>
+                    <h5 class="modal-title font-weight-bold" id="modalDiaChiLabel">
+                        <i class="fas fa-map-marker-alt text-danger mr-2" aria-hidden="true"></i> Địa Chỉ Giao Hàng
+                    </h5>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Đóng">
                         <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
                 <div class="modal-body">
-                    <div class="form-group">
+                    <div class="form-group mb-2">
                         <label for="inputDiaChi" class="font-weight-bold">Nhập địa chỉ nhận hàng của bạn:</label>
-                        <input type="text" class="form-control" id="inputDiaChi" placeholder="Ví dụ: 140 Lê Trọng Tấn, Phường Tây Thạnh..." />
+                        <div style="position:relative;">
+                            <input type="text" class="form-control" id="inputDiaChi"
+                                   placeholder="Ví dụ: 140 Lê Trọng Tấn, Phường Tây Thạnh..."
+                                   autocomplete="off"
+                                   role="combobox"
+                                   aria-expanded="false"
+                                   aria-haspopup="listbox"
+                                   aria-autocomplete="list"
+                                   aria-controls="addrSuggestions" />
+                            <div class="addr-suggestions" id="addrSuggestions" role="listbox" aria-label="Gợi ý địa chỉ">
+                            </div>
+                        </div>
                     </div>
-                    <small class="text-muted"><i class="fas fa-info-circle"></i> Địa chỉ này sẽ được tự động áp dụng khi bạn đặt món.</small>
+                    <div id="deliveryMapStatus" class="small text-muted mb-2" role="status" aria-live="polite"></div>
+                    <div id="deliveryMapContainer" class="d-none">
+                        <div id="deliveryMapCanvas" aria-label="Bản đồ chọn địa chỉ giao hàng" role="application"></div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <small class="text-muted">Nhấn vào bản đồ hoặc kéo ghim để chọn vị trí.</small>
+                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" id="btnUseMapCenter"
+                                    aria-label="Chọn địa chỉ tại tâm bản đồ hiện tại">
+                                <i class="fas fa-crosshairs mr-1" aria-hidden="true"></i> Dùng tâm bản đồ
+                            </button>
+                        </div>
+                    </div>
+                    <small class="text-muted d-block mt-2">
+                        <i class="fas fa-info-circle" aria-hidden="true"></i>
+                        Địa chỉ này sẽ được tự động gợi ý khi bạn đặt món.
+                    </small>
                 </div>
                 <div class="modal-footer border-0 pt-0">
                     <button type="button" class="btn btn-light rounded-pill" data-dismiss="modal">Hủy</button>
@@ -663,39 +759,60 @@
         </div>
     </div>
 
-    <!-- MODAL THÔNG TIN TÀI KHOẢN -->
+    <!-- ===== MODAL THÔNG TIN TÀI KHOẢN ===== -->
     @if (tenTk != null)
     {
-        <div class="modal fade" id="modalTaiKhoan" tabindex="-1" role="dialog" aria-labelledby="modalTaiKhoanLabel" aria-hidden="true">
+        <div class="modal fade" id="modalTaiKhoan" tabindex="-1" role="dialog" aria-labelledby="modalTaiKhoanLabel" aria-modal="true">
             <div class="modal-dialog modal-dialog-centered" role="document">
                 <div class="modal-content" style="border-radius: 16px;">
                     <div class="modal-header" style="background: var(--side-title-bg); border-radius: 14px 14px 0 0;">
-                        <h5 class="modal-title font-weight-bold" id="modalTaiKhoanLabel"><i class="fas fa-user-circle mr-2"></i> Thông Tin Tài Khoản</h5>
+                        <h5 class="modal-title font-weight-bold" id="modalTaiKhoanLabel">
+                            <i class="fas fa-user-circle mr-2" aria-hidden="true"></i> Thông Tin Tài Khoản
+                        </h5>
                         <button type="button" class="close" data-dismiss="modal" aria-label="Đóng">
                             <span aria-hidden="true">&times;</span>
                         </button>
                     </div>
                     <div class="modal-body text-center">
-                        <div class="user-avatar-circle mx-auto mb-2" style="width: 64px; height: 64px; font-size: 1.75rem;">@chuCaiDau</div>
+                        <div class="user-avatar-circle mx-auto mb-2" style="width: 64px; height: 64px; font-size: 1.75rem;" aria-hidden="true">@chuCaiDau</div>
                         <h5 class="font-weight-bold mb-1">@tenTk.ToUpper()</h5>
-                        <span class="badge badge-pill badge-warning px-3 py-1 mb-3">@(vaiTro == "admin" ? "Quản trị viên" : "Khách hàng thành viên")</span>
+                        <span class="badge badge-pill badge-warning px-3 py-1 mb-3">
+                            @(vaiTro == "admin" ? "Quản trị viên" : "Khách hàng thành viên")
+                        </span>
 
                         <div class="text-left bg-light p-3 rounded" style="border: 1px solid var(--border);">
-                            <p class="mb-2"><i class="fas fa-envelope text-muted mr-2"></i> <b>Email:</b> @(string.IsNullOrEmpty(emailTk) ? "Chưa cập nhật" : emailTk)</p>
-                            <p class="mb-2"><i class="fas fa-phone text-muted mr-2"></i> <b>Số điện thoại:</b> @(string.IsNullOrEmpty(sdtTk) ? "Chưa cập nhật" : sdtTk)</p>
-                            <p class="mb-0"><i class="fas fa-map-marker-alt text-muted mr-2"></i> <b>Địa chỉ giao hàng:</b> <span id="modalAccountDiaChi">Chưa thiết lập</span></p>
+                            <p class="mb-2"><i class="fas fa-envelope text-muted mr-2" aria-hidden="true"></i> <b>Email:</b> @(string.IsNullOrEmpty(emailTk) ? "Chưa cập nhật" : emailTk)</p>
+                            <p class="mb-2"><i class="fas fa-phone text-muted mr-2" aria-hidden="true"></i> <b>Số điện thoại:</b> @(string.IsNullOrEmpty(sdtTk) ? "Chưa cập nhật" : sdtTk)</p>
+                            <p class="mb-0"><i class="fas fa-map-marker-alt text-muted mr-2" aria-hidden="true"></i> <b>Địa chỉ giao hàng:</b> <span id="modalAccountDiaChi">Chưa thiết lập</span></p>
+                        </div>
+
+                        <!-- Ví voucher của người dùng -->
+                        <div class="mt-3 text-left">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="font-weight-bold mb-0"><i class="fas fa-wallet mr-1" aria-hidden="true"></i> Ví Voucher</h6>
+                                <button type="button" class="btn btn-ts btn-sm" id="btnRefreshWallet" aria-label="Làm mới ví voucher">
+                                    <i class="fas fa-sync-alt fa-sm" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <div id="walletContent">
+                                <div class="text-muted small text-center py-2">Đang tải ví...</div>
+                            </div>
                         </div>
 
                         <div class="d-flex flex-wrap justify-content-center mt-3" style="gap: 8px;">
                             @if (vaiTro == "admin")
                             {
-                                <a href="@Url.Action("Index", "Admin")" class="btn btn-ts btn-sm"><i class="fas fa-tools mr-1"></i> Trang quản trị</a>
+                                <a href="@Url.Action("Index", "Admin")" class="btn btn-ts btn-sm"><i class="fas fa-tools mr-1" aria-hidden="true"></i> Trang quản trị</a>
                             }
                             @if (hasOrderHistoryRoute)
                             {
-                                <a href="@Url.Action("LichSuDonHang", "DonHang")" class="btn btn-outline-secondary btn-sm rounded-pill"><i class="fas fa-history mr-1"></i> Lịch sử đơn hàng</a>
+                                <a href="@Url.Action("LichSuDonHang", "DonHang")" class="btn btn-outline-secondary btn-sm rounded-pill">
+                                    <i class="fas fa-history mr-1" aria-hidden="true"></i> Lịch sử đơn hàng
+                                </a>
                             }
-                            <a href="@Url.Action("DangXuat", "NguoiDung")" class="btn btn-danger btn-sm rounded-pill"><i class="fas fa-sign-out-alt mr-1"></i> Đăng xuất</a>
+                            <a href="@Url.Action("DangXuat", "NguoiDung")" class="btn btn-danger btn-sm rounded-pill">
+                                <i class="fas fa-sign-out-alt mr-1" aria-hidden="true"></i> Đăng xuất
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -703,98 +820,60 @@
         </div>
     }
 
-    <!-- MODAL KHO VOUCHER -->
-    <div class="modal fade" id="modalVoucher" tabindex="-1" role="dialog" aria-labelledby="modalVoucherLabel" aria-hidden="true">
+    <!-- ===== MODAL KHO VOUCHER ĐỘNG ===== -->
+    <div class="modal fade" id="modalVoucher" tabindex="-1" role="dialog" aria-labelledby="modalVoucherLabel" aria-modal="true">
         <div class="modal-dialog modal-dialog-centered" role="document">
             <div class="modal-content" style="border-radius: 16px;">
                 <div class="modal-header" style="background: var(--side-title-bg); border-radius: 14px 14px 0 0;">
-                    <h5 class="modal-title font-weight-bold" id="modalVoucherLabel"><i class="fas fa-ticket-alt text-danger mr-2"></i> Kho Voucher Ưu Đãi</h5>
+                    <h5 class="modal-title font-weight-bold" id="modalVoucherLabel">
+                        <i class="fas fa-ticket-alt text-danger mr-2" aria-hidden="true"></i> Ưu Đãi Giới Hạn
+                    </h5>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Đóng">
                         <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
                 <div class="modal-body">
-                    <div class="voucher-ticket d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="font-weight-bold text-danger mb-1">WELCOME10</h6>
-                            <small class="text-muted">Giảm 10% (tối đa 20.000đ) cho đơn từ 50.000đ</small>
-                        </div>
-                        <button type="button" class="btn btn-ts btn-sm btn-save-voucher" data-code="WELCOME10">Lưu mã</button>
+                    <!-- Offer động -->
+                    <div id="dynOfferContainer">
+                        <div class="text-center py-3 text-muted"><i class="fas fa-spinner fa-spin mr-1" aria-hidden="true"></i> Đang tải ưu đãi...</div>
                     </div>
-                    <div class="voucher-ticket d-flex justify-content-between align-items-center mb-0">
-                        <div>
-                            <h6 class="font-weight-bold text-danger mb-1">GIAM5K</h6>
-                            <small class="text-muted">Giảm 5.000đ cho đơn từ 30.000đ</small>
+
+                    <!-- Chú ý: khách vãng lai lưu vào phiên hiện tại và gộp khi đăng nhập -->
+                    @if (tenTk == null)
+                    {
+                        <div class="alert alert-info small mt-2 py-2">
+                            <i class="fas fa-info-circle mr-1" aria-hidden="true"></i>
+                            Bạn có thể lưu mã ngay bây giờ. <a href="@Url.Action("DangNhap", "NguoiDung", new { returnUrl = Request.RawUrl })">Đăng nhập</a> để đồng bộ ví và dùng khi thanh toán.
                         </div>
-                        <button type="button" class="btn btn-ts btn-sm btn-save-voucher" data-code="GIAM5K">Lưu mã</button>
+                    }
+
+                    <!-- Khuyến mãi admin (từ bảng promotions) -->
+                    <div id="adminPromosSection" style="display:none;">
+                        <hr class="my-3">
+                        <div class="footer-col-title" style="color: var(--accent-2);">Khuyến mãi đang chạy</div>
+                        <div id="adminPromosList"></div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
+    @Html.AntiForgeryToken()
+
     <script>
+        // ============================================================
+        // GLOBAL HELPERS
+        // ============================================================
+        var CSRF_TOKEN = $('input[name="__RequestVerificationToken"]').val();
+
+        function getCSRF() {
+            return $('input[name="__RequestVerificationToken"]').val();
+        }
+
+        // ============================================================
+        // SIDEBAR COLLAPSE
+        // ============================================================
         $(document).ready(function () {
-            // 1. Tự động quét các mục / tiêu đề danh mục đang hiện trên trang & đồng bộ vào Sidebar
-            function scrollToElementWithOffset($target) {
-                if ($target && $target.length) {
-                    var offsetTop = $target.offset().top - 125;
-                    $('html, body').animate({ scrollTop: Math.max(0, offsetTop) }, 420);
-                    return true;
-                }
-                return false;
-            }
-
-            var pageSections = [];
-            $('#pageRenderBody').find('h2, h3, h4, h5').not('.card-title, .card-body h4, .card-body h5, .store-intro-overlay h3').each(function (idx) {
-                var $heading = $(this);
-                if ($heading.is(':hidden') || $heading.closest(':hidden').length > 0) return;
-
-                var clone = $heading.clone();
-                clone.find('a, small, .badge').remove();
-                var titleText = clone.text().trim();
-
-                if (titleText.length >= 2 && titleText.length <= 55) {
-                    var anchorId = $heading.attr('id');
-                    if (!anchorId) {
-                        anchorId = 'sec-anchor-' + idx;
-                        $heading.attr('id', anchorId);
-                    }
-                    pageSections.push({ title: titleText, id: anchorId, $el: $heading });
-                }
-            });
-
-            if (pageSections.length > 0) {
-                var $dynSection = $('#sidebarDynamicSection');
-                $dynSection.removeClass('d-none');
-                $.each(pageSections, function (i, sec) {
-                    var $li = $('<li class="list-group-item"></li>');
-                    var $a = $('<a></a>').attr('href', '#' + sec.id).html(sec.title);
-                    $a.on('click', function (e) {
-                        e.preventDefault();
-                        scrollToElementWithOffset($('#' + sec.id));
-                    });
-                    $li.append($a);
-                    $dynSection.append($li);
-                });
-            }
-
-            $('#sidebarStaticMenu a[data-cat-title]').on('click', function (e) {
-                var catName = $(this).data('cat-title').toLowerCase();
-                var matched = null;
-                $.each(pageSections, function (i, sec) {
-                    if (sec.title.toLowerCase().indexOf(catName) !== -1) {
-                        matched = sec;
-                        return false;
-                    }
-                });
-                if (matched) {
-                    e.preventDefault();
-                    scrollToElementWithOffset(matched.$el);
-                }
-            });
-
-            // 2. Thu gọn / Mở rộng Sidebar
             function collapseSidebar(instant) {
                 if (instant) {
                     $('#sidebarCol').hide();
@@ -819,76 +898,1055 @@
             if ($('#sidebarCol').length > 0 && sessionStorage.getItem('sidebarCollapsed') === '1') {
                 collapseSidebar(true);
             }
+            $('#btnHideSidebarInner').click(function () { collapseSidebar(false); });
+            $('#btnShowSidebar').click(function () { expandSidebar(); });
 
-            $('#btnHideSidebarInner').click(function () {
-                collapseSidebar(false);
-            });
+            // ============================================================
+            // SIDEBAR: auto-sync headings
+            // ============================================================
+            var pageSections = [];
+            $('#pageRenderBody').find('h2, h3, h4, h5')
+                .not('.card-title, .card-body h4, .card-body h5, .store-intro-overlay h3')
+                .each(function (idx) {
+                    var $heading = $(this);
+                    if ($heading.is(':hidden') || $heading.closest(':hidden').length > 0) return;
+                    var clone = $heading.clone();
+                    clone.find('a, small, .badge').remove();
+                    var titleText = clone.text().trim();
+                    if (titleText.length >= 2 && titleText.length <= 55) {
+                        var anchorId = $heading.attr('id');
+                        if (!anchorId) { anchorId = 'sec-anchor-' + idx; $heading.attr('id', anchorId); }
+                        pageSections.push({ title: titleText, id: anchorId, $el: $heading });
+                    }
+                });
 
-            $('#btnShowSidebar').click(function () {
-                expandSidebar();
-            });
-
-            // 3. Khởi tạo & Lưu Địa chỉ giao hàng
-            var savedAddr = localStorage.getItem('userDeliveryAddress');
-            if (savedAddr) {
-                $('#displayDiaChi').text(savedAddr);
-                $('#inputDiaChi').val(savedAddr);
-                $('#modalAccountDiaChi').text(savedAddr);
+            if (pageSections.length > 0) {
+                var $dynSection = $('#sidebarDynamicSection');
+                $dynSection.removeClass('d-none');
+                $.each(pageSections, function (i, sec) {
+                    var $li = $('<li class="list-group-item"></li>');
+                    var $a = $('<a></a>').attr('href', '#' + sec.id).html(sec.title);
+                    $a.on('click', function (e) {
+                        e.preventDefault();
+                        var offsetTop = $('#' + sec.id).offset().top - 125;
+                        $('html, body').animate({ scrollTop: Math.max(0, offsetTop) }, 420);
+                    });
+                    $li.append($a);
+                    $dynSection.append($li);
+                });
             }
 
-            $('#btnSaveDiaChi').click(function () {
-                var newAddr = $('#inputDiaChi').val().trim();
-                if (newAddr) {
-                    localStorage.setItem('userDeliveryAddress', newAddr);
-                    $('#displayDiaChi').text(newAddr);
-                    $('#modalAccountDiaChi').text(newAddr);
+            // ============================================================
+            // DELIVERY ADDRESS – storage helpers & initial load
+            // ============================================================
+            function safeStorageGet(key) {
+                try { return window.localStorage ? window.localStorage.getItem(key) : null; }
+                catch (e) { return null; }
+            }
+            function safeStorageSet(key, val) {
+                try { if (window.localStorage) window.localStorage.setItem(key, val); }
+                catch (e) { }
+            }
+            function safeStorageRemove(key) {
+                try { if (window.localStorage) window.localStorage.removeItem(key); }
+                catch (e) { }
+            }
+
+            var $checkoutAddress = $('#DeliveryAddress');
+            $checkoutAddress.on('input compositionstart', function () {
+                $checkoutAddress.attr('data-layout-autofill', 'false');
+            });
+
+            function updateCheckoutAddress(address) {
+                if (address && $checkoutAddress.attr('data-layout-autofill') === 'true') {
+                    $checkoutAddress.val(address);
+                }
+            }
+
+            var savedAddr = safeStorageGet('userDeliveryAddress');
+            if (savedAddr) {
+                $('#displayDiaChi').text(savedAddr.length > 25 ? savedAddr.substring(0, 25) + '…' : savedAddr);
+                if (!$('#inputDiaChi').val().trim()) {
+                    $('#inputDiaChi').val(savedAddr);
+                }
+                $('#modalAccountDiaChi').text(savedAddr);
+                updateCheckoutAddress(savedAddr);
+            }
+
+            // ============================================================
+            // PRODUCT SEARCH TYPEAHEAD (debounced, accent-insensitive)
+            // ============================================================
+            var searchTimer = null;
+            var searchXhr = null;
+            var activeSugIdx = -1;
+            var $searchInput = $('#navSearchInput');
+            var $suggestions = $('#navSearchSuggestions');
+            var SEARCH_URL = '@Url.Action("SearchTypeahead", "SanPham")';
+
+            // Keep track of latest query to discard stale responses
+            var latestSearchQ = '';
+
+            function renderSearchSuggestions(results) {
+                $suggestions.empty();
+                activeSugIdx = -1;
+                if (!results || results.length === 0) {
+                    $suggestions.hide();
+                    $searchInput.attr('aria-expanded', 'false');
+                    return;
+                }
+                $.each(results, function (i, item) {
+                    var $div = $('<div class="search-suggestion-item" role="option" id="sug-opt-' + i + '"></div>');
+                    $div.attr('data-id', item.id).attr('data-url', item.url);
+                    $div.append('<span class="sug-name">' + $('<span/>').text(item.name).html() + '</span>');
+                    $div.append('<span class="sug-price">' + $('<span/>').text(item.price).html() + '</span>');
+                    // mousedown fires before blur so the click registers
+                    $div.on('mousedown', function (e) {
+                        e.preventDefault();
+                        window.location.href = $(this).data('url');
+                    });
+                    $suggestions.append($div);
+                });
+                $suggestions.show();
+                $searchInput.attr('aria-expanded', 'true').removeAttr('aria-activedescendant');
+            }
+
+            function setSugActive(idx) {
+                var $items = $suggestions.find('.search-suggestion-item');
+                if (!$items.length) return;
+                activeSugIdx = Math.max(-1, Math.min(idx, $items.length - 1));
+                $items.removeClass('active').removeAttr('aria-selected');
+                if (activeSugIdx >= 0) {
+                    $items.eq(activeSugIdx).addClass('active').attr('aria-selected', 'true');
+                    $searchInput.attr('aria-activedescendant', 'sug-opt-' + activeSugIdx);
                 } else {
-                    localStorage.removeItem('userDeliveryAddress');
+                    $searchInput.removeAttr('aria-activedescendant');
+                }
+            }
+
+            $searchInput.on('input', function () {
+                var q = $(this).val().trim();
+                clearTimeout(searchTimer);
+                if (searchXhr) { searchXhr.abort(); searchXhr = null; }
+                if (q.length < 1) {
+                    $suggestions.hide();
+                    $searchInput.attr('aria-expanded', 'false');
+                    activeSugIdx = -1;
+                    return;
+                }
+                latestSearchQ = q;
+                searchTimer = setTimeout(function () {
+                    var reqQ = latestSearchQ;
+                    if (!reqQ) return;
+                    searchXhr = $.getJSON(SEARCH_URL, { q: reqQ }, function (data) {
+                        // Discard stale responses
+                        if ($searchInput.val().trim() !== reqQ) return;
+                        renderSearchSuggestions(data.results);
+                    }).fail(function (x) {
+                        if (x && x.statusText === 'abort') return;
+                        $suggestions.hide();
+                    });
+                }, 280);
+            });
+
+            $searchInput.on('keydown', function (e) {
+                var $items = $suggestions.find('.search-suggestion-item');
+                var visible = $suggestions.is(':visible') && $items.length > 0;
+                if (e.key === 'ArrowDown') {
+                    if (!visible) return;
+                    e.preventDefault(); // keep focus in textbox
+                    setSugActive(activeSugIdx + 1);
+                } else if (e.key === 'ArrowUp') {
+                    if (!visible) return;
+                    e.preventDefault(); // keep focus in textbox
+                    setSugActive(activeSugIdx - 1);
+                } else if (e.key === 'Escape') {
+                    $suggestions.hide();
+                    $searchInput.attr('aria-expanded', 'false');
+                    activeSugIdx = -1;
+                } else if (e.key === 'Enter') {
+                    if (visible && activeSugIdx >= 0) {
+                        e.preventDefault();
+                        window.location.href = $items.eq(activeSugIdx).data('url');
+                    }
+                    // else: normal form submit (Enter queries catalog)
+                }
+            });
+
+            $searchInput.on('blur', function () {
+                setTimeout(function () {
+                    $suggestions.hide();
+                    $searchInput.attr('aria-expanded', 'false');
+                    activeSugIdx = -1;
+                }, 150);
+            });
+
+            $(document).on('click', function (e) {
+                if (!$(e.target).closest('.search-pill-box').length) {
+                    $suggestions.hide();
+                    $searchInput.attr('aria-expanded', 'false');
+                    activeSugIdx = -1;
+                }
+            });
+
+            // ============================================================
+            // ADDRESS SUGGESTIONS – Google Maps Places Autocomplete (New)
+            // Falls back to manual input when no API key is configured.
+            // ============================================================
+            var addrTimer = null;
+            var _addrBlurTimer = null;
+            var $modalDiaChi = $('#modalDiaChi');
+            var $addrInput = $('#inputDiaChi');
+            var $addrSugs = $('#addrSuggestions');
+            var $mapStatus = $('#deliveryMapStatus');
+            var $mapContainer = $('#deliveryMapContainer');
+            var $btnUseMapCenter = $('#btnUseMapCenter');
+            var addrActiveIdx = -1;
+            var _mapsSession = null;      // AutocompleteSessionToken
+            var _selectedPlace = null;    // last resolved place
+            var _mapsLoaded = false;
+            var _mapsLoadState = 'idle';  // 'idle' | 'loading' | 'loaded' | 'failed'
+            var _mapsAuthFailed = false;
+            var _mapsLoadCallbacks = [];
+            var _mapsLoadTimeoutId = null;
+            var _modalShown = false;
+            var _mapModal = null;         // google.maps.Map instance inside modal
+            var _mapMarker = null;        // AdvancedMarkerElement or Marker
+            var _usingAdvancedMarker = false;
+            var _geocoder = null;
+            var _sugGen = 0;              // generation for typed autocomplete suggestions
+            var _addrGen = 0;             // generation for resolve / geocode / map selection
+
+            var GMAPS_API_KEY = ($modalDiaChi.attr('data-gmaps-key') || '').trim();
+            var GMAPS_MAP_ID = ($modalDiaChi.attr('data-gmaps-map-id') || '').trim();
+
+            function isValidMapId(id) {
+                if (!id) return false;
+                var trimmed = id.trim();
+                if (!trimmed) return false;
+                return /^[A-Za-z0-9_-]{4,128}$/.test(trimmed);
+            }
+            var HAS_VALID_MAP_ID = isValidMapId(GMAPS_MAP_ID);
+
+            function isReducedMotion() {
+                return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            }
+
+            function setMapStatus(msg, tone) {
+                if (!$mapStatus.length) return;
+                $mapStatus.removeClass('text-muted text-warning text-danger');
+                if (tone === 'warning') $mapStatus.addClass('text-warning');
+                else if (tone === 'danger') $mapStatus.addClass('text-danger');
+                else $mapStatus.addClass('text-muted');
+                $mapStatus.text(msg || '');
+            }
+
+            // Normalize LatLng / LatLngLiteral / MapMouseEvent to { lat, lng, gmLatLng }
+            function normalizeLatLng(pointOrEvent) {
+                var point = (pointOrEvent && pointOrEvent.latLng) ? pointOrEvent.latLng : pointOrEvent;
+                if (!point) return null;
+                var lat = (typeof point.lat === 'function') ? point.lat() : point.lat;
+                var lng = (typeof point.lng === 'function') ? point.lng() : point.lng;
+                if (typeof lat !== 'number' || typeof lng !== 'number' || isNaN(lat) || isNaN(lng)) {
+                    return null;
+                }
+                var gmLatLng = (window.google && google.maps && google.maps.LatLng)
+                    ? new google.maps.LatLng(lat, lng)
+                    : { lat: lat, lng: lng };
+                return { lat: lat, lng: lng, gmLatLng: gmLatLng };
+            }
+
+            function updateMapCamera(loc, zoom) {
+                var normalized = normalizeLatLng(loc);
+                if (!_mapModal || !normalized) return;
+                if (isReducedMotion() || typeof _mapModal.panTo !== 'function') {
+                    _mapModal.setCenter(normalized.gmLatLng);
+                } else {
+                    _mapModal.panTo(normalized.gmLatLng);
+                }
+                if (typeof zoom === 'number') {
+                    _mapModal.setZoom(zoom);
+                }
+            }
+
+            // --- Utility: set address in all UI elements ---
+            function setSelectedAddress(addr) {
+                if (!addr) return;
+                safeStorageSet('userDeliveryAddress', addr);
+                $('#displayDiaChi').text(addr.length > 25 ? addr.substring(0, 25) + '…' : addr);
+                $('#modalAccountDiaChi').text(addr);
+                updateCheckoutAddress(addr);
+            }
+
+            // --- Close suggestions ---
+            function hideAddrSugs() {
+                $addrSugs.hide();
+                addrActiveIdx = -1;
+                $addrInput.attr('aria-expanded', 'false').removeAttr('aria-activedescendant');
+            }
+
+            function getPredictionLabel(p) {
+                if (p && p.placePrediction && p.placePrediction.text != null) {
+                    return typeof p.placePrediction.text.toString === 'function'
+                        ? p.placePrediction.text.toString()
+                        : String(p.placePrediction.text.text || p.placePrediction.text || '');
+                }
+                return (p && p.description) ? String(p.description) : '';
+            }
+
+            // --- Render address suggestions ---
+            function renderAddrSugs(predictions) {
+                $addrSugs.empty();
+                addrActiveIdx = -1;
+                if (!predictions || !predictions.length) { hideAddrSugs(); return; }
+                predictions.slice(0, 5).forEach(function (p, i) {
+                    var label = getPredictionLabel(p);
+                    if (!label) return;
+                    var $item = $('<button type="button" class="addr-suggestion-item" role="option" tabindex="-1" aria-selected="false"></button>')
+                        .attr('id', 'addr-opt-' + i)
+                        .text(label);
+                    $item.on('click', function (e) {
+                        e.preventDefault();
+                        resolveAddrPrediction(p, label);
+                    });
+                    $addrSugs.append($item);
+                });
+                if (!$addrSugs.children().length) { hideAddrSugs(); return; }
+                $addrSugs.show();
+                $addrInput.attr('aria-expanded', 'true').removeAttr('aria-activedescendant');
+            }
+
+            // --- Resolve a prediction to a place, update map + input ---
+            function resolveAddrPrediction(prediction, fallbackText) {
+                _sugGen++;
+                hideAddrSugs();
+                var myGen = ++_addrGen;
+                _selectedPlace = null;
+                if (!_mapsLoaded || _mapsAuthFailed) {
+                    var txt = fallbackText || '';
+                    $addrInput.val(txt);
+                    _mapsSession = null;
+                    return;
+                }
+                // prediction is a PlacePrediction result object from Places API (New)
+                var place = (prediction && prediction.placePrediction && typeof prediction.placePrediction.toPlace === 'function')
+                    ? prediction.placePrediction.toPlace()
+                    : null;
+                if (!place || typeof place.fetchFields !== 'function') {
+                    $addrInput.val(fallbackText || '');
+                    _selectedPlace = fallbackText ? { addr: fallbackText, lat: null, lng: null } : null;
+                    _mapsSession = null;
+                    return;
+                }
+                setMapStatus('Đang lấy chi tiết địa điểm...', 'muted');
+                place.fetchFields({ fields: ['formattedAddress', 'location'] }).then(function (result) {
+                    _mapsSession = null; // clear Places billing session token after selection
+                    if (myGen !== _addrGen) return;
+                    var resolvedPlace = (result && result.place) ? result.place : place;
+                    var addr = resolvedPlace.formattedAddress || fallbackText || '';
+                    var normalized = normalizeLatLng(resolvedPlace.location);
+                    $addrInput.val(addr);
+                    _selectedPlace = {
+                        addr: addr,
+                        lat: normalized ? normalized.lat : null,
+                        lng: normalized ? normalized.lng : null
+                    };
+                    if (_mapModal && normalized) {
+                        updateMapCamera(normalized.gmLatLng, 17);
+                        setMapMarker(normalized.gmLatLng);
+                    }
+                    setMapStatus('Đã chọn địa chỉ trên bản đồ.', 'muted');
+                }).catch(function () {
+                    _mapsSession = null;
+                    if (myGen !== _addrGen) return;
+                    $addrInput.val(fallbackText || '');
+                    _selectedPlace = fallbackText ? { addr: fallbackText, lat: null, lng: null } : null;
+                    setMapStatus('Không tải được tọa độ chi tiết. Bạn vẫn có thể xác nhận địa chỉ này.', 'warning');
+                });
+            }
+
+            // --- Keyboard navigation in address suggestions ---
+            function setAddrActive(idx) {
+                var $items = $addrSugs.find('.addr-suggestion-item');
+                if (!$items.length) return;
+                addrActiveIdx = Math.max(-1, Math.min(idx, $items.length - 1));
+                $items.removeClass('active').attr('aria-selected', 'false');
+                if (addrActiveIdx >= 0) {
+                    var $active = $items.eq(addrActiveIdx);
+                    $active.addClass('active').attr('aria-selected', 'true');
+                    $addrInput.attr('aria-activedescendant', $active.attr('id'));
+                    if ($active[0] && typeof $active[0].scrollIntoView === 'function') {
+                        $active[0].scrollIntoView({ block: 'nearest' });
+                    }
+                } else {
+                    $addrInput.removeAttr('aria-activedescendant');
+                }
+            }
+
+            $addrInput.on('keydown', function (e) {
+                var $items = $addrSugs.find('.addr-suggestion-item');
+                var visible = $addrSugs.is(':visible') && $items.length > 0;
+                if (e.key === 'Escape') {
+                    if (visible) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        _sugGen++;
+                        hideAddrSugs();
+                    }
+                    return;
+                }
+                if (e.key === 'Tab') {
+                    _sugGen++;
+                    hideAddrSugs();
+                    return;
+                }
+                if (e.key === 'ArrowDown') {
+                    if (!visible) return;
+                    e.preventDefault();
+                    setAddrActive(addrActiveIdx + 1);
+                } else if (e.key === 'ArrowUp') {
+                    if (!visible) return;
+                    e.preventDefault();
+                    setAddrActive(addrActiveIdx - 1);
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (visible) {
+                        var targetIdx = addrActiveIdx >= 0 ? addrActiveIdx : 0;
+                        $items.eq(targetIdx).trigger('click');
+                    } else {
+                        forwardGeocode($addrInput.val().trim());
+                    }
+                }
+            });
+
+            // --- Forward geocode typed text (Enter with no prediction dropdown) ---
+            function forwardGeocode(addr) {
+                if (!addr || !_mapsLoaded || _mapsAuthFailed || !_geocoder) return;
+                var myGen = ++_addrGen;
+                _sugGen++;
+                hideAddrSugs();
+                setMapStatus('Đang tìm vị trí trên bản đồ...', 'muted');
+                _geocoder.geocode({ address: addr, region: 'vn', language: 'vi' }, function (results, status) {
+                    if (myGen !== _addrGen) return;
+                    if (status === 'OK' && results && results[0]) {
+                        var loc = results[0].geometry && results[0].geometry.location;
+                        var normalized = normalizeLatLng(loc);
+                        var fmtAddr = results[0].formatted_address || addr;
+                        $addrInput.val(fmtAddr);
+                        _selectedPlace = {
+                            addr: fmtAddr,
+                            lat: normalized ? normalized.lat : null,
+                            lng: normalized ? normalized.lng : null
+                        };
+                        if (_mapModal && normalized) {
+                            updateMapCamera(normalized.gmLatLng, 16);
+                            setMapMarker(normalized.gmLatLng);
+                        }
+                        setMapStatus('Đã định vị địa chỉ trên bản đồ.', 'muted');
+                    } else {
+                        setMapStatus('Không tìm thấy vị trí trên bản đồ. Bạn vẫn có thể xác nhận địa chỉ đã nhập.', 'warning');
+                    }
+                });
+            }
+
+            // --- Reverse geocode (dragged marker, map click, or map center) ---
+            function reverseGeocode(latLng) {
+                var normalized = normalizeLatLng(latLng);
+                if (!normalized || !_geocoder || _mapsAuthFailed) return;
+                var myGen = ++_addrGen;
+                _sugGen++;
+                hideAddrSugs();
+                setMapStatus('Đang xác định địa chỉ từ vị trí đã chọn...', 'muted');
+                _geocoder.geocode({ location: normalized.gmLatLng, language: 'vi' }, function (results, status) {
+                    if (myGen !== _addrGen) return;
+                    if (status === 'OK' && results && results[0]) {
+                        var addr = results[0].formatted_address;
+                        $addrInput.val(addr);
+                        _selectedPlace = { addr: addr, lat: normalized.lat, lng: normalized.lng };
+                        setMapStatus('Đã cập nhật địa chỉ từ bản đồ.', 'muted');
+                    } else {
+                        _selectedPlace = { addr: $addrInput.val().trim(), lat: normalized.lat, lng: normalized.lng };
+                        setMapStatus('Không tìm được tên đường tại vị trí này. Bạn có thể nhập địa chỉ thủ công.', 'warning');
+                    }
+                });
+            }
+
+            // --- Set / move marker on map ---
+            function setMapMarker(latLng) {
+                var normalized = normalizeLatLng(latLng);
+                if (!_mapModal || !normalized) return;
+                if (_mapMarker) {
+                    if (_usingAdvancedMarker) {
+                        _mapMarker.position = normalized.gmLatLng;
+                    } else if (typeof _mapMarker.setPosition === 'function') {
+                        _mapMarker.setPosition(normalized.gmLatLng);
+                    }
+                    return;
+                }
+                if (HAS_VALID_MAP_ID && google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
+                    _usingAdvancedMarker = true;
+                    _mapMarker = new google.maps.marker.AdvancedMarkerElement({
+                        map: _mapModal,
+                        position: normalized.gmLatLng,
+                        gmpDraggable: true
+                    });
+                    _mapMarker.addListener('dragend', function (ev) {
+                        var pos = (ev && ev.latLng) ? ev.latLng : _mapMarker.position;
+                        var p = normalizeLatLng(pos);
+                        if (p) {
+                            reverseGeocode(p.gmLatLng);
+                        }
+                    });
+                } else {
+                    _usingAdvancedMarker = false;
+                    _mapMarker = new google.maps.Marker({
+                        map: _mapModal,
+                        position: normalized.gmLatLng,
+                        draggable: true
+                    });
+                    _mapMarker.addListener('dragend', function (ev) {
+                        var pos = (ev && ev.latLng) ? ev.latLng : _mapMarker.getPosition();
+                        var p = normalizeLatLng(pos);
+                        if (p) {
+                            reverseGeocode(p.gmLatLng);
+                        }
+                    });
+                }
+            }
+
+            // --- Build the interactive map inside the modal (only when key configured & canvas visible) ---
+            function initDeliveryMap() {
+                if (!_mapsLoaded || _mapsAuthFailed || !GMAPS_API_KEY) return;
+                var canvas = document.getElementById('deliveryMapCanvas');
+                if (!canvas || canvas.offsetWidth === 0 || canvas.offsetHeight === 0) return;
+
+                if (_mapModal) {
+                    if (window.google && google.maps && google.maps.event) {
+                        google.maps.event.trigger(_mapModal, 'resize');
+                    }
+                    return;
+                }
+
+                var center = { lat: 10.7769, lng: 106.6889 }; // Default: TP.HCM
+                var mapOptions = {
+                    center: center,
+                    zoom: 13,
+                    disableDefaultUI: false
+                };
+                if (HAS_VALID_MAP_ID) {
+                    mapOptions.mapId = GMAPS_MAP_ID;
+                }
+
+                try {
+                    _mapModal = new google.maps.Map(canvas, mapOptions);
+                    _geocoder = new google.maps.Geocoder();
+                } catch (e) {
+                    _mapModal = null;
+                    _geocoder = null;
+                    $mapContainer.addClass('d-none');
+                    setMapStatus('Không thể khởi tạo bản đồ. Bạn vẫn có thể nhập địa chỉ thủ công.', 'warning');
+                    return;
+                }
+
+                setMapStatus('Sẵn sàng: nhập để tìm gợi ý hoặc chọn trực tiếp trên bản đồ.', 'muted');
+
+                // Click map to set delivery point
+                _mapModal.addListener('click', function (e) {
+                    var normalized = normalizeLatLng(e);
+                    if (!normalized) return;
+                    setMapMarker(normalized.gmLatLng);
+                    reverseGeocode(normalized.gmLatLng);
+                });
+
+                // If there's already a saved address and user hasn't edited input, geocode it to position
+                var currentSaved = safeStorageGet('userDeliveryAddress');
+                var typedAddr = $addrInput.val().trim();
+                var initialAddr = typedAddr || currentSaved || '';
+                if (initialAddr) {
+                    if (!typedAddr && currentSaved) {
+                        $addrInput.val(currentSaved);
+                    }
+                    var myGen = ++_addrGen;
+                    _geocoder.geocode({ address: initialAddr, region: 'vn', language: 'vi' }, function (results, status) {
+                        if (myGen !== _addrGen || _mapsAuthFailed) return;
+                        if (status === 'OK' && results && results[0] && results[0].geometry) {
+                            var normalized = normalizeLatLng(results[0].geometry.location);
+                            if (normalized) {
+                                updateMapCamera(normalized.gmLatLng, 16);
+                                setMapMarker(normalized.gmLatLng);
+                            }
+                        }
+                    });
+                }
+            }
+
+            function maybeShowAndInitMap() {
+                if (!_modalShown || !_mapsLoaded || _mapsAuthFailed || !GMAPS_API_KEY) return;
+                $mapContainer.removeClass('d-none');
+                initDeliveryMap();
+            }
+
+            function flushMapsCallbacks(ok) {
+                var cbs = _mapsLoadCallbacks.slice();
+                _mapsLoadCallbacks = [];
+                for (var i = 0; i < cbs.length; i++) {
+                    try { cbs[i](ok); } catch (e) { }
+                }
+            }
+
+            window.gm_authFailure = function () {
+                _mapsAuthFailed = true;
+                _mapsLoaded = false;
+                _mapsLoadState = 'failed';
+                if (_mapsLoadTimeoutId) {
+                    clearTimeout(_mapsLoadTimeoutId);
+                    _mapsLoadTimeoutId = null;
+                }
+                _sugGen++;
+                _addrGen++;
+                hideAddrSugs();
+                _mapModal = null;
+                _mapMarker = null;
+                $mapContainer.addClass('d-none');
+                setMapStatus('API Google Maps chưa hợp lệ hoặc chưa bật quyền truy cập. Bạn vẫn có thể nhập địa chỉ thủ công.', 'warning');
+                flushMapsCallbacks(false);
+            };
+
+            // --- Lazy-load Google Maps JS when modal opens ---
+            function loadGoogleMapsApi(callback) {
+                if (_mapsAuthFailed || _mapsLoadState === 'failed' || !GMAPS_API_KEY) {
+                    if (callback) callback(false);
+                    return;
+                }
+                if (_mapsLoaded && window.google && window.google.maps) {
+                    if (callback) callback(true);
+                    return;
+                }
+                if (callback) _mapsLoadCallbacks.push(callback);
+                if (_mapsLoadState === 'loading') {
+                    return;
+                }
+                _mapsLoadState = 'loading';
+                window._gmapsCallback = function () {
+                    if (_mapsLoadTimeoutId) {
+                        clearTimeout(_mapsLoadTimeoutId);
+                        _mapsLoadTimeoutId = null;
+                    }
+                    if (_mapsAuthFailed || !window.google || !window.google.maps) {
+                        _mapsLoadState = 'failed';
+                        _mapsLoaded = false;
+                        flushMapsCallbacks(false);
+                        return;
+                    }
+                    _mapsLoaded = true;
+                    _mapsLoadState = 'loaded';
+                    flushMapsCallbacks(true);
+                };
+
+                var existingScript = document.getElementById('gmaps-script');
+                if (existingScript && existingScript.parentNode) {
+                    existingScript.parentNode.removeChild(existingScript);
+                }
+
+                var libs = HAS_VALID_MAP_ID ? 'places,marker' : 'places';
+                var s = document.createElement('script');
+                s.id = 'gmaps-script';
+                s.async = true;
+                s.defer = true;
+                s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(GMAPS_API_KEY)
+                    + '&libraries=' + libs + '&language=vi&region=VN&callback=_gmapsCallback';
+                s.onerror = function () {
+                    if (_mapsLoadTimeoutId) {
+                        clearTimeout(_mapsLoadTimeoutId);
+                        _mapsLoadTimeoutId = null;
+                    }
+                    _mapsLoadState = 'failed';
+                    _mapsLoaded = false;
+                    setMapStatus('Không thể kết nối Google Maps. Bạn vẫn có thể nhập địa chỉ thủ công.', 'warning');
+                    flushMapsCallbacks(false);
+                };
+
+                _mapsLoadTimeoutId = setTimeout(function () {
+                    if (_mapsLoadState === 'loading') {
+                        _mapsLoadState = 'failed';
+                        _mapsLoaded = false;
+                        setMapStatus('Tải Google Maps quá thời gian. Bạn vẫn có thể nhập địa chỉ thủ công.', 'warning');
+                        flushMapsCallbacks(false);
+                    }
+                }, 10000);
+
+                document.head.appendChild(s);
+            }
+
+            // --- Places Autocomplete (New) suggestions via API ---
+            function fetchPlaceSuggestions(query, mySugGen) {
+                if (!_mapsLoaded || _mapsAuthFailed || !window.google || !google.maps || !google.maps.places || !google.maps.places.AutocompleteSuggestion) {
+                    return;
+                }
+                var places = google.maps.places;
+                if (!_mapsSession) {
+                    _mapsSession = new places.AutocompleteSessionToken();
+                }
+                places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+                    input: query,
+                    sessionToken: _mapsSession,
+                    includedRegionCodes: ['vn'],
+                    language: 'vi'
+                }).then(function (response) {
+                    if (mySugGen !== _sugGen || !_modalShown || $addrInput.val().trim() !== query) {
+                        return;
+                    }
+                    var raw = (response && response.suggestions) ? response.suggestions : [];
+                    var preds = raw.filter(function (s) {
+                        return s && s.placePrediction;
+                    }).slice(0, 5);
+                    renderAddrSugs(preds);
+                }).catch(function () {
+                    if (mySugGen !== _sugGen) return;
+                    hideAddrSugs();
+                });
+            }
+
+            // --- Address input event ---
+            $addrInput.on('input', function () {
+                clearTimeout(addrTimer);
+                var mySugGen = ++_sugGen;
+                _addrGen++;
+                _selectedPlace = null;
+                var q = $(this).val().trim();
+                if (q.length < 3 || !_mapsLoaded || _mapsAuthFailed) {
+                    hideAddrSugs();
+                    return;
+                }
+                addrTimer = setTimeout(function () {
+                    if (mySugGen !== _sugGen) return;
+                    fetchPlaceSuggestions(q, mySugGen);
+                }, 320);
+            });
+
+            $addrInput.on('focus', function () {
+                if (_addrBlurTimer) {
+                    clearTimeout(_addrBlurTimer);
+                    _addrBlurTimer = null;
+                }
+            });
+
+            $addrInput.on('blur', function (e) {
+                var rel = e.relatedTarget;
+                if (rel && $(rel).closest('#addrSuggestions').length) {
+                    return;
+                }
+                if (_addrBlurTimer) clearTimeout(_addrBlurTimer);
+                _addrBlurTimer = setTimeout(function () {
+                    _addrBlurTimer = null;
+                    if (!$(document.activeElement).closest('#inputDiaChi, #addrSuggestions').length) {
+                        _sugGen++;
+                        hideAddrSugs();
+                    }
+                }, 180);
+            });
+
+            $(document).on('click', function (e) {
+                if (!$(e.target).closest('#inputDiaChi, #addrSuggestions').length) {
+                    _sugGen++;
+                    hideAddrSugs();
+                }
+            });
+
+            // --- Use map center button ---
+            $btnUseMapCenter.on('click', function () {
+                if (!_mapModal || !_mapsLoaded || _mapsAuthFailed) return;
+                var center = normalizeLatLng(_mapModal.getCenter());
+                if (!center) return;
+                setMapMarker(center.gmLatLng);
+                reverseGeocode(center.gmLatLng);
+            });
+
+            // --- Modal lifecycle: lazy-load Maps on open, init map only when visible ---
+            $modalDiaChi.on('show.bs.modal', function () {
+                _modalShown = false;
+                if (!$addrInput.val().trim()) {
+                    var stored = safeStorageGet('userDeliveryAddress');
+                    if (stored) $addrInput.val(stored);
+                }
+                if (!GMAPS_API_KEY) {
+                    $mapContainer.addClass('d-none');
+                    setMapStatus('Chế độ nhập thủ công: bạn có thể nhập trực tiếp địa chỉ giao hàng bên trên.', 'muted');
+                    return;
+                }
+                if (_mapsAuthFailed || _mapsLoadState === 'failed') {
+                    $mapContainer.addClass('d-none');
+                    setMapStatus('Google Maps hiện không khả dụng. Bạn vẫn có thể nhập địa chỉ thủ công.', 'warning');
+                    return;
+                }
+                if (!_mapsLoaded) {
+                    setMapStatus('Đang tải bản đồ và gợi ý địa chỉ...', 'muted');
+                    loadGoogleMapsApi(function (ok) {
+                        if (ok) {
+                            maybeShowAndInitMap();
+                        } else {
+                            $mapContainer.addClass('d-none');
+                        }
+                    });
+                }
+            });
+
+            $modalDiaChi.on('shown.bs.modal', function () {
+                _modalShown = true;
+                maybeShowAndInitMap();
+            });
+
+            $modalDiaChi.on('hide.bs.modal hidden.bs.modal', function () {
+                _modalShown = false;
+                clearTimeout(addrTimer);
+                if (_addrBlurTimer) {
+                    clearTimeout(_addrBlurTimer);
+                    _addrBlurTimer = null;
+                }
+                _sugGen++;
+                _addrGen++;
+                hideAddrSugs();
+                _mapsSession = null;
+            });
+
+            // --- Save address button: persist and pre-fill checkout ---
+            $('#btnSaveDiaChi').off('click').on('click', function () {
+                clearTimeout(addrTimer);
+                _sugGen++;
+                _addrGen++;
+                hideAddrSugs();
+                var newAddr = $addrInput.val().trim();
+                if (newAddr) {
+                    setSelectedAddress(newAddr);
+                } else {
+                    safeStorageRemove('userDeliveryAddress');
                     $('#displayDiaChi').text('Chọn địa chỉ...');
                     $('#modalAccountDiaChi').text('Chưa thiết lập');
                 }
-                $('#modalDiaChi').modal('hide');
+                _mapsSession = null; // reset session token after confirmation
+                $modalDiaChi.modal('hide');
             });
 
-            // 4. Xử lý lưu mã voucher vào localStorage
-            $('.btn-save-voucher').each(function () {
-                var code = $(this).data('code');
-                var saved = JSON.parse(localStorage.getItem('savedVouchers') || '[]');
-                if (saved.includes(code)) {
-                    $(this).text('Đã lưu').removeClass('btn-ts').addClass('btn-secondary').prop('disabled', true);
-                }
-            });
-
-            $('.btn-save-voucher').click(function () {
-                var btn = $(this);
-                var code = btn.data('code');
-                var saved = JSON.parse(localStorage.getItem('savedVouchers') || '[]');
-                if (!saved.includes(code)) {
-                    saved.push(code);
-                    localStorage.setItem('savedVouchers', JSON.stringify(saved));
-                }
-                btn.text('Đã lưu').removeClass('btn-ts').addClass('btn-secondary').prop('disabled', true);
-            });
-
-            // 5. Đảm bảo Dropdown Chi nhánh hoạt động mượt mà khi bấm vào
+            // ============================================================
+            // BRANCH DROPDOWN
+            // ============================================================
             $('#dropdownChiNhanh').on('click', function (e) {
-                e.preventDefault();
-                e.stopPropagation();
+                e.preventDefault(); e.stopPropagation();
                 var $menu = $(this).next('.branch-dropdown-menu');
                 $('.dropdown-menu').not($menu).removeClass('show');
                 $menu.toggleClass('show');
                 $(this).attr('aria-expanded', $menu.hasClass('show'));
             });
-
-            $('.branch-dropdown-menu').on('click', function (e) {
-                e.stopPropagation();
-            });
-
+            $('.branch-dropdown-menu').on('click', function (e) { e.stopPropagation(); });
             $(document).on('click', function () {
                 $('.branch-dropdown-menu').removeClass('show');
                 $('#dropdownChiNhanh').attr('aria-expanded', 'false');
             });
-        });
+
+            // ============================================================
+            // DYNAMIC VOUCHER OFFER
+            // ============================================================
+            var OFFER_URL    = '@Url.Action("GetCurrentOffer", "Voucher")';
+            var SAVE_URL     = '@Url.Action("SaveOffer", "Voucher")';
+            var WALLET_URL   = '@Url.Action("GetWallet", "Voucher")';
+            var countdownIntervalId = null;
+            var currentOfferExpiry = null;
+
+            function formatVoucherBadge(type, value, minOrder) {
+                var vi = function(n){ return Math.round(n).toLocaleString('vi-VN'); };
+                var typeStr = (type === 'percent')
+                    ? 'Giảm ' + value + '%'
+                    : 'Giảm ' + vi(value) + ' ₫';
+                var minStr = minOrder > 0 ? ' cho đơn từ ' + vi(minOrder) + ' ₫' : '';
+                return typeStr + minStr;
+            }
+
+            function renderOffer(offer) {
+                var $c = $('#dynOfferContainer');
+                if (!offer || offer.available === false || !offer.code) {
+                    var msg = (offer && offer.message) ? offer.message : 'Ưu đãi hiện chưa khả dụng. Vui lòng thử lại sau.';
+                    $c.html('<div class="text-muted small text-center py-2">' + $('<span/>').text(msg).html() + '</div>');
+                    return;
+                }
+
+                var badgeClass = offer.badgeClass || 'voucher-bronze';
+                var badgeLabelClass = badgeClass === 'voucher-silver' ? 'badge-silver' : 'badge-bronze';
+                var badgeLabel = offer.isPercent ? '% phần trăm' : 'Cố định';
+
+                var saveBtn = '<button type="button" class="btn btn-ts w-100 mt-3" id="btnSaveOffer" data-code="' + $('<span/>').text(offer.code).html() + '">Lưu mã vào ví (có hiệu lực 10 phút)</button>';
+
+                $c.html(
+                    '<div class="dyn-offer-card ' + badgeClass + '">' +
+                        '<div class="d-flex justify-content-between align-items-start mb-2">' +
+                            '<span class="badge ' + badgeLabelClass + ' px-2 py-1">' + badgeLabel + '</span>' +
+                            '<span class="small text-muted">Còn lại: <b class="dyn-offer-countdown" id="offerCountdown">--:--</b></span>' +
+                        '</div>' +
+                        '<div class="dyn-offer-code" id="dynOfferCode">' + offer.code + '</div>' +
+                        '<div class="mt-1 small" style="color: var(--muted);">' + formatVoucherBadge(offer.discountType, offer.discountValue, offer.minOrderAmount) + '</div>' +
+                        saveBtn +
+                    '</div>'
+                );
+
+                currentOfferExpiry = new Date(offer.expiresAt);
+                startCountdown();
+            }
+
+            function startCountdown() {
+                if (countdownIntervalId) clearInterval(countdownIntervalId);
+                countdownIntervalId = setInterval(function () {
+                    var now = new Date();
+                    var diff = Math.max(0, Math.floor((currentOfferExpiry - now) / 1000));
+                    var m = Math.floor(diff / 60);
+                    var s = diff % 60;
+                    var $el = $('#offerCountdown');
+                    if ($el.length) {
+                        $el.text((m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s);
+                    }
+                    if (diff === 0) {
+                        clearInterval(countdownIntervalId);
+                        // Reload offer when expired (handle sleeping tab: immediately on focus)
+                        loadCurrentOffer();
+                    }
+                }, 1000);
+            }
+
+            // Handle sleeping tab / visibility change
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden && currentOfferExpiry && new Date() > currentOfferExpiry) {
+                    loadCurrentOffer();
+                }
+            });
+
+            function loadCurrentOffer() {
+                $.getJSON(OFFER_URL, function (data) { renderOffer(data); })
+                  .fail(function () {
+                      $('#dynOfferContainer').html('<div class="text-muted small text-center py-2">Không kết nối được. Vui lòng thử lại.</div>');
+                  });
+            }
+
+            // Load offer when voucher modal opens
+            $('#modalVoucher').on('show.bs.modal', function () {
+                loadCurrentOffer();
+            });
+
+            // Save offer button
+            $(document).on('click', '#btnSaveOffer', function () {
+                var code = $(this).data('code');
+                var $btn = $(this);
+                $btn.prop('disabled', true).text('Đang lưu...');
+                $.post(SAVE_URL, { __RequestVerificationToken: getCSRF(), code: code }, function (res) {
+                    if (res.success) {
+                        $btn.text(res.alreadySaved ? 'Đã lưu trước đó' : 'Đã lưu! Hiệu lực ' + (res.expiresIn || '10 phút'))
+                            .addClass('btn-secondary').removeClass('btn-ts').prop('disabled', true);
+                    } else {
+                        $btn.text(res.message || 'Lỗi').prop('disabled', false);
+                    }
+                }).fail(function () {
+                    $btn.text('Lỗi kết nối').prop('disabled', false);
+                });
+            });
+
+            // ============================================================
+            // WALLET (in account modal)
+            // ============================================================
+            function renderWallet(vouchers) {
+                var $w = $('#walletContent');
+                if (!vouchers || vouchers.length === 0) {
+                    $w.html('<div class="text-muted small text-center py-2">Ví trống – lưu ưu đãi từ tab Voucher.</div>');
+                    return;
+                }
+                var html = '';
+                $.each(vouchers, function (i, v) {
+                    var exp = new Date(v.expiresAt);
+                    var expStr = exp.toLocaleDateString('vi-VN') + ' ' + exp.toLocaleTimeString('vi-VN', {hour:'2-digit',minute:'2-digit'});
+                    var disc = v.discountType === 'percent'
+                        ? 'Giảm ' + v.discountValue + '%'
+                        : 'Giảm ' + Math.round(v.discountValue).toLocaleString('vi-VN') + ' ₫';
+                    var src = v.source === 'wheel' ? '🎡 Vòng quay' : '🎫 Ưu đãi';
+                    html += '<div class="voucher-ticket ' + v.badgeClass + ' mb-2">';
+                    html += '<div class="d-flex justify-content-between align-items-center">';
+                    html += '<span class="font-weight-bold font-monospace">' + $('<span/>').text(v.code).html() + '</span>';
+                    html += '<span class="small text-muted">' + src + '</span>';
+                    html += '</div>';
+                    html += '<div class="small mt-1">' + disc;
+                    if (v.minOrderAmount > 0) html += ' (đơn từ ' + Math.round(v.minOrderAmount).toLocaleString('vi-VN') + ' ₫)';
+                    html += '</div>';
+                    html += '<div class="small text-muted">Hết hạn: ' + expStr + '</div>';
+                    html += '</div>';
+                });
+                $w.html(html);
+            }
+
+            function loadWallet() {
+                $.getJSON(WALLET_URL, function (data) {
+                    renderWallet(data.vouchers);
+                }).fail(function () {
+                    $('#walletContent').html('<div class="text-muted small">Không tải được ví.</div>');
+                });
+            }
+
+            @if (isLoggedIn)
+            {
+                <text>
+                $('#modalTaiKhoan').on('show.bs.modal', function () { loadWallet(); });
+                $('#btnRefreshWallet').on('click', function () { loadWallet(); });
+                </text>
+            }
+
+            // ============================================================
+            // SCROLL REVEAL (Intersection Observer, respects reduced motion)
+            // ============================================================
+            var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+                var revealObserver = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('visible');
+                            revealObserver.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.12 });
+
+                document.querySelectorAll('.reveal').forEach(function (el) {
+                    revealObserver.observe(el);
+                });
+                document.documentElement.classList.add('reveal-enabled');
+            } else {
+                // Make all reveal elements visible immediately (no-JS / reduced motion fallback)
+                document.querySelectorAll('.reveal').forEach(function (el) {
+                    el.classList.add('visible');
+                });
+            }
+
+            // ============================================================
+            // LAZY-LOAD FOOTER MAP
+            // ============================================================
+            if ('IntersectionObserver' in window) {
+                var mapObserver = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        if (entry.isIntersecting) {
+                            loadFooterMap();
+                            mapObserver.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.1 });
+                var mapWrap = document.getElementById('footerMapWrap');
+                if (mapWrap) mapObserver.observe(mapWrap);
+            } else {
+                loadFooterMap();
+            }
+
+            function loadFooterMap() {
+                var $embed = $('#footerMapEmbed');
+                var $placeholder = $('#footerMapPlaceholder');
+                // Embed Google Maps iframe (no API key required for embed)
+                // Shows MilkTea Store / Lê Trọng Tấn, Tân Phú area
+                var iframeSrc = 'https://maps.google.com/maps?q=140+L%C3%AA+Tr%E1%BB%8Dng+T%E1%BA%A5n%2C+T%C3%A2y+Th%E1%BA%A1nh%2C+T%C3%A2n+Ph%C3%BA%2C+TP.HCM&z=16&output=embed';
+                $embed.html('<iframe src="' + iframeSrc + '" loading="lazy" title="Bản đồ MilkTea Store – 140 Lê Trọng Tấn, Tân Phú, TP.HCM" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>');
+                $placeholder.hide();
+                $embed.show();
+            }
+
+        }); // end document.ready
     </script>
 
     @RenderSection("scripts", required: false)

@@ -2,6 +2,7 @@
 @using System.Globalization
 @using WebApplication4.Helpers
 @using WebApplication4.Models
+@using WebApplication4.Services
 
 @{
     ViewBag.Title = "Giỏ Hàng";
@@ -11,6 +12,7 @@
     decimal subtotal = cartItems.Any() ? cartItems.Sum(item => item.LineTotal) : 0m;
     int totalItems = cartItems.Any() ? cartItems.Sum(item => item.Quantity) : 0;
     string appliedVoucher = ViewBag.AppliedVoucher as string ?? string.Empty;
+    var walletVouchers = ViewBag.WalletVouchers as List<WalletVoucherDto> ?? new List<WalletVoucherDto>();
     var availablePromos = ViewBag.AvailablePromotions as List<promotions> ?? new List<promotions>();
     var viCulture = CultureInfo.GetCultureInfo("vi-VN");
 }
@@ -237,6 +239,11 @@
         <div class="alert alert-danger">@TempData["Error"]</div>
     }
 
+    @if (ViewBag.VoucherWarning != null)
+    {
+        <div class="alert alert-warning"><i class="fas fa-exclamation-circle mr-1"></i> @ViewBag.VoucherWarning</div>
+    }
+
     <!-- TRẠNG THÁI GIỎ HÀNG TRỐNG -->
     <div id="emptyCartContainer" class="empty-cart-box my-3 @(cartItems.Any() ? "d-none" : "")">
         <div class="empty-cart-icon">
@@ -268,10 +275,19 @@
                     <div class="cart-table-row" id="cart-row-@item.CartItemId" data-id="@item.CartItemId">
                         <div class="row align-items-center text-center">
                             <div class="col-12 col-md-5 text-left d-flex align-items-center mb-2 mb-md-0">
-                                <img src="@ProductImageHelper.ResolveUrl(Url, item.ProductImage)"
-                                     alt="@item.ProductName"
-                                     class="cart-item-img mr-3 flex-shrink-0"
-                                     onerror="this.onerror=null; this.src='@Url.Content("~/Images/default-tea.png")';" />
+                                @if (ProductImageHelper.HasValidImage(item.ProductImage)) {
+                                    <img src="@ProductImageHelper.ResolveUrl(Url, item.ProductImage)"
+                                         alt="@item.ProductName"
+                                         class="cart-item-img mr-3 flex-shrink-0" />
+                                } else {
+                                    <div class="cart-item-img mr-3 flex-shrink-0 border border-light d-flex flex-column align-items-center justify-content-center text-center bg-white"
+                                         style="width:64px;height:64px;min-width:64px;"
+                                         title="@item.ProductName — cần ảnh vuông 1:1, sản phẩm giữa, nền sáng"
+                                         aria-label="@item.ProductName — cần ảnh vuông 1:1, sản phẩm giữa, nền sáng">
+                                        <span class="text-muted" style="font-size:0.6rem;line-height:1.2;">Thi&#7871;u &#7843;nh</span>
+                                        <span class="text-muted" style="font-size:0.6rem;line-height:1.2;">1:1</span>
+                                    </div>
+                                }
                                 <div>
                                     <div class="font-weight-bold" style="font-size: 1rem; color: var(--heading);">@item.ProductName</div>
                                     <div class="small text-muted mt-1">
@@ -382,6 +398,28 @@
                     </div>
                 </div>
                 <small id="modalVoucherError" class="font-weight-bold d-block mb-3" style="color: var(--accent-2);"></small>
+
+                @if (walletVouchers.Any())
+                {
+                    <div class="small font-weight-bold text-uppercase mb-2" style="color: var(--heading);">Ví voucher của bạn</div>
+                    foreach (var w in walletVouchers)
+                    {
+                        <div class="voucher-option-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div>
+                                    <span class="voucher-code-badge">@w.Code</span>
+                                    <span class="voucher-type-tag tag-item-discount">Giảm @w.DisplayValue</span>
+                                </div>
+                                <small class="text-muted">
+                                    @(w.Source == "wheel" ? "Thưởng vòng quay" : "Ưu đãi đã lưu")
+                                    (HSD: @w.ExpiresAt.ToLocalTime().ToString("dd/MM HH:mm"))
+                                </small>
+                            </div>
+                            <button type="button" class="btn btn-ts btn-sm btn-pick-voucher" data-code="@w.Code">Chọn</button>
+                        </div>
+                    }
+                    <hr class="my-2" />
+                }
 
                 @if (availablePromos.Any())
                 {
@@ -586,12 +624,17 @@
                     var currentSub = parseFloat($('#valTotal').data('subtotal')) || 0;
                     if (!res.success) {
                         $('#modalVoucherError').text(res.message);
+                        if (res.cleared) {
+                            renderVoucherUI(currentSub, null);
+                        }
                         return;
                     }
 
                     $('#modalVoucherError').text('');
                     renderVoucherUI(currentSub, res);
                     $('#modalChonVoucherGioHang').modal('hide');
+                }).fail(function () {
+                    $('#modalVoucherError').text('Không thể kiểm tra mã khuyến mãi lúc này. Vui lòng thử lại.');
                 });
             }
 

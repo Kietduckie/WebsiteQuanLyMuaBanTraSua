@@ -168,12 +168,15 @@ namespace WebApplication4.Services
 
                             if (matchingTarget != null)
                             {
-                                matchingTarget.quantity += gItem.quantity;
+                                // Cap the merged quantity at 99 to respect the per-item cart cap.
+                                matchingTarget.quantity = Math.Min(99, matchingTarget.quantity + gItem.quantity);
                                 db.cart_item_toppings.RemoveRange(db.cart_item_toppings.Where(t => t.cart_item_id == gItem.id));
                                 db.cart_items.Remove(gItem);
                             }
                             else
                             {
+                                // Transfer guest item, capping quantity at 99.
+                                gItem.quantity = Math.Min(99, gItem.quantity);
                                 gItem.cart_id = userCart.id;
                             }
                         }

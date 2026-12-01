@@ -82,7 +82,151 @@ namespace WebApplication4.Helpers
         {
             if (string.IsNullOrWhiteSpace(virtualPath)) return false;
             string physical = HostingEnvironment.MapPath(virtualPath);
-            return !string.IsNullOrEmpty(physical) && File.Exists(physical);
+            if (!string.IsNullOrEmpty(physical) && File.Exists(physical))
+            {
+                return true;
+            }
+            try
+            {
+                string appDomainBase = AppDomain.CurrentDomain.BaseDirectory;
+                if (!string.IsNullOrEmpty(appDomainBase))
+                {
+                    string cleanRel = virtualPath.TrimStart('~', '/').Replace('/', Path.DirectorySeparatorChar);
+                    string localPath = Path.Combine(appDomainBase, cleanRel);
+                    if (File.Exists(localPath)) return true;
+                }
+            }
+            catch {}
+            return false;
+        }
+
+        /// <summary>
+        /// Kiểm tra xem ảnh sản phẩm trong DB có tồn tại thực sự trên đĩa hoặc là URL hợp lệ hay không.
+        /// Trả về false nếu rỗng, chỉ trỏ ảnh mặc định hoặc file không tồn tại.
+        /// </summary>
+        public static bool HasValidImage(string dbImage)
+        {
+            if (string.IsNullOrWhiteSpace(dbImage)) return false;
+            string trimmed = dbImage.Trim();
+
+            if (trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            if (trimmed.IndexOf("default-tea.png", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return false;
+            }
+
+            string appRelative = ToAppRelativePath(trimmed);
+            if (FileExistsAtVirtualPath(appRelative))
+            {
+                return true;
+            }
+
+            string fileName = Path.GetFileName(trimmed);
+            if (!string.IsNullOrWhiteSpace(fileName))
+            {
+                string inImagesFolder = "~/Images/" + fileName;
+                if (FileExistsAtVirtualPath(inImagesFolder))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public class ProductPlaceholderDetails
+        {
+            public string ProductName { get; set; }
+            public string CategoryName { get; set; }
+            public string RatioAndOrientation { get; set; }
+            public string Composition { get; set; }
+            public string Background { get; set; }
+        }
+
+        public static ProductPlaceholderDetails GetPlaceholderDetails(string productName, string categoryName = null, bool isDetailView = false)
+        {
+            string name = string.IsNullOrWhiteSpace(productName) ? "Thức uống MilkTea Store" : productName.Trim();
+            string lowerName = name.ToLowerInvariant();
+            string lowerCat = (categoryName ?? string.Empty).ToLowerInvariant();
+
+            string ratioAndOrientation = isDetailView
+                ? "Tỷ lệ 1:1 (khung vuông cận cảnh)"
+                : "Tỷ lệ 4:3 (khung ngang trực diện)";
+
+            string composition;
+            if (lowerName.Contains("cà phê") || lowerName.Contains("cafe") || lowerCat.Contains("cà phê") || lowerCat.Contains("cafe"))
+            {
+                composition = "Ly cà phê đậm đà với sắc nâu cánh gián sánh mịn, phân tầng sữa và cà phê tinh tế, bọt crema bồng bềnh.";
+            }
+            else if (lowerName.Contains("trái cây") || lowerName.Contains("hoa quả") || lowerCat.Contains("trái cây") || lowerCat.Contains("hoa quả")
+                     || lowerName.Contains("đào") || lowerName.Contains("cam") || lowerName.Contains("vải") || lowerName.Contains("chanh") || lowerName.Contains("dâu") || lowerName.Contains("tắc"))
+            {
+                composition = "Ly trà trái cây thanh mát, màu sắc trong trẻo tự nhiên, lát trái cây tươi mọng nước và lá bạc hà trang trí trên miệng ly.";
+            }
+            else if (lowerName.Contains("đá xay") || lowerCat.Contains("đá xay") || lowerName.Contains("smoothie"))
+            {
+                composition = "Ly đá xay bông mịn vun cao, phủ lớp kem tươi whipping béo ngậy, rưới xốt đậm vị và rắc topping phủ trên đỉnh.";
+            }
+            else if (lowerName.Contains("topping") || lowerCat.Contains("topping") || lowerName.Contains("trân châu") || lowerName.Contains("pudding") || lowerName.Contains("thạch"))
+            {
+                composition = "Chén sứ nhỏ đựng topping dẻo dai óng ánh, hạt trân châu/thạch tròn đều, sáng bóng dưới ánh đèn studio.";
+            }
+            else
+            {
+                composition = "Ly trà sữa phân tầng tự nhiên giữa trà đậm vị và sữa tươi thanh khiết, lớp trân châu dẻo mềm lắng dưới đáy, đá viên nổi nhẹ.";
+            }
+
+            string background = "Nền be sáng (#FFFDF8) hoặc mặt bàn gỗ tự nhiên tối giản, ánh sáng studio mềm mại làm nổi bật thức uống.";
+
+            return new ProductPlaceholderDetails
+            {
+                ProductName = name,
+                CategoryName = categoryName,
+                RatioAndOrientation = ratioAndOrientation,
+                Composition = composition,
+                Background = background
+            };
+        }
+
+        /// <summary>
+        /// Tạo khung placeholder mô tả bằng tiếng Việt chuẩn cho ảnh sản phẩm bị thiếu:
+        /// Tên sản phẩm, tỷ lệ/khung hình, bố cục và hậu cảnh mà không cần tải ảnh ngoài.
+        /// </summary>
+        public static MvcHtmlString RenderPlaceholder(string productName, string categoryName = null, bool isDetailView = false)
+        {
+            var details = GetPlaceholderDetails(productName, categoryName, isDetailView);
+            var sb = new StringBuilder();
+
+            string encName = HttpUtility.HtmlEncode(details.ProductName);
+            string encRatio = HttpUtility.HtmlEncode(details.RatioAndOrientation);
+            string encComp = HttpUtility.HtmlEncode(details.Composition);
+            string encBg = HttpUtility.HtmlEncode(details.Background);
+
+            if (isDetailView)
+            {
+                sb.Append("<div class=\"product-placeholder-frame dt-placeholder-frame\" style=\"width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px 20px;background:#FAF7F0;border:2px dashed var(--border);border-radius:12px;text-align:center;box-sizing:border-box;\">");
+                sb.Append("<div class=\"font-weight-bold mb-3\" style=\"font-size:1.1rem;color:var(--heading);\">Sản phẩm: ").Append(encName).Append("</div>");
+                sb.Append("<div class=\"text-muted mb-2\" style=\"font-size:0.88rem;line-height:1.5;\"><strong>Tỷ lệ &amp; Định dạng:</strong> ").Append(encRatio).Append("</div>");
+                sb.Append("<div class=\"text-muted mb-2\" style=\"font-size:0.88rem;line-height:1.5;max-width:92%;\"><strong>Bố cục ảnh:</strong> ").Append(encComp).Append("</div>");
+                sb.Append("<div class=\"text-muted\" style=\"font-size:0.85rem;line-height:1.5;max-width:92%;\"><strong>Hậu cảnh:</strong> ").Append(encBg).Append("</div>");
+                sb.Append("</div>");
+            }
+            else
+            {
+                sb.Append("<div class=\"product-placeholder-frame\" style=\"width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:10px 12px;background:#FFFDF8;border:1px dashed var(--border);border-radius:10px;text-align:center;box-sizing:border-box;\">");
+                sb.Append("<div class=\"font-weight-bold mb-1\" style=\"font-size:0.85rem;color:var(--heading);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;width:100%;\">Món: ").Append(encName).Append("</div>");
+                sb.Append("<div class=\"text-muted mb-1\" style=\"font-size:0.75rem;line-height:1.35;\"><strong>Tỷ lệ:</strong> ").Append(encRatio).Append("</div>");
+                sb.Append("<div class=\"text-muted mb-1\" style=\"font-size:0.73rem;line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;\"><strong>Bố cục:</strong> ").Append(encComp).Append("</div>");
+                sb.Append("<div class=\"text-muted\" style=\"font-size:0.72rem;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;\"><strong>Hậu cảnh:</strong> ").Append(encBg).Append("</div>");
+                sb.Append("</div>");
+            }
+
+            return MvcHtmlString.Create(sb.ToString());
         }
 
         public static bool TrySaveUploadedImage(

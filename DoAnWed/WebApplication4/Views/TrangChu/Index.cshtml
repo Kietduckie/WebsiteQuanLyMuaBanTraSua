@@ -407,9 +407,12 @@
                         <span class="ts-badge ts-badge-hot">BEST SELLER</span>
                     }
                     <div class="ts-card-img-wrap">
-                        <img src="@ResolveProductImage(item.image)"
-                             alt="@item.name"
-                             onerror="this.onerror=null; this.src='@Url.Content("~/Images/default-tea.png")';" />
+                        @if (WebApplication4.Helpers.ProductImageHelper.HasValidImage(item.image)) {
+                            <img src="@ResolveProductImage(item.image)"
+                                 alt="@item.name" />
+                        } else {
+                            @WebApplication4.Helpers.ProductImageHelper.RenderPlaceholder(item.name, item.categories != null ? item.categories.name : null, false)
+                        }
                     </div>
                     <div class="ts-card-body">
                         <span class="ts-category-tag">@(item.categories != null ? item.categories.name : "Trà sữa")</span>
@@ -459,9 +462,12 @@
                         <span class="ts-badge ts-badge-hot">HOT</span>
                     }
                     <div class="ts-card-img-wrap">
-                        <img src="@ResolveProductImage(item.image)"
-                             alt="@item.name"
-                             onerror="this.onerror=null; this.src='@Url.Content("~/Images/default-tea.png")';" />
+                        @if (WebApplication4.Helpers.ProductImageHelper.HasValidImage(item.image)) {
+                            <img src="@ResolveProductImage(item.image)"
+                                 alt="@item.name" />
+                        } else {
+                            @WebApplication4.Helpers.ProductImageHelper.RenderPlaceholder(item.name, item.categories != null ? item.categories.name : null, false)
+                        }
                     </div>
                     <div class="ts-card-body">
                         <span class="ts-category-tag">@(item.categories != null ? item.categories.name : "Trà sữa")</span>

@@ -8,47 +8,118 @@
     decimal shippingFee = Math.Max(0m, Model.total - Math.Max(0m, Model.subtotal - Model.discount_amount));
 
     string paymentStatusText = string.Equals(Model.payment_status, "paid", StringComparison.OrdinalIgnoreCase)
-        ? "Đã thanh toán"
-        : "Chưa thanh toán";
+        ? "Đã thanh toán" : "Chưa thanh toán";
 
     string orderStatusText;
     switch ((Model.status ?? "").ToLowerInvariant())
     {
-        case "completed":
-            orderStatusText = "Hoàn thành";
-            break;
-        case "cancelled":
-            orderStatusText = "Đã hủy";
-            break;
-        case "processing":
-            orderStatusText = "Đang pha chế / giao";
-            break;
-        default:
-            orderStatusText = "Đơn mới (Chờ xác nhận)";
-            break;
+        case "completed": orderStatusText = "Hoàn thành"; break;
+        case "cancelled": orderStatusText = "Đã hủy"; break;
+        case "processing": orderStatusText = "Đang pha chế / giao"; break;
+        default: orderStatusText = "Đơn mới (Chờ xác nhận)"; break;
     }
+
+    bool orderCancelled = string.Equals(Model.status, "cancelled", StringComparison.OrdinalIgnoreCase);
+    bool qualifiesForWheel = !orderCancelled && Model.total >= 120000m;
 }
 
-<div class="container my-4">
+@section styles {
+<style>
+    /* Reward Wheel */
+    #wheelSection { display: none; }
+    #wheelSection.ready { display: block; }
+
+    #wheelCanvas {
+        display: block; margin: 0 auto;
+        max-width: min(340px, 100%);
+        border-radius: 50%;
+        box-shadow: 0 6px 24px rgba(87,76,80,.22);
+    }
+
+    .wheel-pointer {
+        width: 0; height: 0;
+        border-left: 14px solid transparent;
+        border-right: 14px solid transparent;
+        border-bottom: 32px solid #E8C45F;
+        margin: 0 auto -8px auto;
+        filter: drop-shadow(0 2px 4px rgba(0,0,0,.3));
+    }
+
+    .wheel-spin-btn {
+        background: linear-gradient(135deg, #F0CD6B, #E2B94C);
+        color: #4A3E3D;
+        font-weight: 800;
+        border: 1px solid #E2B94C;
+        border-radius: 26px;
+        padding: 10px 28px;
+        font-size: 1.05rem;
+        cursor: pointer;
+        transition: all .25s ease;
+        box-shadow: 0 3px 10px rgba(226,185,76,0.35);
+    }
+    .wheel-spin-btn:hover:not(:disabled) {
+        background: linear-gradient(135deg, #E2B94C, #D4A836);
+        transform: translateY(-2px);
+    }
+    .wheel-spin-btn:disabled {
+        opacity: .65;
+        cursor: not-allowed;
+    }
+
+    .wheel-result-banner {
+        display: none;
+        border-radius: 14px; padding: 16px 20px;
+        margin-top: 16px; text-align: center;
+        animation: popIn .4s ease;
+    }
+    @@keyframes popIn {
+        from { transform: scale(.8); opacity: 0; }
+        to   { transform: scale(1);  opacity: 1; }
+    }
+
+    /* 8/10/12% reward styling is gold and 50% reward styling vibrant red */
+    .wheel-result-gold {
+        background: linear-gradient(135deg, #FFFDF0, #FFF3C4);
+        border: 2px solid #D4AF37;
+        color: #5C4300;
+        box-shadow: 0 4px 14px rgba(212, 175, 55, 0.25);
+    }
+    .wheel-result-red {
+        background: linear-gradient(135deg, #FFF0F0, #FFCDD2);
+        border: 2px solid #E53935;
+        color: #8B0000;
+        box-shadow: 0 4px 14px rgba(229, 57, 53, 0.25);
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .wheel-result-banner {
+            animation: none !important;
+        }
+    }
+</style>
+}
+
+<div class="container my-4 reveal">
     <div class="card border-0 shadow-sm" style="border-radius: 16px; background: #FFFDF8; border: 1px solid var(--border) !important;">
         <div class="card-body p-4 p-md-5">
             <div class="text-center mb-4">
                 <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
-                     style="width: 76px; height: 76px; background: rgba(39, 174, 96, 0.14); color: #27AE60; font-size: 2.3rem;">
-                    <i class="fas fa-check-circle"></i>
+                     style="width: 76px; height: 76px; background: rgba(39,174,96,.14); color: #27AE60; font-size: 2.3rem;">
+                    <i class="fas fa-check-circle" aria-hidden="true"></i>
                 </div>
                 <h3 class="font-weight-bold mb-1" style="color: var(--heading);">Đặt Hàng Thành Công!</h3>
                 <p class="text-muted mb-2">
-                    Cảm ơn bạn đã đặt món tại <strong>MILKTEA STORE</strong>. Mã đơn hàng của bạn là
-                    <span class="badge badge-warning px-3 py-1 font-weight-bold">#@Model.id</span>.
+                    Cảm ơn bạn đã đặt món tại <strong>MILKTEA STORE</strong>. Mã đơn hàng:
+                    <span class="badge badge-warning px-3 py-1 font-weight-bold">#@Model.id</span>
                 </p>
             </div>
 
+            <!-- Thông tin đơn hàng -->
             <div class="row mb-4">
                 <div class="col-md-6 mb-3 mb-md-0">
                     <div class="p-3 rounded h-100" style="background: #FAF5E6; border: 1px solid var(--border);">
                         <h6 class="font-weight-bold mb-3" style="color: var(--accent-2);">
-                            <i class="fas fa-shipping-fast mr-1"></i> Thông tin nhận hàng
+                            <i class="fas fa-shipping-fast mr-1" aria-hidden="true"></i> Thông tin nhận hàng
                         </h6>
                         <p class="mb-1"><strong>Người nhận:</strong> @Model.receiver_name</p>
                         <p class="mb-1"><strong>Số điện thoại:</strong> @Model.phone</p>
@@ -58,7 +129,7 @@
                 <div class="col-md-6">
                     <div class="p-3 rounded h-100" style="background: #FAF5E6; border: 1px solid var(--border);">
                         <h6 class="font-weight-bold mb-3" style="color: var(--accent-2);">
-                            <i class="fas fa-receipt mr-1"></i> Thông tin thanh toán
+                            <i class="fas fa-receipt mr-1" aria-hidden="true"></i> Thông tin thanh toán
                         </h6>
                         <p class="mb-1"><strong>Ngày đặt:</strong> @Model.created_at.ToString("dd/MM/yyyy HH:mm")</p>
                         <p class="mb-1"><strong>Phương thức:</strong> @Model.payment_method</p>
@@ -75,7 +146,7 @@
             </div>
 
             <h6 class="font-weight-bold mb-3" style="color: var(--heading);">
-                <i class="fas fa-mug-hot mr-1"></i> Chi tiết sản phẩm đã đặt
+                <i class="fas fa-mug-hot mr-1" aria-hidden="true"></i> Chi tiết sản phẩm đã đặt
             </h6>
             <div class="table-responsive mb-4">
                 <table class="table table-bordered bg-white mb-0">
@@ -122,9 +193,7 @@
                             <span class="font-weight-bold">@Model.subtotal.ToString("N0", viCulture) ₫</span>
                         </div>
                         <div class="d-flex justify-content-between mb-2">
-                            <span class="text-muted">
-                                Giảm giá @(Model.promotions != null ? $"({Model.promotions.code})" : ""):
-                            </span>
+                            <span class="text-muted">Giảm giá @(Model.promotions != null ? $"({Model.promotions.code})" : ""):</span>
                             <span class="font-weight-bold text-success">-@Model.discount_amount.ToString("N0", viCulture) ₫</span>
                         </div>
                         <div class="d-flex justify-content-between mb-2">
@@ -140,14 +209,721 @@
                 </div>
             </div>
 
-            <div class="text-center d-flex flex-wrap justify-content-center" style="gap: 12px;">
+            <!-- ===== VÒNG QUAY THƯỞNG ===== -->
+            @if (qualifiesForWheel)
+            {
+                <div id="wheelSection" class="text-center mt-4 py-4" style="border-top: 2px dashed var(--border);" aria-live="polite">
+                    <div id="wheelCheckingMsg" class="text-muted small">
+                        <i class="fas fa-spinner fa-spin mr-1" aria-hidden="true"></i> Đang kiểm tra phần thưởng...
+                    </div>
+
+                    <!-- Durable inline status message and retry -->
+                    <div id="wheelStatusMessage" class="alert alert-warning text-center mx-auto my-3" style="display:none; max-width: 500px;" role="status" aria-live="polite">
+                        <div id="wheelStatusText" class="mb-2"></div>
+                        <button type="button" id="btnWheelRetry" class="btn btn-sm btn-outline-dark rounded-pill px-3">
+                            <i class="fas fa-redo-alt mr-1" aria-hidden="true"></i> Thử lại
+                        </button>
+                    </div>
+
+                    <div id="wheelEligibleArea" style="display:none;">
+                        <h5 class="font-weight-bold mb-1" style="color: var(--heading);">
+                            🎡 Vòng Quay Thưởng
+                        </h5>
+                        <p class="text-muted small mb-3">
+                            Đơn hàng đủ điều kiện! Quay để nhận voucher giảm giá cho lần mua tiếp theo.
+                        </p>
+                        <div class="wheel-pointer" aria-hidden="true"></div>
+                        <canvas id="wheelCanvas" width="320" height="320" aria-label="Vòng quay thưởng với các ô giảm giá 8%, 10%, 12% và 50%"></canvas>
+                        <div class="mt-3">
+                            <button type="button" id="btnSpin" class="wheel-spin-btn">
+                                🎰 Quay ngay!
+                            </button>
+                            <p class="text-muted small mt-2" id="spinHint">Mỗi đơn hàng được quay một lần.</p>
+                        </div>
+
+                        <!-- Kết quả -->
+                        <div class="wheel-result-banner" id="wheelResultBanner" role="status" aria-live="polite">
+                        </div>
+
+                        <!-- Persistent mute visible keyboard-operable control -->
+                        <div class="mt-3" id="soundControls" style="display:none;">
+                            <button type="button" id="btnMuteSound" class="btn btn-sm btn-outline-secondary rounded-pill px-3" aria-pressed="false" aria-label="Bật hoặc tắt âm thanh phần thưởng">
+                                <i class="fas fa-volume-up mr-1" aria-hidden="true"></i> <span>Tắt âm thanh</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="wheelAlreadySpun" style="display:none;" role="status">
+                        <p class="text-muted small"><i class="fas fa-check-circle text-success mr-1" aria-hidden="true"></i> Bạn đã quay thưởng cho đơn hàng này.</p>
+                    </div>
+
+                    <div id="wheelNotEligible" style="display:none;" role="status">
+                        <p class="text-muted small" id="wheelNotEligibleMsg"></p>
+                    </div>
+                </div>
+
+                <!-- Celebration canvas for fireworks and balloons -->
+                <canvas id="celebrationCanvas" aria-hidden="true" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:99999;display:none;"></canvas>
+            }
+
+            <div class="text-center d-flex flex-wrap justify-content-center mt-4" style="gap: 12px;">
                 <a href="@Url.Action("Index", "TrangChu")" class="btn btn-ts px-4">
-                    <i class="fas fa-home mr-1"></i> Về trang chủ
+                    <i class="fas fa-home mr-1" aria-hidden="true"></i> Về trang chủ
                 </a>
                 <a href="@Url.Action("Index", "SanPham")" class="btn btn-outline-secondary rounded-pill px-4">
-                    <i class="fas fa-utensils mr-1"></i> Tiếp tục chọn món
+                    <i class="fas fa-utensils mr-1" aria-hidden="true"></i> Tiếp tục chọn món
                 </a>
             </div>
         </div>
     </div>
 </div>
+
+@if (qualifiesForWheel)
+{
+    @section scripts {
+    <script>
+    (function () {
+        'use strict';
+
+        var ORDER_ID         = @Model.id;
+        var CHECK_URL        = '@Url.Action("CheckWheelEligibility", "Voucher")';
+        var SPIN_URL         = '@Url.Action("Spin", "Voucher")';
+        var CSRF             = $('input[name="__RequestVerificationToken"]').val();
+
+        var motionQuery      = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var prefersReduced   = motionQuery.matches;
+        if (motionQuery.addEventListener) {
+            motionQuery.addEventListener('change', function (e) {
+                prefersReduced = e.matches;
+                if (prefersReduced) {
+                    stopCelebration();
+                    stopAllAudio();
+                }
+            });
+        }
+
+        // Persistent mute state
+        var isMuted = false;
+        try {
+            isMuted = localStorage.getItem('milktea_wheel_sound_muted') === 'true';
+        } catch (e) {}
+
+        function updateMuteButtonUI() {
+            var $btn = $('#btnMuteSound');
+            $btn.attr('aria-pressed', isMuted ? 'true' : 'false');
+            if (isMuted) {
+                $btn.html('<i class="fas fa-volume-mute mr-1" aria-hidden="true"></i> <span>Bật âm thanh</span>');
+            } else {
+                $btn.html('<i class="fas fa-volume-up mr-1" aria-hidden="true"></i> <span>Tắt âm thanh</span>');
+            }
+        }
+        updateMuteButtonUI();
+
+        $('#btnMuteSound').on('click', function () {
+            isMuted = !isMuted;
+            try {
+                localStorage.setItem('milktea_wheel_sound_muted', isMuted ? 'true' : 'false');
+            } catch (e) {}
+            updateMuteButtonUI();
+            if (isMuted) {
+                stopAllAudio();
+            }
+        });
+
+        // ---- Wheel segments (8/10/12% gold, 50% vibrant red) ----
+        var SEGMENTS = [
+            { label: '8%',  pct: 8,  color: '#E8C45F', textColor: '#574C50' },
+            { label: '10%', pct: 10, color: '#DFB43F', textColor: '#4A3700' },
+            { label: '8%',  pct: 8,  color: '#E8C45F', textColor: '#574C50' },
+            { label: '12%', pct: 12, color: '#F5D67D', textColor: '#523E00' },
+            { label: '8%',  pct: 8,  color: '#E8C45F', textColor: '#574C50' },
+            { label: '10%', pct: 10, color: '#DFB43F', textColor: '#4A3700' },
+            { label: '8%',  pct: 8,  color: '#E8C45F', textColor: '#574C50' },
+            { label: '50%', pct: 50, color: '#E53935', textColor: '#FFFFFF' }
+        ];
+        var NUM_SEG = SEGMENTS.length;
+        var SEG_ARC = (2 * Math.PI) / NUM_SEG;
+
+        var canvas = document.getElementById('wheelCanvas');
+        var ctx = canvas ? canvas.getContext('2d') : null;
+        var currentAngle = 0; // current rotation of wheel
+
+        function getTargetAngle(idx) {
+            // Pointer is at the top (-PI / 2)
+            return -(idx * SEG_ARC + SEG_ARC / 2) - (Math.PI / 2);
+        }
+
+        // ---- Draw wheel ----
+        function drawWheel(angle) {
+            if (!ctx || !canvas) return;
+            var cx = canvas.width / 2, cy = canvas.height / 2, r = cx - 10;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (var i = 0; i < NUM_SEG; i++) {
+                var startAng = angle + i * SEG_ARC;
+                var endAng   = startAng + SEG_ARC;
+                var seg = SEGMENTS[i];
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, r, startAng, endAng);
+                ctx.closePath();
+                ctx.fillStyle = seg.color;
+                ctx.fill();
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Label
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(startAng + SEG_ARC / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = seg.textColor;
+                ctx.font = 'bold ' + Math.floor(r * 0.14) + 'px Segoe UI, sans-serif';
+                ctx.fillText(seg.label, r - 12, 5);
+                ctx.restore();
+            }
+
+            // Center circle
+            ctx.beginPath();
+            ctx.arc(cx, cy, r * 0.13, 0, 2 * Math.PI);
+            ctx.fillStyle = '#FFFDF8';
+            ctx.fill();
+            ctx.strokeStyle = '#D4AF37';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+
+        drawWheel(0);
+
+        // ---- Map server result to segment index ----
+        function findSegmentIndex(pct) {
+            // Match percentage, preferring distinctive segments
+            if (pct === 50) return 7;
+            if (pct === 12) return 3;
+            for (var i = 0; i < SEGMENTS.length; i++) {
+                if (SEGMENTS[i].pct === pct) return i;
+            }
+            return 0;
+        }
+
+        // ---- Animate spin ----
+        function animateSpin(targetIdx, onDone) {
+            var targetAngle = getTargetAngle(targetIdx);
+
+            if (prefersReduced) {
+                // Reduced motion: skip animation, land on target immediately
+                currentAngle = targetAngle;
+                drawWheel(currentAngle);
+                if (onDone) onDone();
+                return;
+            }
+
+            var diff = (targetAngle - currentAngle) % (2 * Math.PI);
+            while (diff < 0) diff += 2 * Math.PI;
+
+            var totalRevolutions = 5 + Math.random() * 2;
+            var totalAngle = totalRevolutions * 2 * Math.PI + diff;
+            var startAngle = currentAngle;
+            var duration = 4500;
+            var startTime = null;
+
+            function easeOut(t) { return 1 - Math.pow(1 - t, 4); }
+
+            function step(ts) {
+                if (!startTime) startTime = ts;
+                var elapsed = ts - startTime;
+                var progress = Math.min(elapsed / duration, 1);
+                var eased = easeOut(progress);
+                currentAngle = startAngle + totalAngle * eased;
+                drawWheel(currentAngle);
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                } else {
+                    currentAngle = targetAngle;
+                    drawWheel(currentAngle);
+                    if (onDone) onDone();
+                }
+            }
+            requestAnimationFrame(step);
+        }
+
+        // ---- Celebration (Fireworks & Balloons) ----
+        var celebrationCanvas = document.getElementById('celebrationCanvas');
+        var cCtx = celebrationCanvas ? celebrationCanvas.getContext('2d') : null;
+        var celebrationTimeout = null;
+        var celebrationRAF = null;
+        var particles = [];
+        var balloons = [];
+        var burstTimers = [];      // setTimeout handles for scheduled mid-celebration bursts
+        var hasPendingBursts = false; // true while burst timers are still outstanding
+        var prevFrameTs = null;    // rAF timestamp of the previous animateFrame call
+
+        function stopCelebration() {
+            if (celebrationTimeout) {
+                clearTimeout(celebrationTimeout);
+                celebrationTimeout = null;
+            }
+            if (celebrationRAF) {
+                cancelAnimationFrame(celebrationRAF);
+                celebrationRAF = null;
+            }
+            // Cancel any pending burst injections
+            for (var _bi = 0; _bi < burstTimers.length; _bi++) {
+                clearTimeout(burstTimers[_bi]);
+            }
+            burstTimers = [];
+            hasPendingBursts = false;
+            particles = [];
+            balloons = [];
+            prevFrameTs = null;
+            if (cCtx && celebrationCanvas) {
+                cCtx.clearRect(0, 0, celebrationCanvas.width, celebrationCanvas.height);
+                celebrationCanvas.style.display = 'none';
+            }
+        }
+
+        function startCelebration(options) {
+            if (prefersReduced || !cCtx || !celebrationCanvas) return;
+            stopCelebration();
+
+            celebrationCanvas.width = window.innerWidth;
+            celebrationCanvas.height = window.innerHeight;
+            celebrationCanvas.style.display = 'block';
+
+            particles = [];
+            balloons = [];
+            burstTimers = [];
+            hasPendingBursts = false;
+
+            var TOTAL_MS = 5000; // hard upper bound – must match celebrationTimeout
+
+            // Helper: inject a firework burst into the shared particles array
+            function injectBurst(bigMode) {
+                var count = bigMode ? 60 : 40;
+                var w = celebrationCanvas.width;
+                var h = celebrationCanvas.height;
+                // Pick a random launch point from a spread of positions
+                var positions = bigMode
+                    ? [
+                        { x: w * 0.20, y: h * 0.30 },
+                        { x: w * 0.50, y: h * 0.22 },
+                        { x: w * 0.80, y: h * 0.30 },
+                        { x: w * 0.35, y: h * 0.40 },
+                        { x: w * 0.65, y: h * 0.40 }
+                      ]
+                    : [
+                        { x: w * 0.30, y: h * 0.30 },
+                        { x: w * 0.50, y: h * 0.28 },
+                        { x: w * 0.70, y: h * 0.30 }
+                      ];
+                var center = positions[Math.floor(Math.random() * positions.length)];
+                var colors = bigMode
+                    ? ['#E53935', '#D32F2F', '#FFD700', '#FFA000', '#FF1744', '#FFFFFF']
+                    : ['#E8C45F', '#D4AF37', '#F5D77F', '#FFF8DC', '#FFE082'];
+                for (var i = 0; i < count; i++) {
+                    var angle = Math.random() * 2 * Math.PI;
+                    var speed = (Math.random() * (bigMode ? 6 : 4)) + 1;
+                    particles.push({
+                        x: center.x,
+                        y: center.y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        radius: Math.random() * (bigMode ? 3.5 : 2.5) + 1.5,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        alpha: 1,
+                        decay: bigMode ? 0.007 : 0.012
+                    });
+                }
+            }
+
+            // Schedule the initial burst plus follow-up pulses spread across TOTAL_MS
+            if (options.hasFireworks) {
+                // Initial burst at t=0 (before the loop starts)
+                injectBurst(options.bigMode);
+
+                // Follow-up burst times spaced so the last one still has time to fade
+                // before the 5 s bound.  decay=0.012 → ~83 frames ≈ 1.4 s fade.
+                // Schedule pulses at roughly 1.3 s, 2.5 s, 3.7 s (last visible ~5.1 s but
+                // the cleanup timer at 5 s will cut it cleanly).
+                var pulseTimes = options.bigMode
+                    ? [1200, 2300, 3400, 4300]   // 50%: 4 extra pulses
+                    : [1300, 2500, 3700];         // 12%: 3 extra pulses
+
+                hasPendingBursts = pulseTimes.length > 0;
+                var pendingCount = pulseTimes.length;
+
+                pulseTimes.forEach(function (ms) {
+                    var tid = setTimeout(function () {
+                        // Guard: if celebration was stopped externally, do nothing
+                        if (!cCtx || celebrationCanvas.style.display === 'none') return;
+                        injectBurst(options.bigMode);
+                        pendingCount--;
+                        if (pendingCount <= 0) {
+                            hasPendingBursts = false;
+                        }
+                        // Restart the RAF loop if it had stopped between bursts
+                        if (!celebrationRAF) {
+                            celebrationRAF = requestAnimationFrame(animateFrame);
+                        }
+                    }, ms);
+                    burstTimers.push(tid);
+                });
+            }
+
+            // Balloons for 50% prize
+            if (options.hasBalloons) {
+                var balloonColors = ['#E53935', '#D32F2F', '#FF1744', '#FF5252', '#E8C45F', '#FFD700'];
+                for (var b = 0; b < 28; b++) {
+                    var initialX = Math.random() * celebrationCanvas.width;
+                    balloons.push({
+                        x: initialX,
+                        initialX: initialX,
+                        y: celebrationCanvas.height + Math.random() * (celebrationCanvas.height * 0.6),
+                        speedY: 2.2 + Math.random() * 2.2,
+                        radius: 16 + Math.random() * 12,
+                        color: balloonColors[Math.floor(Math.random() * balloonColors.length)],
+                        swingAmp: 12 + Math.random() * 18,
+                        swingFreq: 0.015 + Math.random() * 0.02,
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            prevFrameTs = null; // reset for this new run
+
+            function animateFrame(ts) {
+                if (!cCtx) return;
+
+                // Compute delta-time scale relative to 60 Hz (one "logical frame" = 1000/60 ms).
+                // Clamp to [0.25, 4] so a stalled tab or very slow GPU never causes
+                // a single huge jump; cap also prevents the first-frame spike (prevFrameTs=null).
+                var dt = (prevFrameTs !== null) ? (ts - prevFrameTs) : (1000 / 60);
+                var scale = Math.min(Math.max(dt / (1000 / 60), 0.25), 4);
+                prevFrameTs = ts;
+
+                cCtx.clearRect(0, 0, celebrationCanvas.width, celebrationCanvas.height);
+
+                // Draw and update particles
+                var aliveParticles = [];
+                for (var i = 0; i < particles.length; i++) {
+                    var p = particles[i];
+                    p.x += p.vx * scale;
+                    p.y += p.vy * scale;
+                    p.vy += 0.06 * scale;
+                    p.alpha -= p.decay * scale;
+                    if (p.alpha > 0) {
+                        cCtx.save();
+                        cCtx.globalAlpha = Math.max(0, p.alpha);
+                        cCtx.beginPath();
+                        cCtx.arc(p.x, p.y, p.radius, 0, 2 * Math.PI);
+                        cCtx.fillStyle = p.color;
+                        cCtx.fill();
+                        cCtx.restore();
+                        aliveParticles.push(p);
+                    }
+                }
+                particles = aliveParticles;
+
+                // Draw and update balloons
+                var aliveBalloons = [];
+                for (var j = 0; j < balloons.length; j++) {
+                    var bl = balloons[j];
+                    bl.y -= bl.speedY * scale;
+                    bl.x = bl.initialX + Math.sin(bl.y * bl.swingFreq + bl.phase) * bl.swingAmp;
+                    if (bl.y + bl.radius * 2 > -50) {
+                        cCtx.save();
+                        // Balloon body
+                        cCtx.beginPath();
+                        cCtx.ellipse(bl.x, bl.y, bl.radius * 0.85, bl.radius * 1.1, 0, 0, 2 * Math.PI);
+                        cCtx.fillStyle = bl.color;
+                        cCtx.fill();
+
+                        // Balloon highlight
+                        cCtx.beginPath();
+                        cCtx.ellipse(bl.x - bl.radius * 0.28, bl.y - bl.radius * 0.35, bl.radius * 0.22, bl.radius * 0.38, -0.3, 0, 2 * Math.PI);
+                        cCtx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                        cCtx.fill();
+
+                        // Balloon knot
+                        cCtx.beginPath();
+                        cCtx.moveTo(bl.x, bl.y + bl.radius * 1.1);
+                        cCtx.lineTo(bl.x - 4, bl.y + bl.radius * 1.1 + 5);
+                        cCtx.lineTo(bl.x + 4, bl.y + bl.radius * 1.1 + 5);
+                        cCtx.closePath();
+                        cCtx.fillStyle = bl.color;
+                        cCtx.fill();
+
+                        // Balloon string
+                        cCtx.beginPath();
+                        cCtx.moveTo(bl.x, bl.y + bl.radius * 1.1 + 5);
+                        cCtx.quadraticCurveTo(bl.x - 6, bl.y + bl.radius * 1.1 + 18, bl.x + 3, bl.y + bl.radius * 1.1 + 32);
+                        cCtx.strokeStyle = 'rgba(160, 160, 160, 0.55)';
+                        cCtx.lineWidth = 1.2;
+                        cCtx.stroke();
+
+                        cCtx.restore();
+                        aliveBalloons.push(bl);
+                    }
+                }
+                balloons = aliveBalloons;
+
+                // Keep the loop alive while particles/balloons exist OR while a
+                // scheduled burst timer is still outstanding (hasPendingBursts).
+                // Always keep one frame scheduled while awaiting a pending burst even
+                // if the particle/balloon arrays are momentarily empty.
+                if (particles.length > 0 || balloons.length > 0 || hasPendingBursts) {
+                    celebrationRAF = requestAnimationFrame(animateFrame);
+                } else {
+                    celebrationRAF = null;
+                    stopCelebration();
+                }
+            }
+
+            celebrationRAF = requestAnimationFrame(animateFrame);
+            celebrationTimeout = setTimeout(stopCelebration, TOTAL_MS); // hard 5-second bound
+        }
+
+        // ---- Sound (Web Audio API) ----
+        var audioCtx = null;
+        var activeAudioNodes = [];
+        var activeAudioTimers = [];
+
+        function unlockAudioContext() {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (e) {}
+        }
+
+        function stopAllAudio() {
+            for (var i = 0; i < activeAudioTimers.length; i++) {
+                clearTimeout(activeAudioTimers[i]);
+            }
+            activeAudioTimers = [];
+            for (var j = 0; j < activeAudioNodes.length; j++) {
+                try {
+                    activeAudioNodes[j].stop();
+                    activeAudioNodes[j].disconnect();
+                } catch (e) {}
+            }
+            activeAudioNodes = [];
+        }
+
+        // Short coordinated horn sounds for 50% prize only
+        // Bursts are spread gently across the same five-second celebration window;
+        // the last burst finishes well before the 5000ms stopCelebration fires.
+        function playCoordinatedHorn() {
+            if (isMuted || prefersReduced) return;
+            try {
+                unlockAudioContext();
+                if (!audioCtx) return;
+
+                // Five gentle bursts spread across ~4.5 s (all finish before the 5 s bound)
+                var bursts = [
+                    { delay:    0, notes: [330, 440],      dur: 0.22, vol: 0.22 },
+                    { delay:  900, notes: [370, 494],      dur: 0.22, vol: 0.22 },
+                    { delay: 1900, notes: [440, 554],      dur: 0.28, vol: 0.25 },
+                    { delay: 3000, notes: [370, 494],      dur: 0.22, vol: 0.22 },
+                    { delay: 4100, notes: [440, 554, 659], dur: 0.45, vol: 0.28 }
+                ];
+
+                bursts.forEach(function (b) {
+                    var tid = setTimeout(function () {
+                        if (isMuted || prefersReduced) return;
+                        var now = audioCtx.currentTime;
+                        b.notes.forEach(function (freq) {
+                            var osc = audioCtx.createOscillator();
+                            var gain = audioCtx.createGain();
+                            osc.type = 'sawtooth';
+                            osc.frequency.setValueAtTime(freq, now);
+
+                            gain.gain.setValueAtTime(0, now);
+                            gain.gain.linearRampToValueAtTime(b.vol, now + 0.03);
+                            gain.gain.linearRampToValueAtTime(0, now + b.dur);
+
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+
+                            osc.start(now);
+                            osc.stop(now + b.dur);
+
+                            activeAudioNodes.push(osc);
+                            osc.onended = function () {
+                                var idx = activeAudioNodes.indexOf(osc);
+                                if (idx !== -1) activeAudioNodes.splice(idx, 1);
+                            };
+                        });
+                    }, b.delay);
+                    activeAudioTimers.push(tid);
+                });
+            } catch (e) {}
+        }
+
+        // Clean up when navigating
+        window.addEventListener('beforeunload', function () {
+            stopCelebration();
+            stopAllAudio();
+        });
+        window.addEventListener('pagehide', function () {
+            stopCelebration();
+            stopAllAudio();
+        });
+
+        // ---- Show accessible result banner using text nodes ----
+        function showResult(pct, voucherCode, isReplay) {
+            var is50 = pct >= 50;
+            var $banner = $('#wheelResultBanner');
+            $banner.removeClass('wheel-result-gold wheel-result-red');
+            $banner.addClass(is50 ? 'wheel-result-red' : 'wheel-result-gold');
+            $banner.empty();
+
+            var title = document.createElement('h5');
+            title.className = 'font-weight-bold mb-1';
+            title.appendChild(document.createTextNode((is50 ? '🎉🎊 ' : '🎉 ') + 'Chúc mừng! Giảm ' + pct + '%'));
+            $banner.append(title);
+
+            if (voucherCode) {
+                var pCode = document.createElement('p');
+                pCode.className = 'mb-1';
+                pCode.appendChild(document.createTextNode('Mã voucher: '));
+                var codeStrong = document.createElement('strong');
+                codeStrong.className = 'font-monospace';
+                codeStrong.style.letterSpacing = '1px';
+                codeStrong.appendChild(document.createTextNode(String(voucherCode)));
+                pCode.appendChild(codeStrong);
+                $banner.append(pCode);
+
+                var pSub = document.createElement('p');
+                pSub.className = 'small text-muted mb-0';
+                pSub.appendChild(document.createTextNode('Voucher đã được lưu vào ví. Hiệu lực 7 ngày cho lần mua tiếp theo.'));
+                $banner.append(pSub);
+            } else {
+                var pInfo = document.createElement('p');
+                pInfo.className = 'small text-muted mb-0';
+                pInfo.appendChild(document.createTextNode('Voucher đã được ghi nhận trong ví của bạn.'));
+                $banner.append(pInfo);
+            }
+
+            $banner.show();
+
+            // Celebrations: no automatic sound on replay or other prizes
+            if (isReplay) {
+                return;
+            }
+
+            if (is50) {
+                // 50% prize: five seconds of bigger fireworks, balloons and short coordinated horn sounds
+                startCelebration({ hasFireworks: true, bigMode: true, hasBalloons: true });
+                playCoordinatedHorn();
+            } else if (pct === 12) {
+                // 12% prize: five seconds of small fireworks only (no balloons, no sound)
+                startCelebration({ hasFireworks: true, bigMode: false, hasBalloons: false });
+            }
+        }
+
+        // ---- Durable inline status helper ----
+        function showInlineStatus(message, onRetry) {
+            var $box = $('#wheelStatusMessage');
+            var $text = $('#wheelStatusText');
+            $text.empty();
+            $text.append(document.createTextNode(message));
+            $box.show();
+            $('#btnWheelRetry').off('click').on('click', function () {
+                $box.hide();
+                if (onRetry) onRetry();
+            });
+        }
+
+        function hideInlineStatus() {
+            $('#wheelStatusMessage').hide();
+        }
+
+        // ---- Check eligibility on load ----
+        function checkEligibility() {
+            hideInlineStatus();
+            $('#wheelCheckingMsg').show();
+
+            $.getJSON(CHECK_URL, { orderId: ORDER_ID }, function (res) {
+                $('#wheelCheckingMsg').hide();
+                if (res === null || res === undefined || !res.available) {
+                    var unavailMsg = (res && res.reason) ? res.reason : 'Tính năng vòng quay thưởng hiện chưa khả dụng.';
+                    showInlineStatus(unavailMsg, checkEligibility);
+                    return;
+                }
+                $('#wheelSection').addClass('ready');
+                $('#soundControls').show();
+
+                if (res.alreadySpun) {
+                    $('#wheelAlreadySpun').show();
+                    $('#wheelEligibleArea').show();
+                    $('#btnSpin').prop('disabled', true).text('Đã quay');
+                    $('#spinHint').text('Bạn đã quay thưởng cho đơn hàng này.');
+                    var targetIdx = findSegmentIndex(res.resultPct);
+                    currentAngle = getTargetAngle(targetIdx);
+                    drawWheel(currentAngle);
+                    showResult(res.resultPct, res.voucherCode, true);
+                } else if (res.eligible) {
+                    $('#wheelEligibleArea').show();
+                    drawWheel(0);
+                } else {
+                    $('#wheelNotEligible').show();
+                    var $notElMsg = $('#wheelNotEligibleMsg');
+                    $notElMsg.empty();
+                    $notElMsg.append(document.createTextNode(res.reason || 'Đơn hàng không đủ điều kiện nhận vòng quay.'));
+                }
+            }).fail(function () {
+                $('#wheelCheckingMsg').hide();
+                showInlineStatus('Không thể kiểm tra điều kiện vòng quay lúc này. Vui lòng thử lại.', checkEligibility);
+            });
+        }
+
+        checkEligibility();
+
+        // ---- Spin button ----
+        $('#btnSpin').on('click', function () {
+            var $btn = $(this);
+            hideInlineStatus();
+
+            // Direct interaction: unlock AudioContext before AJAX
+            unlockAudioContext();
+
+            $btn.prop('disabled', true).text('Đang quay...');
+            $('#spinHint').hide();
+
+            function doSpin() {
+                $.post(SPIN_URL, { __RequestVerificationToken: CSRF, orderId: ORDER_ID }, function (res) {
+                    if (!res || !res.success) {
+                        $btn.prop('disabled', false).text('🎰 Quay ngay!');
+                        var errMsg = (res && res.message) ? res.message : 'Có lỗi xảy ra khi quay thưởng. Vui lòng thử lại.';
+                        showInlineStatus(errMsg, function () {
+                            $btn.click();
+                        });
+                        return;
+                    }
+                    var targetIdx = findSegmentIndex(res.resultPct);
+                    animateSpin(targetIdx, function () {
+                        showResult(res.resultPct, res.voucherCode, false);
+                        $btn.text('Đã quay').prop('disabled', true);
+                        $('#spinHint').show().text('Bạn đã nhận được voucher ' + res.resultPct + '%.');
+                    });
+                }).fail(function () {
+                    $btn.prop('disabled', false).text('🎰 Quay ngay!');
+                    showInlineStatus('Lỗi kết nối khi quay thưởng. Vui lòng thử lại.', function () {
+                        $btn.click();
+                    });
+                });
+            }
+
+            doSpin();
+        });
+
+    })();
+    </script>
+    }
+}

@@ -122,11 +122,18 @@
     <Compile Include="Controllers\TrangChuController.cs" />
     <Compile Include="Controllers\SanPhamController.cs" />
     <Compile Include="Controllers\ThongKeController.cs" />
+    <Compile Include="Controllers\VoucherController.cs" />
+    <Compile Include="Controllers\ToppingAdminController.cs" />
+    <Compile Include="Controllers\DonHangAdminController.cs" />
+    <Compile Include="Controllers\TaiKhoanAdminController.cs" />
+    <Compile Include="Controllers\DonHangController.cs" />
     <Compile Include="Helpers\DateInputHelper.cs" />
     <Compile Include="Helpers\FlexibleDecimalModelBinder.cs" />
     <Compile Include="Helpers\ProductImageHelper.cs" />
     <Compile Include="Services\CartService.cs" />
     <Compile Include="Services\PromotionService.cs" />
+    <Compile Include="Services\RewardWheelService.cs" />
+    <Compile Include="Services\VoucherService.cs" />
     <Compile Include="Models\carts.cs">
       <DependentUpon>QuanLyTraSua.tt</DependentUpon>
     </Compile>
@@ -190,6 +197,7 @@
     <Compile Include="Models\SanPhamAdminViewModels.cs" />
     <Compile Include="Models\ThanhToan.cs" />
     <Compile Include="Models\ThongKeViewModels.cs" />
+    <Compile Include="Models\VoucherWalletModels.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
@@ -272,6 +280,14 @@
     <Content Include="Views\GioHang\Index.cshtml" />
     <Content Include="Views\ThanhToan\Checkout.cshtml" />
     <Content Include="Views\ThanhToan\Success.cshtml" />
+    <Content Include="Views\ToppingAdmin\Index.cshtml" />
+    <Content Include="Views\ToppingAdmin\Create.cshtml" />
+    <Content Include="Views\ToppingAdmin\Edit.cshtml" />
+    <Content Include="Views\DonHangAdmin\Index.cshtml" />
+    <Content Include="Views\DonHangAdmin\Details.cshtml" />
+    <Content Include="Views\TaiKhoanAdmin\Index.cshtml" />
+    <Content Include="Views\DonHang\LichSuDonHang.cshtml" />
+    <Content Include="App_Data\Migration_VoucherWallet_RewardWheel.sql" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
     </None>
