@@ -466,6 +466,145 @@
         from { opacity: 0; transform: translateY(10px); }
         to { opacity: 1; transform: translateY(0); }
     }
+
+    /* Đánh giá & Bình luận sản phẩm (TV2) */
+    .rv-section-card {
+        background: #FFFFFF;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        box-shadow: 0 4px 16px var(--shadow);
+        padding: 26px 24px;
+        margin-bottom: 36px;
+    }
+
+    .rv-overview-box {
+        background: #FFF9EE;
+        border: 1px solid #F6D87B;
+        border-radius: 14px;
+        padding: 20px;
+        height: 100%;
+    }
+
+    .rv-big-score {
+        font-size: 2.6rem;
+        font-weight: 900;
+        color: var(--brand);
+        line-height: 1;
+    }
+
+    .rv-bar-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.82rem;
+        margin-bottom: 6px;
+        cursor: pointer;
+        padding: 2px 6px;
+        border-radius: 6px;
+        transition: background 0.15s;
+    }
+
+    .rv-bar-row:hover, .rv-bar-row.active {
+        background: rgba(240, 205, 107, 0.28);
+    }
+
+    .rv-bar-track {
+        flex: 1;
+        height: 8px;
+        background: #EFE7DA;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .rv-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #F1C40F, #E2B94C);
+        border-radius: 10px;
+        transition: width 0.3s ease;
+    }
+
+    .rv-form-box {
+        background: #FFFDF8;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px;
+        height: 100%;
+    }
+
+    .rv-star-picker {
+        display: inline-flex;
+        gap: 6px;
+        font-size: 1.55rem;
+        cursor: pointer;
+    }
+
+    .rv-star-btn {
+        color: #D7CEC2;
+        transition: transform 0.15s, color 0.15s;
+        cursor: pointer;
+    }
+
+    .rv-star-btn.active, .rv-star-btn.hovered {
+        color: #F1C40F;
+        transform: scale(1.1);
+    }
+
+    .rv-filter-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 20px 0 16px;
+    }
+
+    .rv-filter-btn {
+        border: 1px solid var(--border);
+        background: #FFFDF8;
+        color: var(--text);
+        border-radius: 20px;
+        padding: 5px 14px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .rv-filter-btn.active, .rv-filter-btn:hover {
+        background: linear-gradient(135deg, #F0CD6B, #E2B94C);
+        border-color: #E2B94C;
+        color: #4A3E3D;
+    }
+
+    .rv-item {
+        background: #FFFDF8;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 12px;
+    }
+
+    .rv-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #8F4A37, #BC6A52);
+        color: #FFFFFF;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 1rem;
+    }
+
+    .rv-verified-badge {
+        background: rgba(39, 174, 96, 0.12);
+        color: #1E8449;
+        border: 1px solid rgba(39, 174, 96, 0.3);
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 12px;
+    }
 </style>
 
 <!-- BREADCRUMB ĐIỀU HƯỚNG -->
@@ -523,17 +662,46 @@
             </span>
             <h1 class="dt-title">@Model.SanPham.name</h1>
 
-            <div class="dt-rating-wrap">
-                <span class="dt-stars">
-                    <i class="fas fa-star"></i>
-                    <i class="fas fa-star"></i>
-                    <i class="fas fa-star"></i>
-                    <i class="fas fa-star"></i>
-                    <i class="fas fa-star-half-alt"></i>
-                </span>
-                <span>4.9 / 5.0</span>
+            @{
+                var rvSummary = Model.ReviewSummary ?? new WebApplication4.Models.ProductReviewSummaryViewModel();
+                int hdrTotal = rvSummary.TotalReviews;
+                double hdrAvg = rvSummary.AverageRating;
+                int hdrSold = rvSummary.SoldCount;
+            }
+            <div class="dt-rating-wrap" id="headerRatingWrap">
+                <a href="#product-reviews-section" class="d-inline-flex align-items-center text-decoration-none" style="gap: 8px; color: inherit;">
+                    @if (hdrTotal > 0)
+                    {
+                        <span class="dt-stars">
+                            @for (int st = 1; st <= 5; st++)
+                            {
+                                if (hdrAvg >= st - 0.25)
+                                {
+                                    <i class="fas fa-star"></i>
+                                }
+                                else if (hdrAvg >= st - 0.75)
+                                {
+                                    <i class="fas fa-star-half-alt"></i>
+                                }
+                                else
+                                {
+                                    <i class="far fa-star"></i>
+                                }
+                            }
+                        </span>
+                        <span class="font-weight-bold text-dark">@hdrAvg.ToString("0.0") / 5.0</span>
+                        <span>(@hdrTotal đánh giá)</span>
+                    }
+                    else
+                    {
+                        <span class="dt-stars" style="color: #D7CEC2;">
+                            <i class="far fa-star"></i><i class="far fa-star"></i><i class="far fa-star"></i><i class="far fa-star"></i><i class="far fa-star"></i>
+                        </span>
+                        <span>Chưa có đánh giá</span>
+                    }
+                </a>
                 <span>•</span>
-                <span>Đã bán 320+ lượt</span>
+                <span>Đã bán <strong>@hdrSold</strong> ly</span>
             </div>
 
             <!-- Khung giá động tự nhảy theo Size & Topping -->
@@ -696,6 +864,228 @@
     </div>
 </div>
 
+<!-- KHU VỰC ĐÁNH GIÁ & NHẬN XÉT SẢN PHẨM (TV2) -->
+<div class="rv-section-card" id="product-reviews-section">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <h3 class="related-title mb-0">
+            <i class="fas fa-star text-warning"></i>
+            <span>Đánh Giá &amp; Nhận Xét Từ Khách Hàng</span>
+        </h3>
+        <span class="badge badge-light border px-3 py-2" style="font-size: 0.85rem;">
+            <i class="fas fa-shopping-bag text-success mr-1"></i>
+            Đã bán <strong id="rvSoldCountText">@hdrSold</strong> ly
+        </span>
+    </div>
+
+    <div class="row">
+        <!-- Cột trái: Điểm tổng hợp & Biểu đồ sao -->
+        <div class="col-12 col-lg-5 mb-3 mb-lg-0">
+            <div class="rv-overview-box">
+                <div class="d-flex align-items-center mb-3" style="gap: 16px;">
+                    <div class="text-center">
+                        <div class="rv-big-score" id="rvAvgScoreText">@(hdrTotal > 0 ? hdrAvg.ToString("0.0") : "0.0")</div>
+                        <div class="small text-muted font-weight-bold">trên 5.0</div>
+                    </div>
+                    <div>
+                        <div class="dt-stars mb-1" id="rvOverviewStars" style="font-size: 1.15rem;">
+                            @for (int st = 1; st <= 5; st++)
+                            {
+                                if (hdrTotal > 0 && hdrAvg >= st - 0.25)
+                                {
+                                    <i class="fas fa-star"></i>
+                                }
+                                else if (hdrTotal > 0 && hdrAvg >= st - 0.75)
+                                {
+                                    <i class="fas fa-star-half-alt"></i>
+                                }
+                                else
+                                {
+                                    <i class="far fa-star" style="color: #D7CEC2;"></i>
+                                }
+                            }
+                        </div>
+                        <div class="small text-muted" id="rvTotalCountText">
+                            @(hdrTotal > 0 ? ("Dựa trên " + hdrTotal + " lượt đánh giá") : "Hãy là người đầu tiên đánh giá món này!")
+                        </div>
+                    </div>
+                </div>
+
+                <div id="rvStarBars">
+                    @for (int s = 5; s >= 1; s--)
+                    {
+                        int countForStar = (rvSummary.StarCounts != null && rvSummary.StarCounts.Length > s) ? rvSummary.StarCounts[s] : 0;
+                        int pct = hdrTotal > 0 ? (int)Math.Round(countForStar * 100.0 / hdrTotal) : 0;
+                        <div class="rv-bar-row @(rvSummary.SelectedStarFilter == s ? "active" : "")" onclick="filterReviewsByStar(@s)" title="Lọc đánh giá @s sao">
+                            <span class="font-weight-bold" style="width: 42px;">@s <i class="fas fa-star text-warning"></i></span>
+                            <div class="rv-bar-track">
+                                <div class="rv-bar-fill" style="width: @(pct)%;"></div>
+                            </div>
+                            <span class="text-muted text-right" style="width: 34px;">@countForStar</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: Form gửi / sửa đánh giá -->
+        <div class="col-12 col-lg-7">
+            <div class="rv-form-box">
+                @if (rvSummary.IsLoggedIn)
+                {
+                    int initRating = rvSummary.CurrentUserReview != null ? rvSummary.CurrentUserReview.Rating : 5;
+                    string initComment = rvSummary.CurrentUserReview != null ? rvSummary.CurrentUserReview.Comment : "";
+                    bool isEditing = rvSummary.CurrentUserReview != null;
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap: 8px;">
+                        <h5 class="font-weight-bold mb-0" style="color: var(--heading);" id="rvFormHeading">
+                            @(isEditing ? "Cập nhật đánh giá của bạn" : "Viết đánh giá của bạn")
+                        </h5>
+                        @if (rvSummary.HasPurchased)
+                        {
+                            <span class="rv-verified-badge">
+                                <i class="fas fa-check-circle mr-1"></i>Bạn đã từng mua món này
+                            </span>
+                        }
+                    </div>
+
+                    <form id="formProductReview" onsubmit="event.preventDefault(); submitProductReview();">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="rvSelectedRating" value="@initRating" />
+
+                        <div class="mb-2 d-flex align-items-center flex-wrap" style="gap: 10px;">
+                            <span class="small font-weight-bold text-muted">Chọn mức độ hài lòng:</span>
+                            <div class="rv-star-picker" id="rvStarPicker" role="radiogroup" aria-label="Chọn số sao">
+                                @for (int s = 1; s <= 5; s++)
+                                {
+                                    <i class="fas fa-star rv-star-btn @(s <= initRating ? "active" : "")" data-star="@s" title="@s sao"></i>
+                                }
+                            </div>
+                            <span class="small font-weight-bold" style="color: var(--brand);" id="rvRatingLabel"></span>
+                        </div>
+
+                        <div class="form-group mb-2">
+                            <textarea id="txtReviewComment" class="form-control" rows="3" maxlength="1000"
+                                      placeholder="Chia sẻ cảm nhận về hương vị trà, độ ngọt, topping...">@initComment</textarea>
+                            <div class="d-flex justify-content-between align-items-center mt-1">
+                                <small class="text-muted">Nhận xét sẽ giúp khách hàng khác chọn món dễ hơn.</small>
+                                <small class="text-muted"><span id="rvCharCount">@initComment.Length</span>/1000</small>
+                            </div>
+                        </div>
+
+                        <div id="rvFormAlert" class="alert py-2 px-3 small d-none mb-2" role="alert"></div>
+
+                        <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+                            <button type="submit" class="btn btn-ts btn-sm px-4 rounded-pill font-weight-bold" id="btnSubmitReview">
+                                <i class="fas fa-paper-plane mr-1"></i>
+                                <span id="btnSubmitReviewText">@(isEditing ? "Cập nhật đánh giá" : "Gửi đánh giá")</span>
+                            </button>
+                            <button type="button"
+                                    class="btn btn-outline-danger btn-sm rounded-pill px-3 @(isEditing ? "" : "d-none")"
+                                    id="btnDeleteOwnReview"
+                                    data-review-id="@(isEditing ? rvSummary.CurrentUserReview.Id : 0)"
+                                    onclick="deleteReview(this.getAttribute('data-review-id'))">
+                                <i class="fas fa-trash-alt mr-1"></i> Xóa đánh giá của tôi
+                            </button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-comment-dots mb-2" style="font-size: 2.2rem; color: var(--accent-2);"></i>
+                        <h5 class="font-weight-bold" style="color: var(--heading);">Bạn đã thưởng thức món này chưa?</h5>
+                        <p class="text-muted small mb-3">
+                            Đăng nhập tài khoản để gửi đánh giá sao và chia sẻ cảm nhận cùng cộng đồng MilkTea Store.
+                        </p>
+                        <a href="@Url.Action("DangNhap", "NguoiDung", new { returnUrl = Url.Action("Details", "SanPham", new { id = Model.SanPham.id }) })"
+                           class="btn btn-ts rounded-pill px-4 font-weight-bold">
+                            <i class="fas fa-sign-in-alt mr-1"></i> Đăng nhập để đánh giá
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Thanh lọc theo số sao -->
+    <div class="rv-filter-pills" id="rvFilterPills">
+        <button type="button" class="rv-filter-btn @(!rvSummary.SelectedStarFilter.HasValue ? "active" : "")" onclick="filterReviewsByStar(null)">
+            Tất cả (<span id="rvFilterAllCount">@hdrTotal</span>)
+        </button>
+        @for (int s = 5; s >= 1; s--)
+        {
+            int countForStar = (rvSummary.StarCounts != null && rvSummary.StarCounts.Length > s) ? rvSummary.StarCounts[s] : 0;
+            <button type="button" class="rv-filter-btn @(rvSummary.SelectedStarFilter == s ? "active" : "")" data-star-filter="@s" onclick="filterReviewsByStar(@s)">
+                @s ★ (<span>@countForStar</span>)
+            </button>
+        }
+    </div>
+
+    <!-- Danh sách bình luận -->
+    <div id="reviewListContainer">
+        @if (rvSummary.Reviews != null && rvSummary.Reviews.Any())
+        {
+            foreach (var rv in rvSummary.Reviews)
+            {
+                <div class="rv-item">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap" style="gap: 10px;">
+                        <div class="d-flex align-items-center" style="gap: 12px;">
+                            <span class="rv-avatar">@rv.UserInitial</span>
+                            <div>
+                                <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                                    <strong style="color: var(--heading);">@rv.UserName</strong>
+                                    @if (rv.IsVerifiedPurchase)
+                                    {
+                                        <span class="rv-verified-badge"><i class="fas fa-check-circle mr-1"></i>Đã mua tại quán</span>
+                                    }
+                                    @if (rv.IsOwner)
+                                    {
+                                        <span class="badge badge-warning text-dark">Đánh giá của bạn</span>
+                                    }
+                                </div>
+                                <div class="d-flex align-items-center mt-1" style="gap: 8px; font-size: 0.82rem;">
+                                    <span class="dt-stars">
+                                        @for (int st = 1; st <= 5; st++)
+                                        {
+                                            <i class="@(st <= rv.Rating ? "fas" : "far") fa-star"></i>
+                                        }
+                                    </span>
+                                    <span class="text-muted">
+                                        @rv.FormattedDate @(rv.UpdatedAt.HasValue ? "(Đã chỉnh sửa)" : "")
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (rv.IsOwner || rvSummary.CanDeleteAny)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0"
+                                    onclick="deleteReview(@rv.Id)" title="Xóa đánh giá">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(rv.Comment))
+                    {
+                        <p class="mt-2 mb-0" style="color: var(--text); line-height: 1.55;">@rv.Comment</p>
+                    }
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-4 text-muted" style="background: #FFFDF8; border: 1px dashed var(--border); border-radius: 12px;">
+                <i class="far fa-comment-alt mb-2" style="font-size: 1.8rem; opacity: 0.6;"></i>
+                <p class="mb-0">
+                    @(rvSummary.SelectedStarFilter.HasValue
+                        ? ("Chưa có đánh giá " + rvSummary.SelectedStarFilter.Value + " sao nào cho món này.")
+                        : "Chưa có đánh giá nào cho món này. Hãy thử món và để lại cảm nhận của bạn nhé!")
+                </p>
+            </div>
+        }
+    </div>
+</div>
+
 <!-- SẢN PHẨM LIÊN QUAN / CÙNG LOẠI -->
 @if (Model.SanPhamLienQuan != null && Model.SanPhamLienQuan.Any())
 {
@@ -707,6 +1097,12 @@
         <div class="row">
             @foreach (var item in Model.SanPhamLienQuan)
             {
+                WebApplication4.Models.ProductSocialStats relStats = null;
+                if (Model.RelatedProductStats != null) { Model.RelatedProductStats.TryGetValue(item.id, out relStats); }
+                int relRev = relStats != null ? relStats.ReviewCount : 0;
+                double relAvg = relStats != null ? relStats.AverageRating : 0;
+                int relSold = relStats != null ? relStats.SoldCount : 0;
+
                 <div class="col-12 col-sm-6 col-lg-3 mb-4">
                     <div class="ts-card">
                         <div class="ts-card-img-wrap">
@@ -723,10 +1119,23 @@
                             <span class="small text-muted font-weight-bold text-uppercase mb-1">
                                 @(item.categories != null ? item.categories.name : "Trà sữa")
                             </span>
-                            <div class="ts-product-name mb-2">
+                            <div class="ts-product-name mb-1">
                                 <a href="@Url.Action("Details", "SanPham", new { id = item.id })" title="@item.name">
                                     @item.name
                                 </a>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center small text-muted mb-2">
+                                <span>
+                                    @if (relRev > 0)
+                                    {
+                                        <i class="fas fa-star text-warning"></i> <strong>@relAvg.ToString("0.0")</strong> <span>(@relRev)</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="far fa-star"></i> <span>Chưa đánh giá</span>
+                                    }
+                                </span>
+                                <span>Đã bán @relSold</span>
                             </div>
                             <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
                                 <span class="ts-current-price">@item.price.ToString("N0") đ</span>
@@ -906,6 +1315,284 @@
         function buyNow() {
             addToCart(true);
         }
+
+        // ============================================================
+        // ĐÁNH GIÁ & BÌNH LUẬN SẢN PHẨM (TV2)
+        // ============================================================
+        var currentStarFilter = @(Model.ReviewSummary != null && Model.ReviewSummary.SelectedStarFilter.HasValue ? Model.ReviewSummary.SelectedStarFilter.Value.ToString() : "null");
+        var ratingLabels = {
+            1: "Rất tệ",
+            2: "Chưa hài lòng",
+            3: "Bình thường",
+            4: "Ngon, đáng thử",
+            5: "Tuyệt vời!"
+        };
+
+        function escapeHtml(text) {
+            return $('<div/>').text(text || '').html();
+        }
+
+        function updateStarPickerUI(selected) {
+            var val = parseInt(selected, 10) || 5;
+            $('#rvStarPicker .rv-star-btn').each(function () {
+                var s = parseInt($(this).attr('data-star'), 10);
+                $(this).toggleClass('active', s <= val);
+            });
+            $('#rvRatingLabel').text(ratingLabels[val] || '');
+        }
+
+        function buildStarsHtml(avg, isHeader) {
+            var html = '';
+            for (var s = 1; s <= 5; s++) {
+                if (avg >= s - 0.25) {
+                    html += '<i class="fas fa-star"></i>';
+                } else if (avg >= s - 0.75) {
+                    html += '<i class="fas fa-star-half-alt"></i>';
+                } else if (isHeader) {
+                    html += '<i class="far fa-star"></i>';
+                } else {
+                    html += '<i class="far fa-star" style="color:#D7CEC2;"></i>';
+                }
+            }
+            return html;
+        }
+
+        function renderReviewSummary(summary) {
+            if (!summary) return;
+            var total = summary.TotalReviews || 0;
+            var avg = summary.AverageRating || 0;
+            var sold = summary.SoldCount || 0;
+            var starCounts = summary.StarCounts || [0, 0, 0, 0, 0, 0];
+            currentStarFilter = summary.SelectedStarFilter || null;
+
+            // 1. Header rating
+            var hdrHtml = '<a href="#product-reviews-section" class="d-inline-flex align-items-center text-decoration-none" style="gap: 8px; color: inherit;">';
+            if (total > 0) {
+                hdrHtml += '<span class="dt-stars">' + buildStarsHtml(avg, true) + '</span>'
+                    + '<span class="font-weight-bold text-dark">' + avg.toFixed(1) + ' / 5.0</span>'
+                    + '<span>(' + total + ' đánh giá)</span>';
+            } else {
+                hdrHtml += '<span class="dt-stars" style="color:#D7CEC2;">'
+                    + '<i class="far fa-star"></i><i class="far fa-star"></i><i class="far fa-star"></i><i class="far fa-star"></i><i class="far fa-star"></i>'
+                    + '</span><span>Chưa có đánh giá</span>';
+            }
+            hdrHtml += '</a><span>•</span><span>Đã bán <strong>' + sold + '</strong> ly</span>';
+            $('#headerRatingWrap').html(hdrHtml);
+
+            // 2. Overview card
+            $('#rvSoldCountText').text(sold);
+            $('#rvAvgScoreText').text(total > 0 ? avg.toFixed(1) : '0.0');
+            $('#rvOverviewStars').html(total > 0
+                ? buildStarsHtml(avg, false)
+                : '<i class="far fa-star" style="color:#D7CEC2;"></i>'.repeat(5));
+            $('#rvTotalCountText').text(total > 0
+                ? ('Dựa trên ' + total + ' lượt đánh giá')
+                : 'Hãy là người đầu tiên đánh giá món này!');
+
+            // 3. Star bars
+            var barsHtml = '';
+            for (var s = 5; s >= 1; s--) {
+                var cnt = starCounts[s] || 0;
+                var pct = total > 0 ? Math.round((cnt * 100) / total) : 0;
+                var activeCls = (currentStarFilter === s) ? ' active' : '';
+                barsHtml += '<div class="rv-bar-row' + activeCls + '" onclick="filterReviewsByStar(' + s + ')" title="Lọc đánh giá ' + s + ' sao">'
+                    + '<span class="font-weight-bold" style="width: 42px;">' + s + ' <i class="fas fa-star text-warning"></i></span>'
+                    + '<div class="rv-bar-track"><div class="rv-bar-fill" style="width:' + pct + '%;"></div></div>'
+                    + '<span class="text-muted text-right" style="width: 34px;">' + cnt + '</span>'
+                    + '</div>';
+            }
+            $('#rvStarBars').html(barsHtml);
+
+            // 4. Filter pills
+            var pillsHtml = '<button type="button" class="rv-filter-btn' + (currentStarFilter === null ? ' active' : '') + '" onclick="filterReviewsByStar(null)">'
+                + 'Tất cả (<span id="rvFilterAllCount">' + total + '</span>)</button>';
+            for (var f = 5; f >= 1; f--) {
+                var fCnt = starCounts[f] || 0;
+                pillsHtml += '<button type="button" class="rv-filter-btn' + (currentStarFilter === f ? ' active' : '') + '" data-star-filter="' + f + '" onclick="filterReviewsByStar(' + f + ')">'
+                    + f + ' ★ (<span>' + fCnt + '</span>)</button>';
+            }
+            $('#rvFilterPills').html(pillsHtml);
+
+            // 5. Form state (nếu user đang đăng nhập)
+            if (summary.IsLoggedIn) {
+                var own = summary.CurrentUserReview;
+                if (own) {
+                    $('#rvFormHeading').text('Cập nhật đánh giá của bạn');
+                    $('#btnSubmitReviewText').text('Cập nhật đánh giá');
+                    $('#rvSelectedRating').val(own.Rating);
+                    updateStarPickerUI(own.Rating);
+                    $('#txtReviewComment').val(own.Comment || '');
+                    $('#rvCharCount').text((own.Comment || '').length);
+                    $('#btnDeleteOwnReview').attr('data-review-id', own.Id).removeClass('d-none');
+                } else {
+                    $('#rvFormHeading').text('Viết đánh giá của bạn');
+                    $('#btnSubmitReviewText').text('Gửi đánh giá');
+                    $('#rvSelectedRating').val(5);
+                    updateStarPickerUI(5);
+                    $('#txtReviewComment').val('');
+                    $('#rvCharCount').text(0);
+                    $('#btnDeleteOwnReview').attr('data-review-id', 0).addClass('d-none');
+                }
+            }
+
+            // 6. Danh sách bình luận
+            var reviews = summary.Reviews || [];
+            if (reviews.length === 0) {
+                var emptyText = currentStarFilter
+                    ? ('Chưa có đánh giá ' + currentStarFilter + ' sao nào cho món này.')
+                    : 'Chưa có đánh giá nào cho món này. Hãy thử món và để lại cảm nhận của bạn nhé!';
+                $('#reviewListContainer').html(
+                    '<div class="text-center py-4 text-muted" style="background: #FFFDF8; border: 1px dashed var(--border); border-radius: 12px;">'
+                    + '<i class="far fa-comment-alt mb-2" style="font-size: 1.8rem; opacity: 0.6;"></i>'
+                    + '<p class="mb-0">' + escapeHtml(emptyText) + '</p></div>'
+                );
+                return;
+            }
+
+            var listHtml = '';
+            for (var i = 0; i < reviews.length; i++) {
+                var rv = reviews[i];
+                var starsHtml = '';
+                for (var st = 1; st <= 5; st++) {
+                    starsHtml += '<i class="' + (st <= rv.Rating ? 'fas' : 'far') + ' fa-star"></i>';
+                }
+
+                listHtml += '<div class="rv-item">'
+                    + '<div class="d-flex justify-content-between align-items-start flex-wrap" style="gap: 10px;">'
+                    + '<div class="d-flex align-items-center" style="gap: 12px;">'
+                    + '<span class="rv-avatar">' + escapeHtml(rv.UserInitial) + '</span>'
+                    + '<div>'
+                    + '<div class="d-flex align-items-center flex-wrap" style="gap: 8px;">'
+                    + '<strong style="color: var(--heading);">' + escapeHtml(rv.UserName) + '</strong>'
+                    + (rv.IsVerifiedPurchase ? '<span class="rv-verified-badge"><i class="fas fa-check-circle mr-1"></i>Đã mua tại quán</span>' : '')
+                    + (rv.IsOwner ? '<span class="badge badge-warning text-dark">Đánh giá của bạn</span>' : '')
+                    + '</div>'
+                    + '<div class="d-flex align-items-center mt-1" style="gap: 8px; font-size: 0.82rem;">'
+                    + '<span class="dt-stars">' + starsHtml + '</span>'
+                    + '<span class="text-muted">' + escapeHtml(rv.FormattedDate) + (rv.UpdatedAt ? ' (Đã chỉnh sửa)' : '') + '</span>'
+                    + '</div></div></div>'
+                    + ((rv.IsOwner || summary.CanDeleteAny)
+                        ? '<button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0" onclick="deleteReview(' + rv.Id + ')" title="Xóa đánh giá"><i class="fas fa-trash-alt"></i></button>'
+                        : '')
+                    + '</div>'
+                    + (rv.Comment ? '<p class="mt-2 mb-0" style="color: var(--text); line-height: 1.55;">' + escapeHtml(rv.Comment) + '</p>' : '')
+                    + '</div>';
+            }
+            $('#reviewListContainer').html(listHtml);
+        }
+
+        function showReviewAlert(isSuccess, message) {
+            var $alert = $('#rvFormAlert');
+            $alert.removeClass('d-none alert-success alert-danger')
+                  .addClass(isSuccess ? 'alert-success' : 'alert-danger')
+                  .text(message);
+        }
+
+        function filterReviewsByStar(star) {
+            $.get('@Url.Action("GetReviews", "SanPham")', {
+                product_id: @Model.SanPham.id,
+                star: star
+            }).done(function (res) {
+                if (res && res.success) {
+                    renderReviewSummary(res.summary);
+                }
+            });
+        }
+
+        function submitProductReview() {
+            var rating = parseInt($('#rvSelectedRating').val(), 10) || 5;
+            var comment = ($('#txtReviewComment').val() || '').trim();
+            var token = $('#formProductReview input[name="__RequestVerificationToken"]').val();
+            var $btn = $('#btnSubmitReview');
+            $btn.prop('disabled', true);
+
+            $.ajax({
+                url: '@Url.Action("SubmitReview", "SanPham")',
+                type: 'POST',
+                data: {
+                    __RequestVerificationToken: token,
+                    product_id: @Model.SanPham.id,
+                    rating: rating,
+                    comment: comment,
+                    starFilter: currentStarFilter
+                },
+                success: function (res) {
+                    if (res && res.requireLogin && res.loginUrl) {
+                        window.location.href = res.loginUrl;
+                        return;
+                    }
+                    if (!res || !res.success) {
+                        showReviewAlert(false, (res && res.message) ? res.message : 'Không thể gửi đánh giá.');
+                        return;
+                    }
+                    renderReviewSummary(res.summary);
+                    showReviewAlert(true, res.message);
+                },
+                error: function () {
+                    showReviewAlert(false, 'Đã xảy ra lỗi khi gửi đánh giá. Vui lòng thử lại.');
+                },
+                complete: function () {
+                    $btn.prop('disabled', false);
+                }
+            });
+        }
+
+        function deleteReview(reviewId) {
+            var id = parseInt(reviewId, 10);
+            if (!id || !confirm('Bạn có chắc muốn xóa đánh giá này không?')) return;
+
+            var token = $('#formProductReview input[name="__RequestVerificationToken"]').val()
+                     || $('#formProductOptions input[name="__RequestVerificationToken"]').val();
+
+            $.ajax({
+                url: '@Url.Action("DeleteReview", "SanPham")',
+                type: 'POST',
+                data: {
+                    __RequestVerificationToken: token,
+                    review_id: id,
+                    product_id: @Model.SanPham.id,
+                    starFilter: currentStarFilter
+                },
+                success: function (res) {
+                    if (!res || !res.success) {
+                        alert((res && res.message) ? res.message : 'Không thể xóa đánh giá.');
+                        return;
+                    }
+                    renderReviewSummary(res.summary);
+                    if ($('#rvFormAlert').length) {
+                        showReviewAlert(true, res.message);
+                    }
+                },
+                error: function () {
+                    alert('Đã xảy ra lỗi khi xóa đánh giá.');
+                }
+            });
+        }
+
+        $(function () {
+            var initialRating = parseInt($('#rvSelectedRating').val(), 10) || 5;
+            updateStarPickerUI(initialRating);
+
+            $('#rvStarPicker').on('mouseenter', '.rv-star-btn', function () {
+                var hoverVal = parseInt($(this).attr('data-star'), 10);
+                $('#rvStarPicker .rv-star-btn').each(function () {
+                    var s = parseInt($(this).attr('data-star'), 10);
+                    $(this).toggleClass('hovered', s <= hoverVal);
+                });
+                $('#rvRatingLabel').text(ratingLabels[hoverVal] || '');
+            }).on('mouseleave', function () {
+                $('#rvStarPicker .rv-star-btn').removeClass('hovered');
+                updateStarPickerUI($('#rvSelectedRating').val());
+            }).on('click', '.rv-star-btn', function () {
+                var val = parseInt($(this).attr('data-star'), 10) || 5;
+                $('#rvSelectedRating').val(val);
+                updateStarPickerUI(val);
+            });
+
+            $('#txtReviewComment').on('input', function () {
+                $('#rvCharCount').text($(this).val().length);
+            });
+        });
 
         // Bắt lỗi ảnh fallback an toàn không gây lỗi TypeScript
         window.addEventListener("error", function (e) {

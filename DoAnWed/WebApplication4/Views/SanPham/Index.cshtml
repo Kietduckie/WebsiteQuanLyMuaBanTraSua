@@ -163,6 +163,16 @@
         margin-top: auto;
     }
 
+    .ts-social-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.78rem;
+        color: var(--muted);
+        margin-bottom: 6px;
+        gap: 6px;
+    }
+
     .ts-current-price {
         font-size: 1.15rem;
         font-weight: 800;
@@ -248,6 +258,7 @@
                     <select class="form-control filter-control-select" id="selectSort" onchange="applyFilter()">
                         <option value="moi-nhat" @(Model.Sort == "moi-nhat" ? "selected" : "")>Mới nhất</option>
                         <option value="banchay" @(Model.Sort == "banchay" ? "selected" : "")>Bán chạy nhất</option>
+                        <option value="danh-gia-cao" @(Model.Sort == "danh-gia-cao" ? "selected" : "")>Đánh giá cao nhất</option>
                         <option value="gia-tang" @(Model.Sort == "gia-tang" ? "selected" : "")>Giá tăng dần</option>
                         <option value="gia-giam" @(Model.Sort == "gia-giam" ? "selected" : "")>Giá giảm dần</option>
                     </select>
@@ -307,6 +318,26 @@
                         <p class="ts-product-desc" title="@item.description">
                             @(string.IsNullOrEmpty(item.description) ? "Thức uống thơm ngon pha chế từ trà tươi mỗi ngày." : item.description)
                         </p>
+                        @{
+                            WebApplication4.Models.ProductSocialStats listStats = null;
+                            if (Model.ProductStats != null) { Model.ProductStats.TryGetValue(item.id, out listStats); }
+                            int listRev = listStats != null ? listStats.ReviewCount : 0;
+                            double listAvg = listStats != null ? listStats.AverageRating : 0;
+                            int listSold = listStats != null ? listStats.SoldCount : 0;
+                        }
+                        <div class="ts-social-meta">
+                            <span>
+                                @if (listRev > 0)
+                                {
+                                    <i class="fas fa-star text-warning"></i> <strong>@listAvg.ToString("0.0")</strong> <span>(@listRev)</span>
+                                }
+                                else
+                                {
+                                    <i class="far fa-star"></i> <span>Chưa đánh giá</span>
+                                }
+                            </span>
+                            <span>Đã bán @listSold</span>
+                        </div>
                         <div class="ts-price-box">
                             <span class="ts-current-price">@item.price.ToString("N0") đ</span>
                         </div>

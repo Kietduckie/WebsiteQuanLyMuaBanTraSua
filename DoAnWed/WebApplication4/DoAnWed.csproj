@@ -96,6 +96,7 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Content Include="App_Data\Migration_ProductReviews.sql" />
     <Content Include="Global.asax" />
     <Content Include="Models\QuanLyTraSua.Context.tt">
       <Generator>TextTemplatingFileGenerator</Generator>
@@ -131,6 +132,7 @@
     <Compile Include="Helpers\FlexibleDecimalModelBinder.cs" />
     <Compile Include="Helpers\ProductImageHelper.cs" />
     <Compile Include="Services\CartService.cs" />
+    <Compile Include="Services\ProductReviewService.cs" />
     <Compile Include="Services\PromotionService.cs" />
     <Compile Include="Services\RewardWheelService.cs" />
     <Compile Include="Services\VoucherService.cs" />

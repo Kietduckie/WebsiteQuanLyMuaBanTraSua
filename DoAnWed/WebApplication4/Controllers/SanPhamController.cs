@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Web.Mvc;
 using WebApplication4.Models;
+using WebApplication4.Services;
 
 namespace WebApplication4.Controllers
 {
@@ -126,6 +127,7 @@ namespace WebApplication4.Controllers
 
             List<products> allProducts;
             List<categories> allCategories;
+            bool dbAvailable = false;
 
             var mockProds = GetMockProducts();
             var mockCats = GetMockCategories();
@@ -141,6 +143,7 @@ namespace WebApplication4.Controllers
                     .Where(c => c.status)
                     .OrderBy(c => c.id)
                     .ToList();
+                dbAvailable = true;
             }
             catch
             {
@@ -153,6 +156,10 @@ namespace WebApplication4.Controllers
                     .OrderBy(c => c.id)
                     .ToList();
             }
+
+            var statsMap = dbAvailable
+                ? ProductReviewService.GetProductStatsMap(db, allProducts.Select(p => p.id))
+                : new Dictionary<int, ProductSocialStats>();
 
             IEnumerable<products> query = allProducts;
 
@@ -227,8 +234,18 @@ namespace WebApplication4.Controllers
                     case "banchay":
                         query = query
                             .OrderByDescending(p => p.id == highlightedProduct.id)
+                            .ThenByDescending(p => statsMap.TryGetValue(p.id, out var st) ? st.SoldCount : 0)
                             .ThenByDescending(p => p.is_featured)
+                            .ThenByDescending(p => statsMap.TryGetValue(p.id, out var st) ? st.AverageRating : 0)
                             .ThenBy(p => p.name);
+                        break;
+                    case "danh-gia-cao":
+                        query = query
+                            .OrderByDescending(p => p.id == highlightedProduct.id)
+                            .ThenByDescending(p => statsMap.TryGetValue(p.id, out var st) ? st.AverageRating : 0)
+                            .ThenByDescending(p => statsMap.TryGetValue(p.id, out var st) ? st.ReviewCount : 0)
+                            .ThenByDescending(p => statsMap.TryGetValue(p.id, out var st) ? st.SoldCount : 0)
+                            .ThenByDescending(p => p.id);
                         break;
                     case "moi-nhat":
                     default:
@@ -252,7 +269,18 @@ namespace WebApplication4.Controllers
                         query = query.OrderByDescending(p => p.price);
                         break;
                     case "banchay":
-                        query = query.OrderByDescending(p => p.is_featured).ThenBy(p => p.name);
+                        query = query
+                            .OrderByDescending(p => statsMap.TryGetValue(p.id, out var st) ? st.SoldCount : 0)
+                            .ThenByDescending(p => p.is_featured)
+                            .ThenByDescending(p => statsMap.TryGetValue(p.id, out var st) ? st.AverageRating : 0)
+                            .ThenBy(p => p.name);
+                        break;
+                    case "danh-gia-cao":
+                        query = query
+                            .OrderByDescending(p => statsMap.TryGetValue(p.id, out var st) ? st.AverageRating : 0)
+                            .ThenByDescending(p => statsMap.TryGetValue(p.id, out var st) ? st.ReviewCount : 0)
+                            .ThenByDescending(p => statsMap.TryGetValue(p.id, out var st) ? st.SoldCount : 0)
+                            .ThenByDescending(p => p.id);
                         break;
                     case "moi-nhat":
                     default:
@@ -284,7 +312,8 @@ namespace WebApplication4.Controllers
                 MucGia = mucGia,
                 TongSoSanPham = totalItems,
                 TrangHienTai = page,
-                TongSoTrang = totalPages
+                TongSoTrang = totalPages,
+                ProductStats = statsMap
             };
 
             return View(viewModel);
@@ -297,7 +326,7 @@ namespace WebApplication4.Controllers
         }
 
         // GET: SanPham/Details/5 (Chi tiết sản phẩm & Tùy chọn món - Nhiệm vụ TV2 Phần 4)
-        public ActionResult Details(int? id)
+        public ActionResult Details(int? id, int? star = null)
         {
             if (!id.HasValue)
             {
@@ -437,6 +466,23 @@ namespace WebApplication4.Controllers
             var dsDuong = new List<string> { "100% đường (Chuẩn)", "70% đường", "50% đường", "30% đường", "Không đường (0%)" };
             var dsDa = new List<string> { "100% đá (Chuẩn)", "70% đá", "50% đá", "Không đá (0%)", "Để đá riêng" };
 
+            int? currentUserId = CartService.GetCurrentUserId(Session);
+            bool isAdmin = CartService.IsAdmin(Session);
+
+            var reviewSummary = dbAvailable
+                ? ProductReviewService.GetProductReviewSummary(db, product.id, currentUserId, isAdmin, star)
+                : new ProductReviewSummaryViewModel
+                {
+                    ProductId = product.id,
+                    IsLoggedIn = currentUserId.HasValue && currentUserId.Value > 0,
+                    CanDeleteAny = isAdmin,
+                    SelectedStarFilter = star
+                };
+
+            var relatedStats = dbAvailable
+                ? ProductReviewService.GetProductStatsMap(db, lienQuan.Select(p => p.id))
+                : new Dictionary<int, ProductSocialStats>();
+
             var viewModel = new ChiTietSanPhamViewModel
             {
                 SanPham = product,
@@ -444,10 +490,83 @@ namespace WebApplication4.Controllers
                 DanhSachSize = dsSize,
                 DanhSachTopping = dsTopping,
                 DanhSachDuong = dsDuong,
-                DanhSachDa = dsDa
+                DanhSachDa = dsDa,
+                ReviewSummary = reviewSummary,
+                RelatedProductStats = relatedStats
             };
 
             return View(viewModel);
+        }
+
+        // GET: SanPham/GetReviews?product_id=5&star=5
+        [HttpGet]
+        public JsonResult GetReviews(int product_id, int? star = null)
+        {
+            int? currentUserId = CartService.GetCurrentUserId(Session);
+            bool isAdmin = CartService.IsAdmin(Session);
+            var summary = ProductReviewService.GetProductReviewSummary(db, product_id, currentUserId, isAdmin, star);
+            return Json(new { success = true, summary = summary }, JsonRequestBehavior.AllowGet);
+        }
+
+        // POST: SanPham/SubmitReview
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public JsonResult SubmitReview(int product_id, int rating, string comment, int? starFilter = null)
+        {
+            int? currentUserId = CartService.GetCurrentUserId(Session);
+            if (!currentUserId.HasValue || currentUserId.Value <= 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    requireLogin = true,
+                    loginUrl = Url.Action("DangNhap", "NguoiDung", new { returnUrl = Url.Action("Details", "SanPham", new { id = product_id }) }),
+                    message = "Vui lòng đăng nhập để gửi đánh giá sản phẩm."
+                });
+            }
+
+            var result = ProductReviewService.SubmitReview(db, product_id, currentUserId.Value, rating, comment);
+            if (!result.Success)
+            {
+                return Json(new { success = false, message = result.Message });
+            }
+
+            bool isAdmin = CartService.IsAdmin(Session);
+            var summary = ProductReviewService.GetProductReviewSummary(db, product_id, currentUserId, isAdmin, starFilter);
+            return Json(new
+            {
+                success = true,
+                message = result.Message,
+                isUpdated = result.IsUpdated,
+                summary = summary
+            });
+        }
+
+        // POST: SanPham/DeleteReview
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public JsonResult DeleteReview(int review_id, int product_id, int? starFilter = null)
+        {
+            int? currentUserId = CartService.GetCurrentUserId(Session);
+            if (!currentUserId.HasValue || currentUserId.Value <= 0)
+            {
+                return Json(new { success = false, message = "Vui lòng đăng nhập để thực hiện thao tác này." });
+            }
+
+            bool isAdmin = CartService.IsAdmin(Session);
+            var result = ProductReviewService.DeleteReview(db, review_id, currentUserId.Value, isAdmin);
+            if (!result.Success)
+            {
+                return Json(new { success = false, message = result.Message });
+            }
+
+            var summary = ProductReviewService.GetProductReviewSummary(db, product_id, currentUserId, isAdmin, starFilter);
+            return Json(new
+            {
+                success = true,
+                message = result.Message,
+                summary = summary
+            });
         }
 
         // Dữ liệu mẫu dự phòng đồng bộ 22 món khớp với thư mục Images

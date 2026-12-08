@@ -315,6 +315,16 @@
         gap: 8px;
     }
 
+    .ts-social-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.78rem;
+        color: var(--muted);
+        margin-bottom: 8px;
+        gap: 6px;
+    }
+
     .ts-current-price {
         font-size: 1.15rem;
         font-weight: 800;
@@ -424,6 +434,26 @@
                         <p class="ts-product-desc" title="@item.description">
                             @(string.IsNullOrEmpty(item.description) ? "Thức uống thơm ngon pha chế từ trà tươi mỗi ngày." : item.description)
                         </p>
+                        @{
+                            WebApplication4.Models.ProductSocialStats bestStats = null;
+                            if (Model.ProductStats != null) { Model.ProductStats.TryGetValue(item.id, out bestStats); }
+                            int bestRev = bestStats != null ? bestStats.ReviewCount : 0;
+                            double bestAvg = bestStats != null ? bestStats.AverageRating : 0;
+                            int bestSold = bestStats != null ? bestStats.SoldCount : 0;
+                        }
+                        <div class="ts-social-meta">
+                            <span>
+                                @if (bestRev > 0)
+                                {
+                                    <i class="fas fa-star text-warning"></i> <strong>@bestAvg.ToString("0.0")</strong> <span>(@bestRev)</span>
+                                }
+                                else
+                                {
+                                    <i class="far fa-star"></i> <span>Chưa đánh giá</span>
+                                }
+                            </span>
+                            <span>Đã bán @bestSold</span>
+                        </div>
                         <div class="ts-price-box">
                             <span class="ts-current-price">@item.price.ToString("N0") đ</span>
                         </div>
@@ -479,6 +509,26 @@
                         <p class="ts-product-desc" title="@item.description">
                             @(string.IsNullOrEmpty(item.description) ? "Thức uống thơm ngon pha chế từ trà tươi mỗi ngày." : item.description)
                         </p>
+                        @{
+                            WebApplication4.Models.ProductSocialStats newStats = null;
+                            if (Model.ProductStats != null) { Model.ProductStats.TryGetValue(item.id, out newStats); }
+                            int newRev = newStats != null ? newStats.ReviewCount : 0;
+                            double newAvg = newStats != null ? newStats.AverageRating : 0;
+                            int newSold = newStats != null ? newStats.SoldCount : 0;
+                        }
+                        <div class="ts-social-meta">
+                            <span>
+                                @if (newRev > 0)
+                                {
+                                    <i class="fas fa-star text-warning"></i> <strong>@newAvg.ToString("0.0")</strong> <span>(@newRev)</span>
+                                }
+                                else
+                                {
+                                    <i class="far fa-star"></i> <span>Chưa đánh giá</span>
+                                }
+                            </span>
+                            <span>Đã bán @newSold</span>
+                        </div>
                         <div class="ts-price-box">
                             <span class="ts-current-price">@item.price.ToString("N0") đ</span>
                         </div>

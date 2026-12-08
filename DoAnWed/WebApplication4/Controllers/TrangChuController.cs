@@ -4,6 +4,7 @@ using System.Data.Entity;
 using System.Linq;
 using System.Web.Mvc;
 using WebApplication4.Models;
+using WebApplication4.Services;
 
 namespace WebApplication4.Controllers
 {
@@ -31,14 +32,18 @@ namespace WebApplication4.Controllers
                                      .OrderBy(c => c.id)
                                      .ToList();
 
+                var statsMap = ProductReviewService.GetProductStatsMap(db, dsProducts.Select(p => p.id));
+
                 viewModel.SanPhamBanChay = dsProducts
-                    .Where(p => p.is_featured)
-                    .OrderByDescending(p => p.id)
+                    .OrderByDescending(p => statsMap.TryGetValue(p.id, out var st) ? st.SoldCount : 0)
+                    .ThenByDescending(p => p.is_featured)
+                    .ThenByDescending(p => p.id)
                     .Take(4)
                     .ToList();
                 viewModel.SanPhamMoi = dsProducts.OrderByDescending(p => p.id).Take(8).ToList();
                 viewModel.TatCaSanPham = dsProducts;
                 viewModel.DanhMucNoiBat = dsCategories;
+                viewModel.ProductStats = statsMap;
 
                 return View(viewModel);
             }

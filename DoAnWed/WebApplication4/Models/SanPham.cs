@@ -20,6 +20,7 @@ namespace WebApplication4.Models
         public List<products> SanPhamMoi { get; set; }
         public List<products> TatCaSanPham { get; set; }
         public List<categories> DanhMucNoiBat { get; set; }
+        public Dictionary<int, ProductSocialStats> ProductStats { get; set; } = new Dictionary<int, ProductSocialStats>();
     }
 
     // ViewModel cho trang danh sách sản phẩm & bộ lọc (Phần 3)
@@ -35,6 +36,49 @@ namespace WebApplication4.Models
         public int TongSoSanPham { get; set; }
         public int TrangHienTai { get; set; }
         public int TongSoTrang { get; set; }
+        public Dictionary<int, ProductSocialStats> ProductStats { get; set; } = new Dictionary<int, ProductSocialStats>();
+    }
+
+    // Thống kê lượt bán và đánh giá sao của sản phẩm
+    public class ProductSocialStats
+    {
+        public int ProductId { get; set; }
+        public int SoldCount { get; set; }
+        public int ReviewCount { get; set; }
+        public double AverageRating { get; set; }
+    }
+
+    // Một dòng đánh giá của khách hàng
+    public class ProductReviewItemViewModel
+    {
+        public int Id { get; set; }
+        public int ProductId { get; set; }
+        public int UserId { get; set; }
+        public string UserName { get; set; }
+        public string UserInitial { get; set; }
+        public int Rating { get; set; }
+        public string Comment { get; set; }
+        public bool IsVerifiedPurchase { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public bool IsOwner { get; set; }
+        public string FormattedDate => (UpdatedAt ?? CreatedAt).ToString("dd/MM/yyyy HH:mm");
+    }
+
+    // Tổng hợp đánh giá & quyền viết đánh giá trên trang Chi tiết sản phẩm
+    public class ProductReviewSummaryViewModel
+    {
+        public int ProductId { get; set; }
+        public int SoldCount { get; set; }
+        public double AverageRating { get; set; }
+        public int TotalReviews { get; set; }
+        public int[] StarCounts { get; set; } = new int[6]; // index 1..5
+        public List<ProductReviewItemViewModel> Reviews { get; set; } = new List<ProductReviewItemViewModel>();
+        public ProductReviewItemViewModel CurrentUserReview { get; set; }
+        public bool HasPurchased { get; set; }
+        public bool IsLoggedIn { get; set; }
+        public bool CanDeleteAny { get; set; }
+        public int? SelectedStarFilter { get; set; }
     }
 
     // Model cho Tùy chọn Size (Phần 4)
@@ -65,5 +109,7 @@ namespace WebApplication4.Models
         public List<TuyChonTopping> DanhSachTopping { get; set; }
         public List<string> DanhSachDuong { get; set; }
         public List<string> DanhSachDa { get; set; }
+        public ProductReviewSummaryViewModel ReviewSummary { get; set; }
+        public Dictionary<int, ProductSocialStats> RelatedProductStats { get; set; } = new Dictionary<int, ProductSocialStats>();
     }
 }
