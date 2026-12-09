@@ -1,0 +1,29 @@
+@model string
+
+@{
+    var name = (Model ?? "").ToLowerInvariant();
+    var icon = "fa-glass-water";
+
+    if (name.Contains("trái cây") || name.Contains("hoa quả"))
+    {
+        icon = "fa-lemon";
+    }
+    else if (name.Contains("cà phê") || name.Contains("cafe"))
+    {
+        icon = "fa-mug-hot";
+    }
+    else if (name.Contains("topping"))
+    {
+        icon = "fa-cookie-bite";
+    }
+    else if (name.Contains("đá xay"))
+    {
+        icon = "fa-snowflake";
+    }
+    else if (!name.Contains("soda") && name.Contains("trà sữa"))
+    {
+        icon = "fa-mug-hot";
+    }
+}
+
+<i class="fa-solid @icon" aria-hidden="true"></i>

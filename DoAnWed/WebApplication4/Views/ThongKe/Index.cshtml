@@ -1,102 +1,1787 @@
 @model WebApplication4.Models.ThongKeDoanhThuViewModel
 @using System.Globalization
+@using System.Collections.Generic
+@using System.Linq
+@using WebApplication4.Helpers
 
 @{
-    ViewBag.Title = "Thống kê doanh thu";
+    ViewBag.Title = "Tổng quan kinh doanh";
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
     var viCulture = CultureInfo.GetCultureInfo("vi-VN");
+
+    // ==================== LẤY DỮ LIỆU THỐNG KÊ ====================
+    int tongKhachHang = Convert.ToInt32(ViewBag.TongKhachHang ?? 0);
+    int tongMonDaBan = Convert.ToInt32(ViewBag.TongMonDaBan ?? 0);
+    int soDonDaHuy = Convert.ToInt32(ViewBag.SoDonDaHuy ?? 0);
+    int soDonDangXuLy = Convert.ToInt32(ViewBag.SoDonDangXuLy ?? 0);
+    int soDonKhac = Convert.ToInt32(ViewBag.SoDonKhac ?? 0);
+
+    decimal giaTriDonTrungBinh = Convert.ToDecimal(ViewBag.GiaTriDonTrungBinh ?? 0);
+    decimal tongGiamGia = Convert.ToDecimal(ViewBag.TongGiamGia ?? 0);
+    double tyLeHoanThanh = Convert.ToDouble(ViewBag.TyLeHoanThanh ?? 0);
+
+    var topKhachHang = ViewBag.TopKhachHang as List<Tuple<int, string, int, decimal>>
+        ?? new List<Tuple<int, string, int, decimal>>();
+
+    var topMonBanChay = ViewBag.TopMonBanChay as List<Tuple<int, string, int, string>>
+        ?? new List<Tuple<int, string, int, string>>();
+
+    var donHangGanDay = ViewBag.DonHangGanDay as List<Tuple<int, string, DateTime, decimal, string, string>>
+        ?? new List<Tuple<int, string, DateTime, decimal, string, string>>();
+
+    // ==================== DỮ LIỆU BIỂU ĐỒ ====================
+    var chartLabels = Model.DoanhThuTheoNgay != null
+        ? Model.DoanhThuTheoNgay.Select(x => x.Ngay.ToString("dd/MM/yyyy")).ToArray()
+        : new string[0];
+
+    var chartValues = Model.DoanhThuTheoNgay != null
+        ? Model.DoanhThuTheoNgay.Select(x => x.DoanhThu).ToArray()
+        : new decimal[0];
+
+    var orderStatusValues = new int[]
+    {
+        Model.SoDonHoanThanh,
+        soDonDangXuLy,
+        soDonDaHuy,
+        soDonKhac
+            };
+
+    var statusNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+{
+        { "new", "Đơn mới" },
+        { "pending", "Chờ xử lý" },
+        { "confirmed", "Đã xác nhận" },
+        { "accepted", "Đã tiếp nhận" },
+        { "processing", "Đang xử lý" },
+        { "shipping", "Đang giao hàng" },
+        { "completed", "Hoàn thành" },
+        { "cancelled", "Đã hủy" },
+        { "canceled", "Đã hủy" }
+    };
 }
 
-<div class="card shadow-sm border-0 mb-4">
-    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div>
-            <h5 class="mb-0 fw-bold text-dark">
-                <i class="bi bi-bar-chart-line me-2 text-warning"></i>Thống kê doanh thu theo kỳ
-            </h5>
-            <small class="text-muted">
-                Dựa trên ngày đặt hàng (<code>orders.created_at</code>). Doanh thu tính từ tổng thanh toán sau giảm giá (<code>orders.total</code>) của các đơn có <code>status = 'completed'</code> và <code>payment_status = 'paid'</code>.
-            </small>
+@section Styles {
+    <style>
+        /* ==================== BẢNG MÀU CHỦ ĐẠO ==================== */
+        .dashboard-page {
+            --db-cream: #D9DCC9;
+            --db-yellow: #E7C669;
+            --db-sage: #AFBAAA;
+            --db-grey: #8E8C80;
+            --db-accent: #BB705D;
+            --db-dark: #5A4F57;
+            --db-brown: #98513F;
+            --db-card: #FFFDF8;
+            --db-border: #D9DCC9;
+            --db-shadow: rgba(90,79,87,.07);
+            width: 100%;
+            min-width: 0;
+            color: var(--db-dark);
+        }
+
+        /* ==================== TIÊU ĐỀ DASHBOARD ==================== */
+        .dashboard-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 22px;
+        }
+
+        .dashboard-heading {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            min-width: 0;
+        }
+
+        .dashboard-heading-icon {
+            width: 51px;
+            height: 51px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            background: var(--db-sage);
+            color: var(--db-dark);
+            font-size: 1.35rem;
+        }
+
+        .dashboard-title {
+            color: var(--db-dark);
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin: 0 0 5px;
+        }
+
+        .dashboard-subtitle {
+            margin: 0;
+            color: #706D65;
+            font-size: .84rem;
+        }
+
+        .dashboard-period {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 13px;
+            background: #F1F2E9;
+            border: 1px solid var(--db-border);
+            border-radius: 8px;
+            font-size: .79rem;
+            font-weight: 600;
+        }
+
+            .dashboard-period i {
+                color: var(--db-brown);
+            }
+
+        /* ==================== KHUNG NỘI DUNG CHUNG ==================== */
+        .dashboard-panel {
+            width: 100%;
+            min-width: 0;
+            background: var(--db-card);
+            border: 1px solid var(--db-border);
+            border-radius: 13px;
+            box-shadow: 0 3px 12px var(--db-shadow);
+            overflow: hidden;
+            margin-bottom: 18px;
+        }
+
+        .dashboard-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 15px 18px;
+            background: #FBFAF3;
+            border-bottom: 1px solid var(--db-border);
+        }
+
+        .dashboard-panel-title {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--db-dark);
+            font-size: .98rem;
+            font-weight: 750;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+            .dashboard-panel-title i {
+                color: var(--db-brown);
+            }
+
+        .dashboard-panel-body {
+            padding: 18px;
+            min-width: 0;
+        }
+
+        .dashboard-panel-note {
+            padding: 12px 18px;
+            border-top: 1px solid var(--db-border);
+            color: #706D65;
+            background: #FBFAF3;
+            font-size: .77rem;
+        }
+
+        /* ==================== BỘ LỌC THỜI GIAN ==================== */
+        .dashboard-filter {
+            display: grid;
+            grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);
+            align-items: end;
+            gap: 13px;
+        }
+
+        .dashboard-filter-group {
+            min-width: 0;
+        }
+
+        .dashboard-label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: .83rem;
+            font-weight: 650;
+            color: var(--db-dark);
+        }
+
+        .dashboard-date {
+            width: 100%;
+            min-width: 0;
+            height: 42px;
+            padding: 8px 11px;
+            border: 1px solid var(--db-border);
+            border-radius: 8px;
+            background: #FFFFFF;
+            color: var(--db-dark);
+            font-size: .88rem;
+            outline: none;
+        }
+
+            .dashboard-date:focus {
+                border-color: var(--db-sage);
+                box-shadow: 0 0 0 3px rgba(175,186,170,.22);
+            }
+
+        .dashboard-filter-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dashboard-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            gap: 7px;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            font-size: .83rem;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background .2s, color .2s;
+        }
+
+        .dashboard-btn-primary {
+            flex: 1;
+            background: var(--db-yellow);
+            color: var(--db-dark);
+            border-color: var(--db-yellow);
+        }
+
+            .dashboard-btn-primary:hover {
+                color: #FFFFFF;
+                background: var(--db-brown);
+                border-color: var(--db-brown);
+            }
+
+        .dashboard-btn-secondary {
+            background: #FFFFFF;
+            color: var(--db-dark);
+            border-color: var(--db-border);
+        }
+
+            .dashboard-btn-secondary:hover {
+                background: var(--db-cream);
+                color: var(--db-dark);
+            }
+
+        .dashboard-quick-filter {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-top: 15px;
+        }
+
+        .dashboard-quick-label {
+            font-size: .78rem;
+            color: #706D65;
+            margin-right: 4px;
+        }
+
+        .dashboard-quick-btn {
+            border: 1px solid var(--db-border);
+            background: #F5F5ED;
+            color: var(--db-dark);
+            border-radius: 6px;
+            padding: 6px 11px;
+            font-size: .76rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            .dashboard-quick-btn:hover {
+                background: var(--db-yellow);
+                border-color: var(--db-yellow);
+            }
+
+        /* ==================== THẺ THỐNG KÊ TỔNG QUAN ==================== */
+        .dashboard-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4,minmax(0,1fr));
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .dashboard-kpi {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 165px;
+            padding: 16px;
+            background: var(--db-card);
+            border: 1px solid var(--db-border);
+            border-radius: 12px;
+            box-shadow: 0 3px 12px var(--db-shadow);
+            overflow: hidden;
+        }
+
+            .dashboard-kpi::after {
+                content: "";
+                position: absolute;
+                width: 100px;
+                height: 100px;
+                right: -35px;
+                top: -35px;
+                background: rgba(175,186,170,.13);
+                border-radius: 50%;
+                pointer-events: none;
+            }
+
+        .dashboard-kpi-main {
+            border-top: 3px solid var(--db-yellow);
+        }
+
+        .dashboard-kpi-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 41px;
+            height: 41px;
+            border-radius: 10px;
+            margin-bottom: 13px;
+            font-size: 1.12rem;
+            color: var(--db-dark);
+        }
+
+        .db-icon-yellow {
+            background: var(--db-yellow);
+        }
+
+        .db-icon-cream {
+            background: var(--db-cream);
+        }
+
+        .db-icon-sage {
+            background: var(--db-sage);
+        }
+
+        .db-icon-accent {
+            background: #EAD0C8;
+        }
+
+        .dashboard-kpi-label {
+            color: #706D65;
+            font-size: .79rem;
+            font-weight: 650;
+            margin-bottom: 7px;
+        }
+
+        .dashboard-kpi-value {
+            color: var(--db-dark);
+            font-size: clamp(1.1rem,1.7vw,1.7rem);
+            font-weight: 800;
+            line-height: 1.4;
+            margin-bottom: 8px;
+            overflow-wrap: anywhere;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .dashboard-money {
+            color: var(--db-brown) !important;
+        }
+
+        .dashboard-green {
+            color: #52734C !important;
+        }
+
+        .dashboard-kpi-description {
+            margin-top: auto;
+            color: var(--db-grey);
+            font-size: .73rem;
+            line-height: 1.5;
+        }
+
+        /* ==================== CHỈ SỐ KINH DOANH BỔ SUNG ==================== */
+        .dashboard-metrics {
+            display: grid;
+            grid-template-columns: repeat(4,minmax(0,1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .dashboard-metric {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+            padding: 14px;
+            background: var(--db-card);
+            border: 1px solid var(--db-border);
+            border-radius: 11px;
+        }
+
+        .dashboard-metric-icon {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9px;
+            background: #F0F1E7;
+            color: var(--db-brown);
+        }
+
+        .dashboard-metric-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .dashboard-metric-label {
+            color: #706D65;
+            font-size: .72rem;
+            line-height: 1.5;
+            margin-bottom: 5px;
+        }
+
+        .dashboard-metric-value {
+            color: var(--db-dark);
+            font-size: 1.05rem;
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+        /* ==================== KHU VỰC BIỂU ĐỒ ==================== */
+        .dashboard-chart-grid {
+            display: grid;
+            grid-template-columns: minmax(0,1.8fr) minmax(0,1fr);
+            gap: 16px;
+            align-items: stretch;
+            margin-bottom: 18px;
+        }
+
+            .dashboard-chart-grid .dashboard-panel {
+                margin-bottom: 0;
+            }
+
+        .dashboard-chart-area {
+            position: relative;
+            width: 100%;
+            min-width: 0;
+            height: 300px;
+        }
+
+        .dashboard-donut-area {
+            position: relative;
+            width: 100%;
+            height: 205px;
+        }
+
+        .dashboard-donut-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%,-50%);
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .dashboard-donut-number {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--db-dark);
+            line-height: 1.2;
+        }
+
+        .dashboard-donut-label {
+            font-size: .72rem;
+            color: var(--db-grey);
+        }
+
+        .dashboard-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            margin-top: 18px;
+        }
+
+        .dashboard-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #706D65;
+            font-size: .79rem;
+        }
+
+        .dashboard-legend-color {
+            width: 10px;
+            height: 10px;
+            flex-shrink: 0;
+            border-radius: 3px;
+        }
+
+        .dashboard-legend-value {
+            margin-left: auto;
+            color: var(--db-dark);
+            font-weight: 750;
+        }
+
+        /* ==================== BẢNG XẾP HẠNG ==================== */
+        .dashboard-ranking-grid {
+            display: grid;
+            grid-template-columns: repeat(2,minmax(0,1fr));
+            align-items: stretch;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+            .dashboard-ranking-grid .dashboard-panel {
+                margin-bottom: 0;
+            }
+
+        .dashboard-rank-list {
+            padding: 0 16px;
+        }
+
+        .dashboard-rank-row {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-height: 91px;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--db-border);
+        }
+
+            .dashboard-rank-row:last-child {
+                border-bottom: 0;
+            }
+
+        .dashboard-rank-number {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            flex-shrink: 0;
+            background: #F1F2E9;
+            color: var(--db-grey);
+            border-radius: 8px;
+            font-size: .82rem;
+            font-weight: 800;
+        }
+
+        .dashboard-rank-first {
+            background: #E7C669;
+            color: #68521D;
+        }
+
+        .dashboard-rank-second {
+            background: #D8DDD9;
+            color: #5C6860;
+        }
+
+        .dashboard-rank-third {
+            background: #ECD1BF;
+            color: #98513F;
+        }
+
+        .dashboard-customer-avatar {
+            width: 43px;
+            height: 43px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--db-sage);
+            color: var(--db-dark);
+            border-radius: 50%;
+            font-size: 1rem;
+            font-weight: 800;
+        }
+
+        .dashboard-product-image {
+            width: 55px;
+            height: 55px;
+            flex-shrink: 0;
+            border: 1px solid var(--db-border);
+            border-radius: 9px;
+            overflow: hidden;
+            background: #E8EBDD;
+        }
+
+            .dashboard-product-image img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+
+        .dashboard-image-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--db-grey);
+            font-size: 1.4rem;
+        }
+
+        .dashboard-rank-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .dashboard-rank-name {
+            color: var(--db-dark);
+            font-size: .85rem;
+            font-weight: 750;
+            line-height: 1.5;
+            margin-bottom: 5px;
+            overflow-wrap: anywhere;
+        }
+
+        .dashboard-rank-description {
+            color: var(--db-grey);
+            font-size: .73rem;
+        }
+
+        .dashboard-rank-value {
+            flex-shrink: 0;
+            text-align: right;
+            color: var(--db-brown);
+            font-size: .88rem;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .dashboard-product-progress {
+            width: 100%;
+            height: 6px;
+            background: #E8EBDD;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .dashboard-product-progress-bar {
+            height: 100%;
+            background: var(--db-sage);
+            border-radius: 10px;
+        }
+
+        .dashboard-top-label {
+            color: #706D65;
+            font-size: .72rem;
+            font-weight: 600;
+        }
+
+        /* ==================== BẢNG DỮ LIỆU ==================== */
+        .dashboard-table-wrap {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .dashboard-table {
+            width: 100%;
+            min-width: 510px;
+            margin: 0;
+            border-collapse: collapse;
+            color: var(--db-dark);
+            font-size: .83rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+            .dashboard-table thead th {
+                background: #E4E8DB;
+                color: var(--db-dark);
+                padding: 13px 16px;
+                font-size: .77rem;
+                font-weight: 750;
+                border-bottom: 1px solid var(--db-border);
+                white-space: nowrap;
+            }
+
+            .dashboard-table tbody td {
+                padding: 14px 16px;
+                background: var(--db-card);
+                border-bottom: 1px solid #E8E9DF;
+                vertical-align: middle;
+            }
+
+            .dashboard-table tbody tr:last-child td {
+                border-bottom: 0;
+            }
+
+            .dashboard-table tbody tr:nth-child(even) td {
+                background: #F7F7EF;
+            }
+
+            .dashboard-table tbody tr:hover td {
+                background: #F6EFD8;
+            }
+
+            .dashboard-table tfoot td {
+                padding: 15px 16px;
+                background: #F5EAC4;
+                border-top: 1px solid #E4D5A4;
+                font-weight: 800;
+                white-space: nowrap;
+            }
+
+        .dashboard-order-code {
+            color: var(--db-brown);
+            font-weight: 750;
+        }
+
+        .dashboard-table-number {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .dashboard-order-status {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 9px;
+            border-radius: 6px;
+            font-size: .72rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .db-status-completed {
+            background: #DBEBDD;
+            color: #37694B;
+        }
+
+        .db-status-processing {
+            background: #F7EAC1;
+            color: #936B24;
+        }
+
+        .db-status-cancelled {
+            background: #F5DDDA;
+            color: #A14E47;
+        }
+
+        .db-status-new {
+            background: #E0E8ED;
+            color: #45677C;
+        }
+
+        .db-status-other {
+            background: #E8E8E1;
+            color: #706D65;
+        }
+
+        .dashboard-link-more {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--db-brown);
+            font-size: .78rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+            .dashboard-link-more:hover {
+                color: #783E30;
+                text-decoration: underline;
+            }
+
+        /* ==================== KHÔNG CÓ DỮ LIỆU ==================== */
+        .dashboard-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 160px;
+            padding: 30px 15px;
+            text-align: center;
+            color: #706D65;
+            font-size: .83rem;
+        }
+
+            .dashboard-empty i {
+                color: var(--db-grey);
+                font-size: 2rem;
+                margin-bottom: 14px;
+            }
+
+            .dashboard-empty strong {
+                color: var(--db-dark);
+                margin-bottom: 6px;
+            }
+
+        .dashboard-error {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 13px;
+            background: #FAE7E3;
+            border: 1px solid #EBC4BD;
+            color: #A14E47;
+            border-radius: 9px;
+            font-size: .85rem;
+            margin-top: 15px;
+        }
+
+        /* ==================== LAPTOP MÀN HÌNH VỪA ==================== */
+        @@media (min-width: 992px) and (max-width: 1350px) {
+            .dashboard-kpi-grid {
+                gap: 10px;
+            }
+
+            .dashboard-kpi {
+                padding: 13px;
+                min-height: 155px;
+            }
+
+            .dashboard-kpi-value {
+                font-size: 1.15rem;
+            }
+
+            .dashboard-metrics {
+                grid-template-columns: repeat(2,minmax(0,1fr));
+            }
+
+            .dashboard-filter {
+                grid-template-columns: repeat(2,minmax(0,1fr));
+            }
+
+            .dashboard-filter-actions {
+                grid-column: 1 / -1;
+                justify-content: flex-end;
+            }
+
+            .dashboard-btn-primary {
+                flex: 0 1 auto;
+            }
+
+            .dashboard-rank-list {
+                padding: 0 12px;
+            }
+
+            .dashboard-rank-row {
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+
+            .dashboard-rank-value {
+                margin-left: auto;
+            }
+
+            .dashboard-rank-number {
+                width: 23px;
+                height: 23px;
+            }
+
+            .dashboard-product-image {
+                width: 44px;
+                height: 44px;
+            }
+
+            .dashboard-customer-avatar {
+                width: 36px;
+                height: 36px;
+            }
+        }
+
+        /* ==================== GIAO DIỆN TABLET ==================== */
+        @@media (max-width: 991.98px) {
+            .dashboard-kpi-grid {
+                grid-template-columns: repeat(2,minmax(0,1fr));
+                gap: 12px;
+            }
+
+            .dashboard-kpi {
+                min-height: 150px;
+            }
+
+            .dashboard-metrics {
+                grid-template-columns: repeat(2,minmax(0,1fr));
+            }
+
+            .dashboard-chart-grid {
+                grid-template-columns: minmax(0,1.5fr) minmax(0,1fr);
+                gap: 12px;
+            }
+
+            .dashboard-ranking-grid {
+                grid-template-columns: minmax(0,1fr);
+                gap: 13px;
+            }
+
+            .dashboard-filter {
+                grid-template-columns: repeat(2,minmax(0,1fr));
+            }
+
+            .dashboard-filter-actions {
+                grid-column: 1 / -1;
+            }
+        }
+
+        /* ==================== GIAO DIỆN ĐIỆN THOẠI ==================== */
+        @@media (max-width: 767.98px) {
+            .dashboard-chart-grid {
+                grid-template-columns: minmax(0,1fr);
+            }
+
+            .dashboard-chart-area {
+                height: 250px;
+            }
+
+            .dashboard-donut-area {
+                height: 200px;
+            }
+
+            .dashboard-legend {
+                max-width: 320px;
+                margin: 15px auto 0;
+            }
+
+            .dashboard-panel-header {
+                padding: 13px;
+            }
+
+            .dashboard-panel-body {
+                padding: 13px;
+            }
+
+            .dashboard-title {
+                font-size: 1.3rem;
+            }
+        }
+
+        /* ==================== ĐIỆN THOẠI MÀN HÌNH NHỎ ==================== */
+        @@media (max-width: 575.98px) {
+            .dashboard-heading {
+                gap: 9px;
+            }
+
+            .dashboard-heading-icon {
+                width: 41px;
+                height: 41px;
+                font-size: 1.05rem;
+            }
+
+            .dashboard-header {
+                margin-bottom: 15px;
+            }
+
+            .dashboard-title {
+                font-size: 1.18rem;
+            }
+
+            .dashboard-subtitle {
+                font-size: .75rem;
+            }
+
+            .dashboard-panel {
+                margin-bottom: 13px;
+                border-radius: 11px;
+            }
+
+            .dashboard-panel-title {
+                font-size: .88rem;
+            }
+
+            .dashboard-period {
+                font-size: .73rem;
+            }
+
+            .dashboard-filter {
+                gap: 9px;
+            }
+
+            .dashboard-date {
+                font-size: 16px;
+                padding: 7px;
+            }
+
+            .dashboard-btn {
+                padding: 8px 10px;
+                font-size: .78rem;
+            }
+
+            .dashboard-kpi-grid {
+                gap: 9px;
+            }
+
+            .dashboard-kpi {
+                padding: 12px;
+                min-height: 145px;
+            }
+
+            .dashboard-kpi-icon {
+                width: 35px;
+                height: 35px;
+                font-size: .95rem;
+                margin-bottom: 10px;
+            }
+
+            .dashboard-kpi-label {
+                font-size: .74rem;
+            }
+
+            .dashboard-kpi-value {
+                font-size: 1.25rem;
+            }
+
+            .dashboard-kpi-description {
+                font-size: .68rem;
+            }
+
+            .dashboard-metrics {
+                gap: 9px;
+            }
+
+            .dashboard-metric {
+                padding: 11px;
+                gap: 7px;
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .dashboard-metric-icon {
+                width: 30px;
+                height: 30px;
+                font-size: .8rem;
+            }
+
+            .dashboard-metric-value {
+                font-size: 1rem;
+            }
+
+            .dashboard-ranking-grid {
+                gap: 13px;
+            }
+
+            .dashboard-rank-list {
+                padding: 0 11px;
+            }
+
+            .dashboard-rank-row {
+                gap: 8px;
+                min-height: 81px;
+            }
+
+            .dashboard-rank-number {
+                width: 23px;
+                height: 23px;
+                font-size: .73rem;
+            }
+
+            .dashboard-customer-avatar {
+                width: 35px;
+                height: 35px;
+            }
+
+            .dashboard-product-image {
+                width: 44px;
+                height: 44px;
+            }
+
+            .dashboard-rank-name {
+                font-size: .78rem;
+            }
+
+            .dashboard-rank-value {
+                font-size: .8rem;
+            }
+
+            .dashboard-rank-description {
+                font-size: .7rem;
+            }
+
+            .dashboard-table {
+                font-size: .78rem;
+            }
+
+                .dashboard-table thead th,
+                .dashboard-table tbody td,
+                .dashboard-table tfoot td {
+                    padding: 11px;
+                }
+        }
+
+        @@media (max-width: 359.98px) {
+            .dashboard-filter,
+            .dashboard-kpi-grid {
+                grid-template-columns: minmax(0,1fr);
+            }
+
+            .dashboard-rank-row {
+                flex-wrap: wrap;
+            }
+
+            .dashboard-rank-value {
+                margin-left: auto;
+            }
+        }
+    </style>
+}
+
+<div class="dashboard-page">
+
+    <!-- ==================== TIÊU ĐỀ TỔNG QUAN ==================== -->
+    <div class="dashboard-header">
+        <div class="dashboard-heading">
+            <div class="dashboard-heading-icon">
+                <i class="fa-solid fa-chart-line"></i>
+            </div>
+            <div>
+                <h2 class="dashboard-title">Tổng quan kinh doanh</h2>
+                <p class="dashboard-subtitle">
+                    Theo dõi hoạt động kinh doanh của MilkTea Store.
+                </p>
+            </div>
         </div>
-    </div>
-
-    <div class="card-body">
-        <form method="get" action="@Url.Action("Index", "ThongKe")" class="row g-3 align-items-end">
-            <div class="col-md-4">
-                <label class="form-label fw-semibold">Từ ngày</label>
-                <input type="date" name="tuNgay" id="tuNgay" class="form-control" value="@Model.TuNgayInput" required />
-            </div>
-            <div class="col-md-4">
-                <label class="form-label fw-semibold">Đến ngày</label>
-                <input type="date" name="denNgay" id="denNgay" class="form-control" value="@Model.DenNgayInput" required />
-            </div>
-            <div class="col-md-4 d-flex gap-2">
-                <button type="submit" class="btn btn-primary flex-fill">
-                    <i class="bi bi-funnel"></i> Xem thống kê
-                </button>
-                <a href="@Url.Action("Index", "ThongKe")" class="btn btn-outline-secondary">
-                    Mặc định
-                </a>
-            </div>
-        </form>
-
-        @if (Model.HasError)
+        @if (!Model.HasError)
         {
-            <div class="alert alert-danger mt-3 mb-0">
-                <i class="bi bi-exclamation-triangle-fill me-2"></i>@Model.ErrorMessage
+            <div class="dashboard-period">
+                <i class="fa-regular fa-calendar-days"></i>
+                @(Model.TuNgay?.ToString("dd/MM/yyyy"))
+                -
+                @(Model.DenNgay?.ToString("dd/MM/yyyy"))
             </div>
         }
     </div>
-</div>
 
-@if (!Model.HasError)
-{
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <div class="text-muted small text-uppercase fw-semibold mb-1">Số đơn trong kỳ (Mọi trạng thái)</div>
-                    <div class="fs-2 fw-bold text-dark">@Model.TongSoDon</div>
-                    <div class="small text-muted">Từ @(Model.TuNgay?.ToString("dd/MM/yyyy")) đến @(Model.DenNgay?.ToString("dd/MM/yyyy"))</div>
+    <!-- ==================== BỘ LỌC THỜI GIAN ==================== -->
+    <section class="dashboard-panel">
+        <div class="dashboard-panel-header">
+            <h5 class="dashboard-panel-title">
+                <i class="fa-solid fa-calendar-days"></i>
+                Khoảng thời gian thống kê
+            </h5>
+        </div>
+        <div class="dashboard-panel-body">
+            <form method="get"
+                  action="@Url.Action("Index", "ThongKe")"
+                  class="dashboard-filter"
+                  id="dashboardFilterForm">
+
+                <div class="dashboard-filter-group">
+                    <label for="tuNgay" class="dashboard-label">Từ ngày</label>
+                    <input type="date"
+                           name="tuNgay"
+                           id="tuNgay"
+                           class="dashboard-date"
+                           value="@Model.TuNgayInput"
+                           required />
                 </div>
-            </div>
-        </div>
 
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <div class="text-muted small text-uppercase fw-semibold mb-1">Số đơn hoàn thành</div>
-                    <div class="fs-2 fw-bold text-success">@Model.SoDonHoanThanh</div>
-                    <div class="small text-muted">Trạng thái: <code>completed</code></div>
+                <div class="dashboard-filter-group">
+                    <label for="denNgay" class="dashboard-label">Đến ngày</label>
+                    <input type="date"
+                           name="denNgay"
+                           id="denNgay"
+                           class="dashboard-date"
+                           value="@Model.DenNgayInput"
+                           required />
                 </div>
-            </div>
-        </div>
 
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0 h-100 border-start border-warning border-4">
-                <div class="card-body">
-                    <div class="text-muted small text-uppercase fw-semibold mb-1">Tổng doanh thu thực nhận</div>
-                    <div class="fs-2 fw-bold text-primary">@Model.TongDoanhThu.ToString("N0", viCulture) ₫</div>
-                    <div class="small text-muted">Đơn <code>completed</code> &amp; <code>paid</code> (sau giảm giá)</div>
+                <div class="dashboard-filter-actions">
+                    <button type="submit"
+                            class="dashboard-btn dashboard-btn-primary">
+                        <i class="fa-solid fa-filter"></i>
+                        Xem thống kê
+                    </button>
+                    <a href="@Url.Action("Index", "ThongKe")"
+                       class="dashboard-btn dashboard-btn-secondary">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        Mặc định
+                    </a>
                 </div>
-            </div>
-        </div>
-    </div>
+            </form>
 
-    <div class="card shadow-sm border-0">
-        <div class="card-header bg-white py-3">
-            <h6 class="mb-0 fw-bold text-dark">
-                <i class="bi bi-calendar3 me-2 text-primary"></i>Bảng doanh thu theo ngày
-            </h6>
-        </div>
-        <div class="card-body">
-            @if (Model.DoanhThuTheoNgay != null && Model.DoanhThuTheoNgay.Any())
+            <!-- Các nút chọn nhanh thời gian -->
+            <div class="dashboard-quick-filter">
+                <span class="dashboard-quick-label">Chọn nhanh:</span>
+                <button type="button"
+                        class="dashboard-quick-btn"
+                        data-period="today">
+                    Hôm nay
+                </button>
+                <button type="button"
+                        class="dashboard-quick-btn"
+                        data-period="7days">
+                    7 ngày
+                </button>
+                <button type="button"
+                        class="dashboard-quick-btn"
+                        data-period="30days">
+                    30 ngày
+                </button>
+                <button type="button"
+                        class="dashboard-quick-btn"
+                        data-period="month">
+                    Tháng này
+                </button>
+                <button type="button"
+                        class="dashboard-quick-btn"
+                        data-period="lastmonth">
+                    Tháng trước
+                </button>
+            </div>
+
+            @if (Model.HasError)
             {
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
+                <div class="dashboard-error" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    @Model.ErrorMessage
+                </div>
+            }
+        </div>
+    </section>
+
+    @if (!Model.HasError)
+    {
+        <!-- ==================== BỐN CHỈ SỐ CHÍNH ==================== -->
+        <div class="dashboard-kpi-grid">
+
+            <!-- Tổng doanh thu -->
+            <div class="dashboard-kpi dashboard-kpi-main">
+                <div class="dashboard-kpi-icon db-icon-yellow">
+                    <i class="fa-solid fa-wallet"></i>
+                </div>
+                <div class="dashboard-kpi-label">Tổng doanh thu</div>
+                <div class="dashboard-kpi-value dashboard-money">
+                    @Model.TongDoanhThu.ToString("N0", viCulture) ₫
+                </div>
+                <div class="dashboard-kpi-description">
+                    Đơn hoàn thành và đã thanh toán
+                </div>
+            </div>
+
+            <!-- Tổng số đơn hàng -->
+            <div class="dashboard-kpi">
+                <div class="dashboard-kpi-icon db-icon-cream">
+                    <i class="fa-solid fa-bag-shopping"></i>
+                </div>
+                <div class="dashboard-kpi-label">Tổng đơn hàng</div>
+                <div class="dashboard-kpi-value">
+                    @Model.TongSoDon.ToString("N0", viCulture)
+                </div>
+                <div class="dashboard-kpi-description">
+                    Bao gồm mọi trạng thái
+                </div>
+            </div>
+
+            <!-- Đơn hàng hoàn thành -->
+            <div class="dashboard-kpi">
+                <div class="dashboard-kpi-icon db-icon-sage">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <div class="dashboard-kpi-label">Đơn hoàn thành</div>
+                <div class="dashboard-kpi-value dashboard-green">
+                    @Model.SoDonHoanThanh.ToString("N0", viCulture)
+                </div>
+                <div class="dashboard-kpi-description">
+                    Đơn hàng đã hoàn thành
+                </div>
+            </div>
+
+            <!-- Tổng khách hàng -->
+            <div class="dashboard-kpi">
+                <div class="dashboard-kpi-icon db-icon-accent">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <div class="dashboard-kpi-label">Khách mua hàng</div>
+                <div class="dashboard-kpi-value">
+                    @tongKhachHang.ToString("N0", viCulture)
+                </div>
+                <div class="dashboard-kpi-description">
+                    Khách có đơn đã thanh toán và hoàn thành
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== CHỈ SỐ KINH DOANH BỔ SUNG ==================== -->
+        <div class="dashboard-metrics">
+
+            <div class="dashboard-metric">
+                <div class="dashboard-metric-icon">
+                    <i class="fa-solid fa-percent"></i>
+                </div>
+                <div class="dashboard-metric-content">
+                    <div class="dashboard-metric-label">Tỷ lệ hoàn thành</div>
+                    <div class="dashboard-metric-value dashboard-green">
+                        @tyLeHoanThanh.ToString("N1", viCulture)%
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-metric">
+                <div class="dashboard-metric-icon">
+                    <i class="fa-solid fa-receipt"></i>
+                </div>
+                <div class="dashboard-metric-content">
+                    <div class="dashboard-metric-label">Giá trị đơn trung bình</div>
+                    <div class="dashboard-metric-value">
+                        @giaTriDonTrungBinh.ToString("N0", viCulture) ₫
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-metric">
+                <div class="dashboard-metric-icon">
+                    <i class="fa-solid fa-glass-water"></i>
+                </div>
+                <div class="dashboard-metric-content">
+                    <div class="dashboard-metric-label">Tổng món bán ra</div>
+                    <div class="dashboard-metric-value">
+                        @tongMonDaBan.ToString("N0", viCulture)
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-metric">
+                <div class="dashboard-metric-icon">
+                    <i class="fa-solid fa-ticket"></i>
+                </div>
+                <div class="dashboard-metric-content">
+                    <div class="dashboard-metric-label">Tổng tiền giảm giá</div>
+                    <div class="dashboard-metric-value dashboard-money">
+                        @tongGiamGia.ToString("N0", viCulture) ₫
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== BIỂU ĐỒ KINH DOANH ==================== -->
+        <div class="dashboard-chart-grid">
+
+            <!-- Biểu đồ doanh thu -->
+            <section class="dashboard-panel">
+                <div class="dashboard-panel-header">
+                    <h5 class="dashboard-panel-title">
+                        <i class="fa-solid fa-chart-column"></i>
+                        Biểu đồ doanh thu
+                    </h5>
+                    <span class="dashboard-top-label">Đơn vị: VNĐ</span>
+                </div>
+                <div class="dashboard-panel-body">
+                    @if (chartLabels.Length > 0)
+                    {
+                        <div class="dashboard-chart-area">
+                            <canvas id="revenueChart"
+                                    role="img"
+                                    aria-label="Biểu đồ doanh thu theo ngày">
+                            </canvas>
+                        </div>
+                        <div id="revenueChartError"
+                             class="dashboard-empty d-none">
+                            Không thể tải biểu đồ. Vui lòng xem bảng doanh thu.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="dashboard-empty">
+                            <i class="fa-solid fa-chart-column"></i>
+                            <strong>Chưa có dữ liệu doanh thu</strong>
+                            Chọn khoảng thời gian khác để xem thống kê.
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <!-- Biểu đồ trạng thái đơn hàng -->
+            <section class="dashboard-panel">
+                <div class="dashboard-panel-header">
+                    <h5 class="dashboard-panel-title">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        Trạng thái đơn hàng
+                    </h5>
+                </div>
+                <div class="dashboard-panel-body">
+                    @if (Model.TongSoDon > 0)
+                    {
+                        <div class="dashboard-donut-area">
+                            <canvas id="orderStatusChart"
+                                    role="img"
+                                    aria-label="Phân bố trạng thái đơn hàng">
+                            </canvas>
+                            <div class="dashboard-donut-center">
+                                <div class="dashboard-donut-number">
+                                    @Model.TongSoDon
+                                </div>
+                                <div class="dashboard-donut-label">Đơn hàng</div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="dashboard-empty">
+                            <i class="fa-solid fa-chart-pie"></i>
+                            <strong>Chưa có đơn hàng</strong>
+                        </div>
+                    }
+
+                    <div class="dashboard-legend">
+                        <div class="dashboard-legend-item">
+                            <span class="dashboard-legend-color"
+                                  style="background:#8EA888;"></span>
+                            Hoàn thành
+                            <span class="dashboard-legend-value">
+                                @Model.SoDonHoanThanh
+                            </span>
+                        </div>
+                        <div class="dashboard-legend-item">
+                            <span class="dashboard-legend-color"
+                                  style="background:#E7C669;"></span>
+                            Đang xử lý
+                            <span class="dashboard-legend-value">
+                                @soDonDangXuLy
+                            </span>
+                        </div>
+                        <div class="dashboard-legend-item">
+                            <span class="dashboard-legend-color"
+                                  style="background:#BB705D;"></span>
+                            Đã hủy
+                            <span class="dashboard-legend-value">
+                                @soDonDaHuy
+                            </span>
+                        </div>
+                        <div class="dashboard-legend-item">
+                            <span class="dashboard-legend-color"
+                                  style="background:#B9B7C4;"></span>
+                            Mới và trạng thái khác
+                            <span class="dashboard-legend-value">
+                                @soDonKhac
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== BẢNG XẾP HẠNG KHÁCH HÀNG VÀ SẢN PHẨM ==================== -->
+        <div class="dashboard-ranking-grid">
+
+            <!-- Top 3 khách hàng chi tiêu nhiều nhất -->
+            <section class="dashboard-panel">
+                <div class="dashboard-panel-header">
+                    <h5 class="dashboard-panel-title">
+                        <i class="fa-solid fa-crown" style="color:#B28B32;"></i>
+                        Khách hàng chi tiêu nhiều nhất
+                    </h5>
+                    <span class="dashboard-top-label">TOP 3</span>
+                </div>
+
+                @if (topKhachHang.Any())
+                {
+                    <div class="dashboard-rank-list">
+                        @{ int customerRank = 1; }
+
+                        @foreach (var customer in topKhachHang.Take(3))
+                        {
+                            string customerName = string.IsNullOrWhiteSpace(customer.Item2)
+                                ? "Khách hàng"
+                                : customer.Item2.Trim();
+
+                            string[] nameParts = customerName.Split(
+                                new[] { ' ' },
+                                StringSplitOptions.RemoveEmptyEntries);
+
+                            string initial = nameParts.Length > 0
+                                ? nameParts.Last().Substring(0, 1).ToUpper()
+                                : "K";
+
+                            string rankClass = customerRank == 1
+                                ? "dashboard-rank-first"
+                                : customerRank == 2
+                                    ? "dashboard-rank-second"
+                                    : "dashboard-rank-third";
+
+                            <div class="dashboard-rank-row">
+                                <div class="dashboard-rank-number @rankClass">
+                                    @customerRank
+                                </div>
+                                <div class="dashboard-customer-avatar">
+                                    @initial
+                                </div>
+                                <div class="dashboard-rank-info">
+                                    <div class="dashboard-rank-name">
+                                        @customerName.ToUpper()
+                                    </div>
+                                    <div class="dashboard-rank-description">
+                                        @customer.Item3 đơn đã thanh toán
+                                    </div>
+                                </div>
+                                <div class="dashboard-rank-value">
+                                    @customer.Item4.ToString("N0", viCulture) ₫
+                                </div>
+                            </div>
+
+                            customerRank++;
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="dashboard-empty">
+                        <i class="fa-solid fa-users"></i>
+                        <strong>Chưa có dữ liệu khách hàng</strong>
+                        Chưa phát sinh đơn hoàn thành đã thanh toán trong kỳ.
+                    </div>
+                }
+
+                <div class="dashboard-panel-note">
+                    <i class="fa-solid fa-circle-info me-1"></i>
+                    Xếp hạng theo tổng tiền thực nhận từ từng khách hàng.
+                </div>
+            </section>
+
+            <!-- Top 3 món bán chạy nhất -->
+            <section class="dashboard-panel">
+                <div class="dashboard-panel-header">
+                    <h5 class="dashboard-panel-title">
+                        <i class="fa-solid fa-fire"></i>
+                        Món bán chạy nhất
+                    </h5>
+                    <span class="dashboard-top-label">TOP 3</span>
+                </div>
+
+                @if (topMonBanChay.Any())
+                {
+                    int maxQuantity = Math.Max(
+                        1,
+                        topMonBanChay.Max(p => p.Item3));
+
+                    int productRank = 1;
+
+                    <div class="dashboard-rank-list">
+                        @foreach (var product in topMonBanChay.Take(3))
+                        {
+                            string rankClass = productRank == 1
+                                ? "dashboard-rank-first"
+                                : productRank == 2
+                                    ? "dashboard-rank-second"
+                                    : "dashboard-rank-third";
+
+                            double percentage =
+                                (double)product.Item3 / maxQuantity * 100;
+
+                            string progressWidth =
+                                percentage.ToString(
+                                    "0.##",
+                                    CultureInfo.InvariantCulture) + "%";
+
+                            <div class="dashboard-rank-row">
+                                <div class="dashboard-rank-number @rankClass">
+                                    @productRank
+                                </div>
+
+                                <!-- Ảnh sản phẩm từ Database -->
+                                <div class="dashboard-product-image">
+                                    @if (ProductImageHelper.HasValidImage(product.Item4))
+                                    {
+                                        <img src="@ProductImageHelper.ResolveUrl(Url, product.Item4)"
+                                             alt="@product.Item2"
+                                             loading="lazy"
+                                             onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';" />
+
+                                        <div class="dashboard-image-placeholder"
+                                             style="display:none;">
+                                            <i class="fa-solid fa-mug-hot"></i>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="dashboard-image-placeholder">
+                                            <i class="fa-solid fa-mug-hot"></i>
+                                        </div>
+                                    }
+                                </div>
+
+                                <!-- Tên món và thanh số lượng -->
+                                <div class="dashboard-rank-info">
+                                    <div class="dashboard-rank-name">
+                                        @product.Item2
+                                    </div>
+                                    <div class="dashboard-rank-description">
+                                        Mã sản phẩm: #@product.Item1
+                                    </div>
+                                    <div class="dashboard-product-progress">
+                                        <div class="dashboard-product-progress-bar"
+                                             style="width:@progressWidth;">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="dashboard-rank-value">
+                                    @product.Item3 món
+                                </div>
+                            </div>
+
+                            productRank++;
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="dashboard-empty">
+                        <i class="fa-solid fa-glass-water"></i>
+                        <strong>Chưa có sản phẩm bán ra</strong>
+                        Chưa có món thuộc đơn hoàn thành đã thanh toán.
+                    </div>
+                }
+
+                <div class="dashboard-panel-note">
+                    <i class="fa-solid fa-circle-info me-1"></i>
+                    Xếp hạng dựa trên tổng số lượng sản phẩm bán ra.
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== DANH SÁCH ĐƠN HÀNG GẦN ĐÂY ==================== -->
+        <section class="dashboard-panel">
+            <div class="dashboard-panel-header">
+                <h5 class="dashboard-panel-title">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    Đơn hàng gần đây
+                </h5>
+                <a href="@Url.Action("Index", "DonHangAdmin")"
+                   class="dashboard-link-more">
+                    Xem tất cả
+                    <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
+
+            @if (donHangGanDay.Any())
+            {
+                <div class="dashboard-table-wrap">
+                    <table class="dashboard-table">
+                        <thead>
                             <tr>
-                                <th>Ngày đặt (<code>orders.created_at</code>)</th>
-                                <th class="text-end">Số đơn</th>
+                                <th>Mã đơn</th>
+                                <th>Khách hàng</th>
+                                <th>Ngày đặt</th>
+                                <th class="text-end">Tổng tiền</th>
+                                <th>Thanh toán</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var order in donHangGanDay)
+                            {
+                                string status = (order.Item5 ?? "").ToLowerInvariant();
+                                string payment = (order.Item6 ?? "").ToLowerInvariant();
+
+                                string statusText = statusNames.ContainsKey(status)
+                                    ? statusNames[status]
+                                    : (string.IsNullOrEmpty(status)
+                                        ? "Chưa xác định"
+                                        : status);
+
+                                string statusClass = "db-status-other";
+
+                                if (status == "completed")
+                                {
+                                    statusClass = "db-status-completed";
+                                }
+                                else if (status == "cancelled" || status == "canceled")
+                                {
+                                    statusClass = "db-status-cancelled";
+                                }
+                                else if (status == "new" || status == "pending")
+                                {
+                                    statusClass = "db-status-new";
+                                }
+                                else if (status == "processing" ||
+                                         status == "confirmed" ||
+                                         status == "accepted" ||
+                                         status == "shipping")
+                                {
+                                    statusClass = "db-status-processing";
+                                }
+
+                                <tr>
+                                    <td class="dashboard-order-code">
+                                        #DH@(order.Item1)
+                                    </td>
+                                    <td class="fw-semibold">
+                                        @order.Item2
+                                    </td>
+                                    <td>
+                                        @order.Item3.ToString("dd/MM/yyyy")
+                                        <small class="d-block text-muted">
+                                            @order.Item3.ToString("HH:mm")
+                                        </small>
+                                    </td>
+                                    <td class="dashboard-table-number dashboard-money fw-bold">
+                                        @order.Item4.ToString("N0", viCulture) ₫
+                                    </td>
+                                    <td>
+                                        @if (payment == "paid")
+                                        {
+                                            <span class="dashboard-order-status db-status-completed">
+                                                Đã thanh toán
+                                            </span>
+                                        }
+                                        else if (payment == "unpaid")
+                                        {
+                                            <span class="dashboard-order-status db-status-processing">
+                                                Chưa thanh toán
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="dashboard-order-status db-status-other">
+                                                @(string.IsNullOrEmpty(payment)
+                                                    ? "Chưa xác định"
+                                                    : payment)
+                                            </span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="dashboard-order-status @statusClass">
+                                            @statusText
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="dashboard-empty">
+                    <i class="fa-solid fa-receipt"></i>
+                    <strong>Chưa có đơn hàng trong kỳ</strong>
+                </div>
+            }
+        </section>
+
+        <!-- ==================== BẢNG DOANH THU THEO NGÀY ==================== -->
+        <section class="dashboard-panel">
+            <div class="dashboard-panel-header">
+                <h5 class="dashboard-panel-title">
+                    <i class="fa-solid fa-table-list"></i>
+                    Doanh thu chi tiết theo ngày
+                </h5>
+
+                @if (Model.DoanhThuTheoNgay != null)
+                {
+                    <span class="dashboard-top-label">
+                        @Model.DoanhThuTheoNgay.Count() ngày có dữ liệu
+                    </span>
+                }
+            </div>
+
+            @if (Model.DoanhThuTheoNgay != null &&
+                 Model.DoanhThuTheoNgay.Any())
+            {
+                <div class="dashboard-table-wrap">
+                    <table class="dashboard-table">
+                        <thead>
+                            <tr>
+                                <th>Ngày đặt hàng</th>
+                                <th class="text-end">Tổng số đơn</th>
                                 <th class="text-end">Đơn hoàn thành</th>
                                 <th class="text-end">Doanh thu (VNĐ)</th>
                             </tr>
@@ -105,31 +1790,384 @@
                             @foreach (var row in Model.DoanhThuTheoNgay)
                             {
                                 <tr>
-                                    <td class="fw-semibold">@row.Ngay.ToString("dd/MM/yyyy")</td>
-                                    <td class="text-end">@row.SoDon</td>
-                                    <td class="text-end text-success fw-semibold">@row.SoDonHoanThanh</td>
-                                    <td class="text-end fw-bold text-primary">@row.DoanhThu.ToString("N0", viCulture) ₫</td>
+                                    <td class="fw-semibold">
+                                        <i class="fa-regular fa-calendar text-muted me-1"></i>
+                                        @row.Ngay.ToString("dd/MM/yyyy")
+                                    </td>
+                                    <td class="dashboard-table-number">
+                                        @row.SoDon.ToString("N0", viCulture)
+                                    </td>
+                                    <td class="dashboard-table-number dashboard-green fw-semibold">
+                                        @row.SoDonHoanThanh.ToString("N0", viCulture)
+                                    </td>
+                                    <td class="dashboard-table-number dashboard-money fw-bold">
+                                        @row.DoanhThu.ToString("N0", viCulture) ₫
+                                    </td>
                                 </tr>
                             }
                         </tbody>
-                        <tfoot class="table-light fw-bold">
+                        <tfoot>
                             <tr>
-                                <td>Tổng cộng</td>
-                                <td class="text-end">@Model.TongSoDon</td>
-                                <td class="text-end text-success">@Model.SoDonHoanThanh</td>
-                                <td class="text-end text-primary">@Model.TongDoanhThu.ToString("N0", viCulture) ₫</td>
+                                <td>TỔNG CỘNG</td>
+                                <td class="dashboard-table-number">
+                                    @Model.TongSoDon.ToString("N0", viCulture)
+                                </td>
+                                <td class="dashboard-table-number dashboard-green">
+                                    @Model.SoDonHoanThanh.ToString("N0", viCulture)
+                                </td>
+                                <td class="dashboard-table-number dashboard-money">
+                                    @Model.TongDoanhThu.ToString("N0", viCulture) ₫
+                                </td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
+
+                <div class="dashboard-panel-note">
+                    <i class="fa-solid fa-circle-info me-1"></i>
+                    Doanh thu được tính theo ngày đặt hàng,
+                    dựa trên tổng thanh toán sau giảm giá của các đơn
+                    đã hoàn thành và đã thanh toán.
+                </div>
             }
             else
             {
-                <div class="alert alert-light border text-center py-4 mb-0">
-                    <i class="bi bi-calendar-x fs-3 text-muted d-block mb-2"></i>
-                    <span class="text-muted">Không có đơn hàng nào trong khoảng thời gian từ @(Model.TuNgay?.ToString("dd/MM/yyyy")) đến @(Model.DenNgay?.ToString("dd/MM/yyyy")).</span>
+                <div class="dashboard-empty">
+                    <i class="fa-regular fa-calendar-xmark"></i>
+                    <strong>Không có dữ liệu thống kê</strong>
+                    Vui lòng chọn khoảng thời gian khác.
                 </div>
             }
-        </div>
-    </div>
+        </section>
+    }
+</div>
+
+@section Scripts {
+    <!-- Thư viện vẽ biểu đồ -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <script>
+        (function () {
+            "use strict";
+
+            /* ==================== XỬ LÝ BỘ LỌC THỜI GIAN ==================== */
+            var filterForm = document.getElementById("dashboardFilterForm");
+            var fromDate = document.getElementById("tuNgay");
+            var toDate = document.getElementById("denNgay");
+
+            function validateDateRange() {
+                if (!fromDate || !toDate) {
+                    return true;
+                }
+
+                toDate.setCustomValidity("");
+
+                if (fromDate.value && toDate.value &&
+                    fromDate.value > toDate.value) {
+                    toDate.setCustomValidity(
+                        "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu."
+                    );
+                    return false;
+                }
+
+                return true;
+            }
+
+            if (fromDate && toDate) {
+                fromDate.addEventListener("change", validateDateRange);
+                toDate.addEventListener("change", validateDateRange);
+            }
+
+            if (filterForm) {
+                filterForm.addEventListener("submit", function (event) {
+                    if (!validateDateRange()) {
+                        event.preventDefault();
+                        toDate.reportValidity();
+                    }
+                });
+            }
+
+            /* Định dạng ngày theo giờ địa phương */
+            function formatDateInput(date) {
+                var year = date.getFullYear();
+                var month = String(date.getMonth() + 1).padStart(2, "0");
+                var day = String(date.getDate()).padStart(2, "0");
+
+                return year + "-" + month + "-" + day;
+            }
+
+            /* ==================== CHỌN NHANH THỜI GIAN ==================== */
+            document.querySelectorAll(".dashboard-quick-btn")
+                .forEach(function (button) {
+                    button.addEventListener("click", function () {
+                        if (!fromDate || !toDate || !filterForm) {
+                            return;
+                        }
+
+                        var period = this.getAttribute("data-period");
+                        var today = new Date();
+                        var start = new Date(today);
+                        var end = new Date(today);
+
+                        switch (period) {
+                            case "today":
+                                break;
+
+                            case "7days":
+                                start.setDate(today.getDate() - 6);
+                                break;
+
+                            case "30days":
+                                start.setDate(today.getDate() - 29);
+                                break;
+
+                            case "month":
+                                start = new Date(
+                                    today.getFullYear(),
+                                    today.getMonth(),
+                                    1
+                                );
+                                break;
+
+                            case "lastmonth":
+                                start = new Date(
+                                    today.getFullYear(),
+                                    today.getMonth() - 1,
+                                    1
+                                );
+
+                                end = new Date(
+                                    today.getFullYear(),
+                                    today.getMonth(),
+                                    0
+                                );
+                                break;
+                        }
+
+                        fromDate.value = formatDateInput(start);
+                        toDate.value = formatDateInput(end);
+
+                        if (validateDateRange()) {
+                            filterForm.submit();
+                        }
+                    });
+                });
+
+            /* ==================== DỮ LIỆU TỪ CONTROLLER ==================== */
+            var revenueLabels = @Html.Raw(
+                System.Web.Helpers.Json.Encode(chartLabels)
+            );
+
+            var revenueValues = @Html.Raw(
+                System.Web.Helpers.Json.Encode(chartValues)
+            );
+
+            var statusValues = @Html.Raw(
+                System.Web.Helpers.Json.Encode(orderStatusValues)
+            );
+
+            var currencyFormatter = new Intl.NumberFormat("vi-VN");
+
+            function formatCurrency(value) {
+                return currencyFormatter.format(value) + " ₫";
+            }
+
+            function formatAxis(value) {
+                value = Number(value);
+
+                if (value >= 1000000000) {
+                    return new Intl.NumberFormat("vi-VN", {
+                        maximumFractionDigits: 1
+                    }).format(value / 1000000000) + " tỷ";
+                }
+
+                if (value >= 1000000) {
+                    return new Intl.NumberFormat("vi-VN", {
+                        maximumFractionDigits: 1
+                    }).format(value / 1000000) + " tr";
+                }
+
+                if (value >= 1000) {
+                    return new Intl.NumberFormat("vi-VN", {
+                        maximumFractionDigits: 1
+                    }).format(value / 1000) + "k";
+                }
+
+                return currencyFormatter.format(value);
+            }
+
+            /* Kiểm tra thư viện Chart.js */
+            if (typeof Chart === "undefined") {
+                var revenueError = document.getElementById("revenueChartError");
+                var revenueCanvas = document.getElementById("revenueChart");
+                var statusCanvas = document.getElementById("orderStatusChart");
+
+                if (revenueError) {
+                    revenueError.classList.remove("d-none");
+                }
+
+                if (revenueCanvas) {
+                    revenueCanvas.parentElement.style.display = "none";
+                }
+
+                if (statusCanvas) {
+                    statusCanvas.parentElement.style.display = "none";
+                }
+
+                return;
+            }
+
+            Chart.defaults.font.family = "Segoe UI, Arial, sans-serif";
+            Chart.defaults.color = "#706D65";
+
+            /* ==================== BIỂU ĐỒ DOANH THU ==================== */
+            var revenueChartCanvas = document.getElementById("revenueChart");
+
+            if (revenueChartCanvas && revenueLabels.length > 0) {
+                new Chart(revenueChartCanvas, {
+                    type: "bar",
+                    data: {
+                        labels: revenueLabels,
+                        datasets: [{
+                            label: "Doanh thu",
+                            data: revenueValues,
+                            backgroundColor: "#AFBAAA",
+                            hoverBackgroundColor: "#E7C669",
+                            borderColor: "#97A891",
+                            borderWidth: 1,
+                            borderRadius: 5,
+                            borderSkipped: false,
+                            maxBarThickness: 45
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: "index",
+                            intersect: false
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                backgroundColor: "#5A4F57",
+                                padding: 12,
+                                cornerRadius: 8,
+                                displayColors: false,
+                                callbacks: {
+                                    title: function (items) {
+                                        return "Ngày " + items[0].label;
+                                    },
+                                    label: function (context) {
+                                        return "Doanh thu: " +
+                                            formatCurrency(context.parsed.y);
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    autoSkip: true,
+                                    maxTicksLimit: 12,
+                                    maxRotation: 45,
+                                    minRotation: 0,
+                                    font: {
+                                        size: 11
+                                    },
+                                    callback: function (value) {
+                                        return this.getLabelForValue(value)
+                                            .substring(0, 5);
+                                    }
+                                }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: "#E4E6DB"
+                                },
+                                border: {
+                                    display: false
+                                },
+                                ticks: {
+                                    maxTicksLimit: 6,
+                                    font: {
+                                        size: 11
+                                    },
+                                    callback: function (value) {
+                                        return formatAxis(value);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            /* ==================== BIỂU ĐỒ TRẠNG THÁI ĐƠN HÀNG ==================== */
+            var statusChartCanvas = document.getElementById("orderStatusChart");
+
+            var totalOrders = statusValues.reduce(function (sum, value) {
+                return sum + value;
+            }, 0);
+
+            if (statusChartCanvas && totalOrders > 0) {
+                new Chart(statusChartCanvas, {
+                    type: "doughnut",
+                    data: {
+                        labels: [
+                            "Hoàn thành",
+                            "Đang xử lý",
+                            "Đã hủy",
+                            "Mới và trạng thái khác"
+                        ],
+                        datasets: [{
+                            data: statusValues,
+                            backgroundColor: [
+                                "#8EA888",
+                                "#E7C669",
+                                "#BB705D",
+                                "#B9B7C4"
+                            ],
+                            borderColor: "#FFFDF8",
+                            borderWidth: 3,
+                            hoverOffset: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: "73%",
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                backgroundColor: "#5A4F57",
+                                padding: 10,
+                                cornerRadius: 8,
+                                callbacks: {
+                                    label: function (context) {
+                                        var value = context.parsed;
+                                        var percent = totalOrders > 0
+                                            ? value / totalOrders * 100
+                                            : 0;
+
+                                        return context.label + ": " +
+                                            value + " đơn (" +
+                                            percent.toFixed(1) + "%)";
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
 }

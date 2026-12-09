@@ -12,7 +12,6 @@ namespace WebApplication4.Controllers
     public class ThanhToanController : Controller
     {
         private readonly QuanLyMuaBanTraSuaEntities db = new QuanLyMuaBanTraSuaEntities();
-        private const decimal DEFAULT_SHIPPING_FEE = 15000m;
 
         private static readonly HashSet<string> AllowedPaymentMethods = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -46,7 +45,6 @@ namespace WebApplication4.Controllers
             {
                 CartItems = cartItems,
                 Subtotal = cartItems.Sum(x => x.LineTotal),
-                ShippingFee = DEFAULT_SHIPPING_FEE,
                 PaymentMethod = "COD"
             };
 
@@ -72,9 +70,7 @@ namespace WebApplication4.Controllers
                 var preview = VoucherService.PreviewCartOrCheckoutVoucher(db, userId, null, savedVoucher, model.Subtotal);
                 if (preview.IsValid)
                 {
-                    model.AppliedVoucherCode = preview.Code;
-                    model.VoucherType = "ITEM";
-                    model.ItemDiscount = preview.DiscountAmount;
+                    SetVoucherDiscount(model, preview);
                 }
                 else
                 {
@@ -83,7 +79,7 @@ namespace WebApplication4.Controllers
                 }
             }
 
-            PopulateCheckoutViewBags(userId.Value);
+            PopulateCheckoutViewBags();
             return View(model);
         }
 
@@ -113,21 +109,17 @@ namespace WebApplication4.Controllers
 
             form.CartItems = cartItems;
             form.Subtotal = cartItems.Sum(x => x.LineTotal);
-            form.ShippingFee = DEFAULT_SHIPPING_FEE;
-            PopulateCheckoutViewBags(userId.Value);
+            form.ShippingFee = ThanhToan.StandardShippingFee;
+            PopulateCheckoutViewBags();
 
             string paymentMethod = (form.PaymentMethod ?? "COD").Trim().ToUpperInvariant();
+
             if (!AllowedPaymentMethods.Contains(paymentMethod))
             {
                 ModelState.AddModelError("PaymentMethod", "Phương thức thanh toán không hợp lệ.");
             }
-            else if (!VoucherService.IsPaymentMethodAvailable(db, paymentMethod))
-            {
-                ModelState.AddModelError("PaymentMethod", "Phương thức thanh toán trực tuyến này hiện chưa khả dụng vì chưa cấu hình cổng thanh toán. Vui lòng chọn COD.");
-            }
-            form.PaymentMethod = paymentMethod;
 
-            string voucherCode = !string.IsNullOrWhiteSpace(form.AppliedVoucherCode)
+            form.PaymentMethod = paymentMethod; string voucherCode = !string.IsNullOrWhiteSpace(form.AppliedVoucherCode)
                 ? VoucherService.NormalizeVoucherCode(form.AppliedVoucherCode)
                 : VoucherService.NormalizeVoucherCode(Session["CartVoucher"] as string);
 
@@ -207,7 +199,7 @@ namespace WebApplication4.Controllers
 
                     int? promotionId = null;
                     int? walletVoucherId = null;
-                    decimal discountAmount = 0m;
+                    SetVoucherDiscount(form, null);
 
                     if (!string.IsNullOrWhiteSpace(voucherCode))
                     {
@@ -221,13 +213,12 @@ namespace WebApplication4.Controllers
 
                         promotionId = voucherResult.PromotionId;
                         walletVoucherId = voucherResult.IsWalletVoucher ? voucherResult.WalletVoucherId : null;
-                        discountAmount = voucherResult.DiscountAmount;
+                        SetVoucherDiscount(form, voucherResult);
                     }
 
-                    decimal finalTotal = Math.Max(0m, form.Subtotal - discountAmount) + form.ShippingFee;
 
                     // 1. Lưu bảng orders
-                    // Chưa có cổng thanh toán xác nhận thực tế nên đơn mới (COD) ở trạng thái unpaid / new
+                    // Trạng thái lưu phản ánh số tiền đã được cửa hàng đối soát.
                     var order = new orders
                     {
                         user_id = userId.Value,
@@ -236,8 +227,8 @@ namespace WebApplication4.Controllers
                         phone = form.Phone.Trim(),
                         delivery_address = form.DeliveryAddress.Trim(),
                         subtotal = form.Subtotal,
-                        discount_amount = discountAmount,
-                        total = finalTotal,
+                        discount_amount = form.TotalDiscount,
+                        total = form.FinalTotal,
                         payment_method = paymentMethod,
                         payment_status = "unpaid",
                         status = "new",
@@ -335,6 +326,7 @@ namespace WebApplication4.Controllers
 
                     Session.Remove("GioHang");
                     ClearVoucherSession();
+                    TempData["DatHangThanhCong"] = true;
 
                     return RedirectToAction("Success", new { id = order.id });
                 }
@@ -365,8 +357,7 @@ namespace WebApplication4.Controllers
 
             var tempModel = new ThanhToan
             {
-                Subtotal = subtotal,
-                ShippingFee = DEFAULT_SHIPPING_FEE
+                Subtotal = subtotal
             };
 
             string cleanCode = VoucherService.NormalizeVoucherCode(code);
@@ -404,19 +395,17 @@ namespace WebApplication4.Controllers
                 });
             }
 
-            tempModel.AppliedVoucherCode = preview.Code;
-            tempModel.VoucherType = "ITEM";
-            tempModel.ItemDiscount = preview.DiscountAmount;
+            SetVoucherDiscount(tempModel, preview);
 
             Session["CartVoucher"] = preview.Code;
-            Session["CartVoucherType"] = "ITEM";
+            Session["CartVoucherType"] = preview.VoucherType;
             Session["CartVoucherDiscount"] = preview.DiscountAmount;
 
             return Json(new
             {
                 success = true,
                 code = preview.Code,
-                voucherType = "ITEM",
+                voucherType = preview.VoucherType,
                 discount = tempModel.TotalDiscount,
                 shippingFee = tempModel.ShippingFee,
                 finalTotal = tempModel.FinalTotal,
@@ -443,6 +432,7 @@ namespace WebApplication4.Controllers
             var order = db.orders
                 .Include(o => o.promotions)
                 .Include(o => o.order_items.Select(oi => oi.order_item_toppings))
+                .Include(o => o.order_status_histories)
                 .FirstOrDefault(o => o.id == id.Value);
 
             if (order == null)
@@ -455,15 +445,23 @@ namespace WebApplication4.Controllers
                 return new HttpStatusCodeResult(HttpStatusCode.Forbidden);
             }
 
+            ViewBag.IsOrderOwner = order.user_id == userId.Value;
             return View(order);
         }
 
-        private void PopulateCheckoutViewBags(int userId)
+        private void PopulateCheckoutViewBags()
         {
-            ViewBag.AvailablePromotions = CartService.GetActivePromotions(db);
-            ViewBag.WalletVouchers = VoucherService.GetWallet(db, userId, null);
-            ViewBag.BankQrAvailable = VoucherService.IsPaymentMethodAvailable(db, "BANK_QR");
-            ViewBag.CardAvailable = VoucherService.IsPaymentMethodAvailable(db, "CARD");
+            ViewBag.BankQrAvailable = true;
+            ViewBag.CardAvailable = true;
+        }
+        private static void SetVoucherDiscount(ThanhToan form, UnifiedVoucherResult voucher)
+        {
+            bool isShipping = voucher?.IsShippingDiscount == true;
+            decimal discount = voucher?.DiscountAmount ?? 0m;
+            form.AppliedVoucherCode = voucher?.Code ?? string.Empty;
+            form.VoucherType = voucher?.VoucherType ?? string.Empty;
+            form.ItemDiscount = isShipping ? 0m : discount;
+            form.ShippingDiscount = isShipping ? discount : 0m;
         }
 
         private void ClearVoucherSession()
@@ -477,9 +475,7 @@ namespace WebApplication4.Controllers
         {
             ClearVoucherSession();
             ModelState.Remove("AppliedVoucherCode");
-            form.AppliedVoucherCode = string.Empty;
-            form.VoucherType = string.Empty;
-            form.ItemDiscount = 0m;
+            SetVoucherDiscount(form, null);
             ModelState.AddModelError(string.Empty, errorMessage);
         }
 
@@ -490,17 +486,13 @@ namespace WebApplication4.Controllers
             var preview = VoucherService.PreviewCartOrCheckoutVoucher(db, userId, null, voucherCode, form.Subtotal);
             if (preview.IsValid)
             {
-                form.AppliedVoucherCode = preview.Code;
-                form.VoucherType = "ITEM";
-                form.ItemDiscount = preview.DiscountAmount;
+                SetVoucherDiscount(form, preview);
             }
             else
             {
                 ClearVoucherSession();
                 ModelState.Remove("AppliedVoucherCode");
-                form.AppliedVoucherCode = string.Empty;
-                form.VoucherType = string.Empty;
-                form.ItemDiscount = 0m;
+                SetVoucherDiscount(form, null);
                 ViewBag.VoucherWarning = preview.Message;
             }
         }

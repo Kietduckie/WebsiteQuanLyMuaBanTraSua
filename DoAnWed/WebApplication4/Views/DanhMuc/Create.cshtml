@@ -5,41 +5,609 @@
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-7">
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-white py-3">
-                <h5 class="mb-0 fw-bold">Thêm danh mục mới</h5>
+@section Styles {
+    <style>
+        /* ==================== BẢNG MÀU CHỦ ĐẠO ==================== */
+        .category-create-page {
+            --cc-cream: #D9DCC9;
+            --cc-yellow: #E7C669;
+            --cc-sage: #AFBAAA;
+            --cc-grey: #8E8C80;
+            --cc-accent: #BB705D;
+            --cc-dark: #5A4F57;
+            --cc-brown: #98513F;
+            --cc-card: #FFFDF8;
+            --cc-border: #D9DCC9;
+            --cc-shadow: rgba(90,79,87,.07);
+            width: 100%;
+            min-width: 0;
+            color: var(--cc-dark);
+        }
+
+        /* ==================== TIÊU ĐỀ TRANG ==================== */
+        .category-create-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .category-create-heading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .category-create-heading-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+            flex-shrink: 0;
+            background: var(--cc-sage);
+            color: var(--cc-dark);
+            border-radius: 10px;
+            font-size: 1.2rem;
+        }
+
+        .category-create-title {
+            margin: 0 0 4px;
+            color: var(--cc-dark);
+            font-size: 1.4rem;
+            font-weight: 800;
+        }
+
+        .category-create-subtitle {
+            margin: 0;
+            color: #706D65;
+            font-size: .82rem;
+            line-height: 1.5;
+        }
+
+        /* ==================== KHUNG THÊM DANH MỤC ==================== */
+        .category-create-panel {
+            width: 100%;
+            max-width: 100%;
+            margin: 0 auto 18px;
+            background: var(--cc-card);
+            border: 1px solid var(--cc-border);
+            border-radius: 13px;
+            box-shadow: 0 3px 12px var(--cc-shadow);
+            overflow: hidden;
+        }
+
+        .category-create-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 13px 20px;
+            background: #E4E8DB;
+            border-bottom: 1px solid var(--cc-border);
+        }
+
+        .category-create-panel-title {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0;
+            color: var(--cc-dark);
+            font-size: .95rem;
+            font-weight: 750;
+        }
+
+            .category-create-panel-title i {
+                color: var(--cc-brown);
+            }
+
+        .category-create-body {
+            padding: 20px;
+        }
+
+        /* ==================== BỐ CỤC HAI CỘT ==================== */
+        .category-create-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: start;
+            column-gap: 20px;
+            row-gap: 16px;
+        }
+
+        .category-create-group {
+            min-width: 0;
+            margin: 0;
+        }
+
+        .category-create-full {
+            grid-column: 1 / -1;
+        }
+
+        /* ==================== CÁC TRƯỜNG NHẬP LIỆU ==================== */
+        .category-create-label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 7px;
+            color: var(--cc-dark);
+            font-size: .86rem;
+            font-weight: 700;
+        }
+
+            .category-create-label i {
+                width: 16px;
+                color: var(--cc-brown);
+                text-align: center;
+                font-size: .85rem;
+            }
+
+        .category-required {
+            color: #B45C50;
+            font-weight: 700;
+        }
+
+        .category-create-input,
+        .category-create-select,
+        .category-create-textarea {
+            display: block;
+            box-sizing: border-box;
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            padding: 9px 12px;
+            background-color: #FFFFFF;
+            color: var(--cc-dark);
+            border: 1px solid var(--cc-border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: .88rem;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        .category-create-input,
+        .category-create-select {
+            height: 42px;
+        }
+
+        .category-create-select {
+            padding-right: 32px;
+            cursor: pointer;
+        }
+
+        .category-create-textarea {
+            min-height: 88px;
+            line-height: 1.6;
+            resize: vertical;
+        }
+
+            .category-create-input:focus,
+            .category-create-select:focus,
+            .category-create-textarea:focus {
+                background-color: #FFFFFF;
+                color: var(--cc-dark);
+                border-color: var(--cc-sage);
+                box-shadow: 0 0 0 3px rgba(175,186,170,.22);
+            }
+
+            .category-create-input::placeholder,
+            .category-create-textarea::placeholder {
+                color: var(--cc-grey);
+                font-size: .84rem;
+            }
+
+        .category-create-hint {
+            display: block;
+            margin-top: 5px;
+            color: #706D65;
+            font-size: .73rem;
+            line-height: 1.5;
+        }
+
+        /* ==================== THÔNG BÁO LỖI ==================== */
+        .category-validation-message {
+            display: block;
+            color: #B45C50;
+            font-size: .77rem;
+            margin-top: 5px;
+        }
+
+        .category-create-page .field-validation-valid,
+        .category-create-page .validation-summary-valid {
+            display: none;
+        }
+
+        .category-create-page .input-validation-error {
+            border-color: #BB705D;
+            background-color: #FFF9F7;
+        }
+
+            .category-create-page .input-validation-error:focus {
+                border-color: #BB705D;
+                box-shadow: 0 0 0 3px rgba(187,112,93,.15);
+            }
+
+        .category-validation-summary {
+            padding: 10px 14px;
+            margin-bottom: 15px;
+            background: #FAE7E3;
+            color: #A14E47;
+            border: 1px solid #EBC4BD;
+            border-radius: 8px;
+            font-size: .82rem;
+        }
+
+            .category-validation-summary ul {
+                margin-bottom: 0;
+                padding-left: 18px;
+            }
+
+        /* ==================== CÁC NÚT CHỨC NĂNG ==================== */
+        .category-create-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 9px;
+            padding: 13px 20px;
+            background: #FBFAF3;
+            border-top: 1px solid var(--cc-border);
+        }
+
+        .category-create-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 40px;
+            padding: 8px 17px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font-size: .84rem;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background .2s, color .2s;
+        }
+
+        .category-create-back {
+            background: #FFFFFF;
+            color: var(--cc-dark);
+            border-color: var(--cc-border);
+        }
+
+            .category-create-back:hover {
+                background: var(--cc-cream);
+                color: var(--cc-dark);
+            }
+
+        .category-create-save {
+            background: var(--cc-yellow);
+            color: var(--cc-dark);
+            border-color: var(--cc-yellow);
+        }
+
+            .category-create-save:hover {
+                background: var(--cc-brown);
+                border-color: var(--cc-brown);
+                color: #FFFFFF;
+            }
+
+        .category-create-btn:focus-visible {
+            outline: 2px solid var(--cc-brown);
+            outline-offset: 3px;
+        }
+
+        /* ==================== LAPTOP CÓ CHIỀU CAO NHỎ ==================== */
+        @@media (min-width: 992px) and (max-height: 850px) {
+            .category-create-header {
+                margin-bottom: 13px;
+            }
+
+            .category-create-heading-icon {
+                width: 41px;
+                height: 41px;
+            }
+
+            .category-create-title {
+                font-size: 1.3rem;
+            }
+
+            .category-create-body {
+                padding: 16px 20px;
+            }
+
+            .category-create-grid {
+                row-gap: 13px;
+            }
+
+            .category-create-panel-header,
+            .category-create-footer {
+                padding: 11px 20px;
+            }
+
+            .category-create-textarea {
+                min-height: 78px;
+            }
+        }
+
+        /* ==================== GIAO DIỆN TABLET ==================== */
+        @@media (max-width: 991.98px) {
+            .category-create-title {
+                font-size: 1.3rem;
+            }
+
+            .category-create-body {
+                padding: 17px;
+            }
+
+            .category-create-grid {
+                column-gap: 14px;
+                row-gap: 15px;
+            }
+
+            .category-create-panel-header,
+            .category-create-footer {
+                padding: 13px 17px;
+            }
+        }
+
+        /* ==================== GIAO DIỆN ĐIỆN THOẠI ==================== */
+        @@media (max-width: 767.98px) {
+            .category-create-grid {
+                grid-template-columns: minmax(0, 1fr);
+                row-gap: 16px;
+            }
+
+            .category-create-header {
+                margin-bottom: 14px;
+            }
+
+            .category-create-heading {
+                gap: 9px;
+            }
+
+            .category-create-heading-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 1.05rem;
+            }
+
+            .category-create-title {
+                font-size: 1.18rem;
+            }
+
+            .category-create-subtitle {
+                font-size: .75rem;
+            }
+
+            .category-create-panel {
+                border-radius: 11px;
+            }
+
+            .category-create-panel-header {
+                padding: 12px 14px;
+            }
+
+            .category-create-panel-title {
+                font-size: .85rem;
+            }
+
+            .category-create-body {
+                padding: 14px;
+            }
+
+            .category-create-input,
+            .category-create-select,
+            .category-create-textarea {
+                font-size: 16px;
+            }
+
+            .category-create-input,
+            .category-create-select {
+                height: 43px;
+            }
+
+            .category-create-textarea {
+                min-height: 95px;
+            }
+
+            .category-create-footer {
+                padding: 12px 14px;
+                gap: 8px;
+            }
+
+            .category-create-btn {
+                flex: 1;
+                font-size: .8rem;
+                min-height: 42px;
+            }
+        }
+
+        /* ==================== ĐIỆN THOẠI MÀN HÌNH NHỎ ==================== */
+        @@media (max-width: 359.98px) {
+            .category-create-footer {
+                flex-direction: column-reverse;
+            }
+
+            .category-create-btn {
+                width: 100%;
+            }
+        }
+    </style>
+}
+
+<div class="category-create-page">
+
+    <!-- ==================== TIÊU ĐỀ TRANG ==================== -->
+    <div class="category-create-header">
+        <div class="category-create-heading">
+            <div class="category-create-heading-icon">
+                <i class="fa-solid fa-folder-plus"></i>
             </div>
-            <div class="card-body">
-                @using (Html.BeginForm("Create", "DanhMuc", FormMethod.Post))
-                {
-                    @Html.AntiForgeryToken()
-
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Tên danh mục <span class="text-danger">*</span></label>
-                        @Html.TextBoxFor(m => m.name, new { @class = "form-control", placeholder = "Ví dụ: Trà sữa kem cheese", required = "required" })
-                        @Html.ValidationMessageFor(m => m.name, "", new { @class = "text-danger small" })
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Thuộc danh mục cha (tùy chọn)</label>
-                        @Html.DropDownListFor(m => m.parent_category_id, (SelectList)ViewBag.ParentList, "-- Là danh mục gốc --", new { @class = "form-select" })
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="form-label fw-semibold">Mô tả</label>
-                        @Html.TextAreaFor(m => m.description, new { @class = "form-control", rows = "3", placeholder = "Nhập mô tả ngắn cho loại trà sữa..." })
-                    </div>
-
-                    <div class="d-flex justify-content-end gap-2">
-                        <a href="@Url.Action("Index", "DanhMuc")" class="btn btn-secondary">Quay lại</a>
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-save"></i> Lưu danh mục
-                        </button>
-                    </div>
-                }
+            <div>
+                <h2 class="category-create-title">
+                    Thêm danh mục mới
+                </h2>
+                <p class="category-create-subtitle">
+                    Tạo danh mục để phân loại sản phẩm của cửa hàng.
+                </p>
             </div>
         </div>
     </div>
+
+    <!-- ==================== KHUNG THÔNG TIN DANH MỤC ==================== -->
+    <section class="category-create-panel">
+        <div class="category-create-panel-header">
+            <h5 class="category-create-panel-title">
+                <i class="fa-solid fa-tags"></i>
+                Thông tin danh mục
+            </h5>
+        </div>
+
+        @using (Html.BeginForm("Create", "DanhMuc", FormMethod.Post,
+            new { id = "categoryCreateForm" }))
+        {
+            @Html.AntiForgeryToken()
+
+            <div class="category-create-body">
+
+                <!-- Hiển thị thông báo lỗi -->
+                @Html.ValidationSummary(true, "",
+                         new { @class = "category-validation-summary" })
+
+                <div class="category-create-grid">
+
+                    <!-- ==================== TÊN DANH MỤC ==================== -->
+                    <div class="category-create-group">
+                        <label for="name" class="category-create-label">
+                            Tên danh mục
+                            <span class="category-required">*</span>
+                        </label>
+                        @Html.TextBoxFor(m => m.name, new
+                        {
+                            @class = "category-create-input",
+                            id = "name",
+                            placeholder = "Ví dụ: Soda",
+                            required = "required",
+                            autocomplete = "off"
+                        })
+                        @Html.ValidationMessageFor(m => m.name, "",
+                                 new { @class = "category-validation-message" })
+                    </div>
+
+                    <!-- ==================== DANH MỤC CHA ==================== -->
+                    <div class="category-create-group">
+                        <label for="parent_category_id"
+                               class="category-create-label">
+                            Danh mục
+                        </label>
+                        @Html.DropDownListFor(
+                                 m => m.parent_category_id,
+                                 (SelectList)ViewBag.ParentList,
+                                 "-- Là danh mục gốc --",
+                                 new
+                                 {
+                                     @class = "form-select category-create-select",
+                                     id = "parent_category_id"
+                                 })
+                        @Html.ValidationMessageFor(
+                                 m => m.parent_category_id, "",
+                                 new { @class = "category-validation-message" })
+                        <small class="category-create-hint">
+                            Để trống nếu là danh mục gốc.
+                        </small>
+                    </div>
+
+                    <!-- ==================== MÔ TẢ DANH MỤC ==================== -->
+                    <div class="category-create-group category-create-full">
+                        <label for="description"
+                               class="category-create-label">
+                            Mô tả
+                        </label>
+                        @Html.TextAreaFor(m => m.description, new
+                        {
+                            @class = "category-create-textarea",
+                            id = "description",
+                            rows = "3",
+                            placeholder = "Nhập mô tả ngắn gọn về danh mục..."
+                        })
+                        @Html.ValidationMessageFor(m => m.description, "",
+                                 new { @class = "category-validation-message" })
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ==================== CÁC NÚT CHỨC NĂNG ==================== -->
+            <div class="category-create-footer">
+                <a href="@Url.Action("Index", "DanhMuc")"
+                   class="category-create-btn category-create-back">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    Quay lại
+                </a>
+                <button type="submit"
+                        class="category-create-btn category-create-save"
+                        id="categoryCreateButton">
+                    Lưu danh mục
+                </button>
+            </div>
+        }
+    </section>
 </div>
+
+@section Scripts {
+    <script>(function () {
+            "use strict";
+
+            /* ==================== KHAI BÁO CÁC THÀNH PHẦN ==================== */
+            var categoryForm = document.getElementById("categoryCreateForm");
+            var nameInput = document.getElementById("name");
+
+            /* ==================== KIỂM TRA TÊN DANH MỤC ==================== */
+            function validateCategoryName() {
+                if (!nameInput) {
+                    return true;
+                }
+
+                if (!nameInput.value.trim()) {
+                    nameInput.setCustomValidity(
+                        "Vui lòng nhập tên danh mục."
+                    );
+                    return false;
+                }
+
+                nameInput.setCustomValidity("");
+                return true;
+            }
+
+            /* Kiểm tra khi người dùng nhập tên danh mục */
+            if (nameInput) {
+                nameInput.addEventListener(
+                    "input",
+                    validateCategoryName
+                );
+            }
+
+            /* ==================== KIỂM TRA TRƯỚC KHI LƯU ==================== */
+            if (categoryForm) {
+                categoryForm.addEventListener("submit", function (event) {
+                    if (!validateCategoryName()) {
+                        event.preventDefault();
+                        categoryForm.reportValidity();
+                        return;
+                    }
+
+                    // Loại bỏ khoảng trắng thừa ở đầu và cuối tên danh mục
+                    if (nameInput) {
+                        nameInput.value = nameInput.value.trim();
+                    }
+                });
+            }
+        })();</script>
+}

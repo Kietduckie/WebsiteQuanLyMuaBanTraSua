@@ -24,11 +24,27 @@ namespace WebApplication4.Controllers
         }
 
         // 1. Danh sách danh mục
-        public ActionResult Index()
+        public ActionResult Index(string tuKhoa = null, string trangThai = null)
         {
-            var dsDanhMuc = db.categories.OrderBy(c => c.id).ToList();
-            ViewBag.ParentNames = dsDanhMuc.ToDictionary(c => c.id, c => c.name);
-            return View(dsDanhMuc);
+            // Giữ tên danh mục cha ngay cả khi danh mục đó nằm ngoài kết quả lọc.
+            ViewBag.ParentNames = db.categories.ToDictionary(c => c.id, c => c.name);
+            var query = db.categories.AsQueryable();
+            if (!string.IsNullOrWhiteSpace(tuKhoa))
+            {
+                var keyword = tuKhoa.Trim().ToLowerInvariant();
+                int id;
+                bool hasId = int.TryParse(keyword.TrimStart('#'), out id);
+                query = query.Where(c => (hasId && c.id == id) || c.name.ToLower().Contains(keyword) ||
+                                         (c.description != null && c.description.ToLower().Contains(keyword)));
+            }
+
+            var results = query.OrderBy(c => c.id).ToList();
+            ViewBag.TuKhoa = tuKhoa;
+            ViewBag.TrangThai = trangThai;
+            ViewBag.MatchCount = results.Count;
+            ViewBag.VisibleCount = results.Count(c => c.status);
+            return View(results.Where(c => trangThai == "visible" ? c.status :
+                                           trangThai == "hidden" ? !c.status : true).ToList());
         }
 
         // 2. Thêm danh mục (GET)

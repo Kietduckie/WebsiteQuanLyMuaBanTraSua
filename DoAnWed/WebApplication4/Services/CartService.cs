@@ -241,9 +241,10 @@ namespace WebApplication4.Services
         public static List<promotions> GetActivePromotions(QuanLyMuaBanTraSuaEntities db)
         {
             DateTime today = DateTime.Today;
+            DateTime tomorrow = today.AddDays(1);
             return db.promotions
                 .Where(p => p.status
-                         && p.start_date <= today
+                         && p.start_date < tomorrow
                          && p.end_date >= today
                          && (!p.usage_limit.HasValue || p.used_count < p.usage_limit.Value))
                 .OrderBy(p => p.min_order_amount)

@@ -1,0 +1,1005 @@
+﻿@{
+    ViewBag.Title = "Quên mật khẩu";
+    Layout = null;
+
+    bool daGuiOTP = Session["ResetEmail"] != null
+                    && Session["ResetOTP"] != null;
+
+    string email = Convert.ToString(Session["ResetEmail"]);
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quên mật khẩu | Milk Tea</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+    <style>
+        :root {
+            --primary: #795238;
+            --primary-dark: #573725;
+            --text: #3e3028;
+            --muted: #85756a;
+            --border: #e5dcd4;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            min-height: 100%;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #f8f2eb, #eaddcf);
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px;
+            color: var(--text);
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        input, button {
+            font-family: inherit;
+        }
+
+        /* KHUNG QUÊN MẬT KHẨU */
+        .forgot-container {
+            width: 100%;
+            max-width: 900px;
+            min-height: 450px;
+            display: flex;
+            flex-shrink: 0;
+            margin: auto;
+            background: #ffffff;
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: 0 18px 55px rgba(91, 56, 35, 0.13);
+        }
+
+        /* HÌNH ẢNH BÊN TRÁI */
+        .forgot-banner {
+            width: 44%;
+            min-width: 0;
+            position: relative;
+            overflow: hidden;
+            background: #795238;
+        }
+
+        .banner-image {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+        }
+
+        .forgot-banner::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient( 180deg, transparent 40%, rgba(40, 23, 13, 0.1) 60%, rgba(40, 23, 13, 0.78) 100% );
+            pointer-events: none;
+        }
+
+        .banner-content {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1;
+            padding: 28px;
+            text-align: center;
+            color: #ffffff;
+        }
+
+        .brand-logo {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 5px;
+            margin-bottom: 9px;
+        }
+
+        .banner-content h1 {
+            font-size: 26px;
+            font-weight: 700;
+            line-height: 1.3;
+            letter-spacing: -0.5px;
+        }
+
+        /* PHẦN FORM */
+        .forgot-content {
+            width: 56%;
+            min-width: 0;
+            padding: 26px 42px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .back-login {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            width: fit-content;
+            color: var(--primary);
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 20px;
+        }
+
+            .back-login:hover {
+                color: var(--primary-dark);
+            }
+
+        /* THANH TIẾN TRÌNH */
+        .step-progress {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .step-number {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f1e8df;
+            color: #9b806c;
+            font-size: 12px;
+        }
+
+        .step.active {
+            color: var(--primary);
+        }
+
+            .step.active .step-number {
+                color: #ffffff;
+                background: var(--primary);
+            }
+
+        .step-line {
+            width: 30px;
+            height: 1px;
+            background: #dfd1c4;
+        }
+
+        /* TIÊU ĐỀ */
+        .forgot-heading {
+            margin-bottom: 16px;
+        }
+
+            .forgot-heading h2 {
+                font-size: 28px;
+                font-weight: 700;
+                color: var(--primary-dark);
+                line-height: 1.3;
+                letter-spacing: -0.5px;
+                margin-bottom: 7px;
+            }
+
+            .forgot-heading p {
+                font-size: 13px;
+                line-height: 1.6;
+                color: var(--muted);
+                overflow-wrap: anywhere;
+            }
+
+        /* FORM NHẬP LIỆU */
+        .form-group {
+            min-width: 0;
+            margin-bottom: 14px;
+        }
+
+            .form-group label {
+                display: block;
+                font-size: 13px;
+                font-weight: 600;
+                margin-bottom: 7px;
+            }
+
+        .input-group {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #a78c77;
+            font-size: 14px;
+            pointer-events: none;
+        }
+
+        .form-control {
+            width: 100%;
+            min-width: 0;
+            height: 46px;
+            padding: 0 13px 0 40px;
+            background: #fcfaf8;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            font-size: 14px;
+            color: var(--text);
+            outline: none;
+            transition: 0.2s;
+        }
+
+            .form-control::placeholder {
+                color: #a99b90;
+                font-size: 13px;
+            }
+
+            .form-control:hover {
+                border-color: #cbb7a5;
+            }
+
+            .form-control:focus {
+                background: #ffffff;
+                border-color: #a77b59;
+                box-shadow: 0 0 0 3px rgba(167, 123, 89, 0.1);
+            }
+
+        .password-input {
+            padding-right: 38px;
+        }
+
+        .password-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: 12px;
+        }
+
+        /* Ô NHẬP OTP */
+        .otp-input {
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 10px;
+            text-align: center;
+            padding: 0 10px 0 20px;
+            height: 50px;
+        }
+
+            .otp-input::placeholder {
+                font-size: 21px;
+                letter-spacing: 10px;
+            }
+
+        .otp-note {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 7px;
+            line-height: 1.6;
+        }
+
+        /* HIỆN / ẨN MẬT KHẨU */
+        .toggle-password {
+            position: absolute;
+            right: 1px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 36px;
+            height: 42px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #a78c77;
+            font-size: 14px;
+        }
+
+            .toggle-password:hover {
+                color: var(--primary);
+            }
+
+        /* NÚT XÁC NHẬN */
+        .btn-primary {
+            width: 100%;
+            min-height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+            .btn-primary:hover {
+                background: var(--primary-dark);
+                box-shadow: 0 5px 15px rgba(121, 82, 56, 0.18);
+            }
+
+            .btn-primary:active {
+                transform: scale(0.99);
+            }
+
+        /* GỬI LẠI OTP VÀ ĐỔI EMAIL */
+        .otp-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+            .otp-actions form {
+                margin: 0;
+            }
+
+        .btn-link {
+            border: none;
+            background: transparent;
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 5px 0;
+        }
+
+            .btn-link:hover {
+                text-decoration: underline;
+            }
+
+            .btn-link:disabled {
+                color: #a99b90;
+                cursor: not-allowed;
+                text-decoration: none;
+            }
+
+        /* LIÊN KẾT ĐĂNG NHẬP */
+        .login-section {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border-top: 1px solid #eee5dc;
+            padding-top: 16px;
+            margin-top: 16px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+            .login-section a {
+                color: var(--primary);
+                font-weight: 700;
+            }
+
+                .login-section a:hover {
+                    text-decoration: underline;
+                }
+
+        /* FOOTER */
+        .forgot-footer {
+            text-align: center;
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 14px;
+            line-height: 1.6;
+        }
+
+        /* THÔNG BÁO */
+        .alert {
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 15px;
+            overflow-wrap: anywhere;
+        }
+
+            .alert i {
+                margin-right: 5px;
+            }
+
+        .alert-success {
+            background: #eaf6ed;
+            border: 1px solid #b9dfc4;
+            color: #287541;
+        }
+
+        .alert-danger {
+            background: #fff0ee;
+            border: 1px solid #f3c4bd;
+            color: #b83e30;
+        }
+
+        .password-error {
+            display: none;
+            font-size: 12px;
+            color: #b83e30;
+            margin-bottom: 13px;
+            line-height: 1.5;
+        }
+
+        .form-control.invalid {
+            border-color: #d96759;
+            background: #fff8f7;
+        }
+
+        a:focus-visible,
+        button:focus-visible {
+            outline: 2px solid #a77b59;
+            outline-offset: 3px;
+        }
+
+        /* LAPTOP CÓ CHIỀU CAO THẤP */
+        @@media (min-width: 769px) and (max-height: 700px) {
+            body {
+                padding: 16px 24px;
+            }
+
+            .forgot-container {
+                max-width: 860px;
+                min-height: 430px;
+            }
+
+            .forgot-content {
+                padding: 23px 36px;
+            }
+
+            .back-login {
+                margin-bottom: 15px;
+            }
+
+            .step-progress {
+                margin-bottom: 15px;
+            }
+
+            .forgot-heading {
+                margin-bottom: 14px;
+            }
+
+                .forgot-heading h2 {
+                    font-size: 26px;
+                }
+
+            .form-group {
+                margin-bottom: 14px;
+            }
+
+            .form-control {
+                height: 44px;
+            }
+
+            .forgot-footer {
+                margin-top: 13px;
+            }
+        }
+
+        /* TABLET */
+        @@media (min-width: 769px) and (max-width: 1024px) {
+            .forgot-content {
+                padding-left: 28px;
+                padding-right: 28px;
+            }
+
+            .banner-content h1 {
+                font-size: 23px;
+            }
+
+            .password-grid {
+                column-gap: 10px;
+            }
+        }
+
+        /* ĐIỆN THOẠI */
+        @@media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+
+            .forgot-container {
+                max-width: 440px;
+                min-height: auto;
+                flex-direction: column;
+                border-radius: 18px;
+            }
+
+            .forgot-banner {
+                width: 100%;
+                height: 170px;
+                flex-shrink: 0;
+            }
+
+            .banner-content {
+                padding: 16px;
+            }
+
+            .brand-logo {
+                font-size: 11px;
+                letter-spacing: 4px;
+                margin-bottom: 5px;
+            }
+
+            .banner-content h1 {
+                font-size: 21px;
+            }
+
+            .forgot-content {
+                width: 100%;
+                padding: 24px;
+            }
+
+            .forgot-heading h2 {
+                font-size: 24px;
+            }
+
+            .back-login {
+                margin-bottom: 16px;
+            }
+
+            .password-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .form-control {
+                height: 48px;
+                font-size: 16px;
+            }
+
+            .otp-input {
+                font-size: 22px;
+            }
+
+            .toggle-password {
+                width: 44px;
+                height: 44px;
+            }
+
+            .password-input {
+                padding-right: 46px;
+            }
+
+            .btn-primary {
+                min-height: 48px;
+            }
+
+            .forgot-footer {
+                margin-top: 14px;
+            }
+        }
+
+        /* ĐIỆN THOẠI MÀN HÌNH THẤP */
+        @@media (max-width: 768px) and (max-height: 740px) {
+            body {
+                padding: 12px;
+            }
+
+            .forgot-banner {
+                height: 130px;
+            }
+
+            .forgot-content {
+                padding-top: 20px;
+                padding-bottom: 20px;
+            }
+        }
+
+        /* ĐIỆN THOẠI MÀN HÌNH NHỎ */
+        @@media (max-width: 360px) {
+            body {
+                padding: 10px;
+            }
+
+            .forgot-banner {
+                height: 125px;
+            }
+
+            .forgot-content {
+                padding: 20px 17px;
+            }
+
+            .banner-content h1 {
+                font-size: 18px;
+            }
+
+            .forgot-heading h2 {
+                font-size: 22px;
+            }
+
+            .step-progress {
+                gap: 6px;
+            }
+
+            .step-line {
+                width: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="forgot-container">
+
+        <!-- HÌNH ẢNH BÊN TRÁI -->
+        <div class="forgot-banner">
+            <img class="banner-image"
+                 src="https://tamlonggroup.com/wp-content/uploads/khoa-tra-sua-hien-dai.jpg"
+                 alt="Milk Tea" />
+            <div class="banner-content">
+                <div class="brand-logo">MILK TEA</div>
+            </div>
+        </div>
+
+        <!-- PHẦN QUÊN MẬT KHẨU -->
+        <div class="forgot-content">
+            <a href="@Url.Action("DangNhap", "NguoiDung")"
+               class="back-login">
+                <i class="fa-solid fa-arrow-left"></i>
+                Quay về đăng nhập
+            </a>
+
+            <!-- TIẾN TRÌNH -->
+            <div class="step-progress">
+                <div class="step active">
+                    <span class="step-number">
+                        @if (daGuiOTP)
+                        {
+                            <i class="fa-solid fa-check"></i>
+                        }
+                        else
+                        {
+                            <span>1</span>
+                        }
+                    </span>
+                    <span>Xác thực email</span>
+                </div>
+
+                <div class="step-line"></div>
+
+                <div class="step @(daGuiOTP ? "active" : "")">
+                    <span class="step-number">2</span>
+                    <span>Đổi mật khẩu</span>
+                </div>
+            </div>
+
+            <!-- THÔNG BÁO -->
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success" role="status">
+                    <i class="fa-solid fa-circle-check"></i>
+                    @TempData["Success"]
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger" role="alert">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    @TempData["Error"]
+                </div>
+            }
+
+            <!-- BƯỚC 1: NHẬP EMAIL -->
+            @if (!daGuiOTP)
+            {
+                <div class="forgot-heading">
+                    <h2>Quên mật khẩu?</h2>
+                    <p>
+                        Nhập địa chỉ email đã đăng ký.
+                        Chúng tôi sẽ gửi mã xác thực để bạn
+                        đặt lại mật khẩu.
+                    </p>
+                </div>
+
+                using (Html.BeginForm("GuiOTP", "NguoiDung", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+
+                    <div class="form-group">
+                        <label for="email">Địa chỉ email</label>
+                        <div class="input-group">
+                            <i class="fa-regular fa-envelope input-icon"></i>
+                            <input type="email"
+                                   id="email"
+                                   name="email"
+                                   class="form-control"
+                                   placeholder="Nhập email đã đăng ký"
+                                   autocomplete="email"
+                                   required />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">
+                        Gửi mã xác thực
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                }
+            }
+
+            <!-- BƯỚC 2: OTP VÀ MẬT KHẨU MỚI -->
+            @if (daGuiOTP)
+            {
+                <div class="forgot-heading">
+                    <h2>Đặt lại mật khẩu</h2>
+                    <p>
+                        Nếu email đã đăng ký, hãy kiểm tra mã xác thực gửi đến
+                        <strong>@email</strong>.
+                    </p>
+                </div>
+
+                using (Html.BeginForm(
+                "DatLaiMatKhau",
+                "NguoiDung",
+                FormMethod.Post,
+                new { id = "resetForm" }))
+                {
+                    @Html.AntiForgeryToken()
+
+                    <!-- MÃ OTP -->
+                    <div class="form-group">
+                        <label for="otp">Mã xác thực OTP</label>
+                        <input type="text"
+                               id="otp"
+                               name="otp"
+                               class="form-control otp-input"
+                               placeholder="000000"
+                               inputmode="numeric"
+                               autocomplete="one-time-code"
+                               maxlength="6"
+                               pattern="[0-9]{6}"
+                               required />
+                        <div class="otp-note">
+                            <i class="fa-regular fa-clock"></i>
+                            Mã OTP có hiệu lực trong 5 phút.
+                        </div>
+                    </div>
+
+                    <div class="password-grid">
+
+                        <!-- MẬT KHẨU MỚI -->
+                        <div class="form-group">
+                            <label for="password">
+                                Mật khẩu mới
+                            </label>
+                            <div class="input-group">
+                                <i class="fa-solid fa-lock input-icon"></i>
+                                <input type="password"
+                                       id="password"
+                                       name="password"
+                                       class="form-control password-input"
+                                       placeholder="Ít nhất 8 ký tự"
+                                       autocomplete="new-password"
+                                       minlength="8"
+                                       required />
+                                <button type="button"
+                                        class="toggle-password"
+                                        data-target="password"
+                                        aria-label="Hiện mật khẩu"
+                                        aria-pressed="false">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- XÁC NHẬN MẬT KHẨU -->
+                        <div class="form-group">
+                            <label for="confirmPassword">
+                                Xác nhận mật khẩu
+                            </label>
+                            <div class="input-group">
+                                <i class="fa-solid fa-lock input-icon"></i>
+                                <input type="password"
+                                       id="confirmPassword"
+                                       name="confirmPassword"
+                                       class="form-control password-input"
+                                       placeholder="Nhập lại"
+                                       autocomplete="new-password"
+                                       minlength="8"
+                                       aria-describedby="passwordError"
+                                       required />
+                                <button type="button"
+                                        class="toggle-password"
+                                        data-target="confirmPassword"
+                                        aria-label="Hiện mật khẩu xác nhận"
+                                        aria-pressed="false">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="passwordError"
+                         class="password-error"
+                         role="alert">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        Mật khẩu xác nhận không khớp.
+                    </div>
+
+                    <button type="submit" class="btn-primary">
+                        Đặt lại mật khẩu
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                }
+
+                <!-- GỬI LẠI OTP VÀ ĐỔI EMAIL -->
+                <div class="otp-actions">
+                    @using (Html.BeginForm(
+                        "GuiLaiOTP", "NguoiDung", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+
+                        <button type="submit"
+                                class="btn-link"
+                                id="resendButton">
+                            <i class="fa-solid fa-rotate-right"></i>
+                            Gửi lại mã OTP
+                        </button>
+                    }
+
+                    @using (Html.BeginForm(
+                        "DoiEmailOTP", "NguoiDung", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+
+                        <button type="submit" class="btn-link">
+                            Sử dụng email khác
+                        </button>
+                    }
+                </div>
+            }
+
+            <!-- QUAY VỀ ĐĂNG NHẬP -->
+            <div class="login-section">
+                <span>Bạn đã nhớ mật khẩu?</span>
+                <a href="@Url.Action("DangNhap", "NguoiDung")">
+                    Đăng nhập
+                </a>
+            </div>
+
+            <!-- FOOTER -->
+            <div class="forgot-footer">
+                &copy; @DateTime.Now.Year Milk Tea Store.
+                All rights reserved.
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // HIỆN / ẨN MẬT KHẨU
+        document.querySelectorAll(".toggle-password")
+            .forEach(function (button) {
+                button.addEventListener("click", function () {
+                    const input = document.getElementById(
+                        this.getAttribute("data-target")
+                    );
+
+                    const icon = this.querySelector("i");
+                    const isHidden = input.type === "password";
+
+                    input.type = isHidden ? "text" : "password";
+
+                    icon.classList.toggle("fa-eye", !isHidden);
+                    icon.classList.toggle("fa-eye-slash", isHidden);
+
+                    this.setAttribute(
+                        "aria-label",
+                        isHidden ? "Ẩn mật khẩu" : "Hiện mật khẩu"
+                    );
+                    this.setAttribute(
+                        "aria-pressed",
+                        isHidden ? "true" : "false"
+                    );
+                });
+            });
+
+        // CHỈ CHO NHẬP SỐ TRONG OTP
+        const otpInput = document.getElementById("otp");
+
+        if (otpInput) {
+            otpInput.addEventListener("input", function () {
+                this.value = this.value.replace(/[^0-9]/g, "").slice(0, 6);
+            });
+        }
+
+        // KIỂM TRA XÁC NHẬN MẬT KHẨU
+        const resetForm = document.getElementById("resetForm");
+        const password = document.getElementById("password");
+        const confirmPassword =
+            document.getElementById("confirmPassword");
+        const passwordError =
+            document.getElementById("passwordError");
+
+        if (resetForm && password && confirmPassword) {
+            function validatePassword() {
+                const mismatch =
+                    confirmPassword.value !== "" &&
+                    password.value !== confirmPassword.value;
+
+                passwordError.style.display =
+                    mismatch ? "block" : "none";
+
+                confirmPassword.classList.toggle(
+                    "invalid", mismatch
+                );
+
+                confirmPassword.setAttribute(
+                    "aria-invalid",
+                    mismatch ? "true" : "false"
+                );
+
+                confirmPassword.setCustomValidity(
+                    mismatch
+                        ? "Mật khẩu xác nhận không khớp."
+                        : ""
+                );
+
+                return !mismatch;
+            }
+
+            password.addEventListener("input", validatePassword);
+            confirmPassword.addEventListener("input", validatePassword);
+
+            resetForm.addEventListener("submit", function (event) {
+                if (!validatePassword()) {
+                    event.preventDefault();
+                    confirmPassword.focus();
+                    confirmPassword.reportValidity();
+                }
+            });
+        }
+
+        // ĐẾM NGƯỢC THỜI GIAN GỬI LẠI OTP
+        const resendButton = document.getElementById("resendButton");
+
+        let remainingSeconds = @(
+            Session["LastOTPSent"] != null
+                ? Math.Max(0, (int)Math.Ceiling(
+                    60 - (DateTime.UtcNow -
+                    (DateTime)Session["LastOTPSent"]).TotalSeconds))
+                : 0
+        );
+
+        if (resendButton && remainingSeconds > 0) {
+            resendButton.disabled = true;
+            resendButton.textContent =
+                "Gửi lại sau " + remainingSeconds + "s";
+
+            const timer = setInterval(function () {
+                remainingSeconds--;
+
+                if (remainingSeconds <= 0) {
+                    clearInterval(timer);
+
+                    resendButton.disabled = false;
+                    resendButton.textContent = "Gửi lại mã OTP";
+                }
+                else {
+                    resendButton.textContent =
+                        "Gửi lại sau " + remainingSeconds + "s";
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+</html>

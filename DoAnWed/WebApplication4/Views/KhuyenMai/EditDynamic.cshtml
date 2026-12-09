@@ -1,0 +1,56 @@
+@model WebApplication4.Models.DynamicVoucherAdminViewModel
+@using System.Globalization
+@{
+    ViewBag.Title = "Cập nhật voucher tự sinh";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var vi = CultureInfo.GetCultureInfo("vi-VN");
+    var expiresAt = DateTime.SpecifyKind(Model.ExpiresAt, DateTimeKind.Utc).ToLocalTime();
+    var discountTypes = new[]
+    {
+        new SelectListItem { Value = "amount", Text = "Giảm số tiền" },
+        new SelectListItem { Value = "percent", Text = "Giảm theo phần trăm" }
+    };
+}
+
+<div class="mt-admin">
+    <header class="mt-admin-head">
+        <div class="mt-admin-heading">
+            <span class="mt-admin-head-icon"><i class="fa-solid fa-bolt" aria-hidden="true"></i></span>
+            <div>
+                <h1>Cập nhật voucher tự sinh</h1>
+                <p>@Model.Code · Hạn lưu @expiresAt.ToString("HH:mm dd/MM/yyyy", vi)</p>
+            </div>
+        </div>
+        <a href="@Url.Action("Index", "KhuyenMai", new { nguon = "tu-sinh" })" class="mt-admin-btn">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại danh sách
+        </a>
+    </header>
+    @using (Html.BeginForm("EditDynamic", "KhuyenMai", new { id = Model.Id }, FormMethod.Post, new { @class = "mt-admin-panel" }))
+    {
+        @Html.AntiForgeryToken()
+        <div class="mt-admin-body">
+            <p>Các thay đổi áp dụng cho voucher được lưu sau khi cập nhật.</p>
+            @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+            <div class="mt-admin-grid">
+                <div>
+                    @Html.LabelFor(m => m.DiscountType, "Loại giảm giá", new { @class = "form-label" })
+                    @Html.DropDownListFor(m => m.DiscountType, discountTypes, new { @class = "form-select" })
+                    @Html.ValidationMessageFor(m => m.DiscountType, "", new { @class = "text-danger" })
+                </div>
+                <div>
+                    @Html.LabelFor(m => m.DiscountValue, "Mức giảm", new { @class = "form-label" })
+                    @Html.TextBoxFor(m => m.DiscountValue, new { @class = "form-control", inputmode = "decimal", required = "required" })
+                    @Html.ValidationMessageFor(m => m.DiscountValue, "", new { @class = "text-danger" })
+                </div>
+                <div>
+                    @Html.LabelFor(m => m.MinOrderAmount, "Đơn tối thiểu (VNĐ)", new { @class = "form-label" })
+                    @Html.TextBoxFor(m => m.MinOrderAmount, new { @class = "form-control", inputmode = "decimal", required = "required" })
+                    @Html.ValidationMessageFor(m => m.MinOrderAmount, "", new { @class = "text-danger" })
+                </div>
+            </div>
+        </div>
+        <div class="mt-admin-foot">
+            <button type="submit" class="mt-admin-btn mt-admin-primary"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu thay đổi</button>
+        </div>
+    }
+</div>

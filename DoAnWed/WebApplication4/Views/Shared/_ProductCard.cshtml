@@ -1,0 +1,85 @@
+@model WebApplication4.Models.products
+@using System.Globalization
+@using WebApplication4.Helpers
+
+@{
+    var item = Model;
+    var categoryName = ViewData["CategoryName"] as string ?? (item.categories != null ? item.categories.name : "Sản phẩm");
+    var badgeText = ViewData["BadgeText"] as string ?? "NỔI BẬT";
+    var highlightId = (bool?)ViewData["IsHighlighted"] == true ? "highlighted-product" : null;
+    var detailUrl = Url.Action("Details", "SanPham", new { id = item.id });
+    var viCulture = CultureInfo.GetCultureInfo("vi-VN");
+}
+
+<article class="mt-product" id="@highlightId"
+         data-product-id="@item.id"
+         data-category-id="@item.category_id">
+
+    <a class="mt-product-photo"
+       href="@detailUrl"
+       aria-label="@item.name">
+
+        @if (ProductImageHelper.HasValidImage(item.image))
+        {
+            <img src="@ProductImageHelper.ResolveUrl(Url, item.image)"
+                 alt="@item.name"
+                 loading="lazy" />
+        }
+        else
+        {
+            @ProductImageHelper.RenderPlaceholder(item.name, categoryName, false)
+        }
+
+        @if (item.is_featured)
+        {
+            <span class="mt-hot">
+                <i class="fa-solid fa-fire" aria-hidden="true"></i>
+                @badgeText
+            </span>
+        }
+    </a>
+
+    <div class="mt-product-body">
+        <span class="mt-category">
+            @categoryName
+        </span>
+
+        <a class="mt-product-name"
+           href="@detailUrl"
+           title="@item.name">
+            @item.name
+        </a>
+
+        <p class="mt-description" title="@item.description">
+            @(string.IsNullOrWhiteSpace(item.description)
+                ? "Sản phẩm thơm ngon được chuẩn bị từ nguyên liệu tươi mới mỗi ngày."
+                : item.description)
+        </p>
+
+        <div class="mt-price">
+            @item.price.ToString("N0", viCulture)
+            <span>đ</span>
+        </div>
+
+        <div class="mt-actions">
+            <a class="mt-detail"
+               href="@detailUrl"
+               aria-label="Chi tiết @item.name"
+               title="Xem chi tiết">
+                <i class="fa-solid fa-arrow-up-right-from-square"
+                   aria-hidden="true"></i>
+            </a>
+
+            <form class="mt-quick-add" method="post" action="@Url.Action("AddToCart", "GioHang")">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="product_id" value="@item.id" />
+                <input type="hidden" name="quantity" value="1" />
+                <input type="hidden" name="sugar_level" value="100" />
+                <input type="hidden" name="ice_level" value="100" />
+                <button type="submit" class="mt-primary" title="Thêm nhanh một món vào giỏ hàng" aria-label="Thêm @item.name vào giỏ hàng">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm vào giỏ
+                </button>
+            </form>
+        </div>
+    </div>
+</article>

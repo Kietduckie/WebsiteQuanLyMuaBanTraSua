@@ -3,6 +3,7 @@ using System.Data.Entity;
 using System.Linq;
 using System.Net;
 using System.Web.Mvc;
+using WebApplication4.Helpers;
 using WebApplication4.Models;
 using WebApplication4.Services;
 
@@ -39,6 +40,58 @@ namespace WebApplication4.Controllers
 
             var dsDonHang = query.OrderByDescending(o => o.created_at).ToList();
             return View(dsDonHang);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult ConfirmReceipt(int id, bool fromHistory = false, string trangThai = null)
+        {
+            int? userId = CartService.GetCurrentUserId(Session);
+            if (!userId.HasValue)
+            {
+                return RedirectToAction("DangNhap", "NguoiDung", new { returnUrl = Url.Action("ChiTiet", new { id }) });
+            }
+
+            try
+            {
+                using (var transaction = db.Database.BeginTransaction())
+                {
+                    var order = OrderPaymentHelper.LockOrder(db, id);
+                    if (order == null || order.user_id != userId.Value) return HttpNotFound();
+
+                    if (!OrderPaymentHelper.IsDelivered(order))
+                    {
+                        TempData["ReceiptError"] = "Bạn chỉ có thể xác nhận nhận món khi đơn đã giao.";
+                    }
+                    else
+                    {
+                        db.Entry(order).Collection(o => o.order_status_histories).Load();
+                        if (!OrderPaymentHelper.HasCustomerReceipt(order))
+                        {
+                            db.order_status_histories.Add(new order_status_histories
+                            {
+                                order_id = order.id,
+                                old_status = "completed",
+                                new_status = "completed",
+                                changed_by = userId.Value,
+                                changed_at = DateTime.Now,
+                                note = OrderPaymentHelper.ReceiptNote
+                            });
+                            db.SaveChanges();
+                        }
+                        transaction.Commit();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(ex.ToString());
+                TempData["ReceiptError"] = "Chưa thể xác nhận đã nhận món. Vui lòng thử lại.";
+            }
+
+            return fromHistory
+                ? RedirectToAction("LichSuDonHang", new { trangThai })
+                : RedirectToAction("Success", "ThanhToan", new { id });
         }
 
         // GET: /DonHang/ChiTiet/5

@@ -19,8 +19,14 @@ namespace WebApplication4.Controllers
 
             if (!string.IsNullOrWhiteSpace(tuKhoa))
             {
-                string kw = tuKhoa.Trim();
-                query = query.Where(u => u.name.Contains(kw) || u.email.Contains(kw) || (u.phone != null && u.phone.Contains(kw)));
+                string kw = tuKhoa.Trim().ToLowerInvariant();
+                int id;
+                bool hasId = int.TryParse(kw.TrimStart('#'), out id);
+                // Tìm theo tên vai trò hiển thị trong phạm vi khách hàng được phép quản lý.
+                bool matchesRoleLabel = "khách hàng".Contains(kw) || "khach hang".Contains(kw);
+                query = query.Where(u => (hasId && u.id == id) || u.name.ToLower().Contains(kw) ||
+                                         u.email.ToLower().Contains(kw) || (u.phone != null && u.phone.Contains(kw)) ||
+                                         u.role.ToLower().Contains(kw) || matchesRoleLabel);
             }
 
             if (trangThai == "hoat-dong")

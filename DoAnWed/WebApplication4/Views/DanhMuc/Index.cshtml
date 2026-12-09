@@ -1,78 +1,906 @@
 ﻿@model IEnumerable<WebApplication4.Models.categories>
+@using System.Collections.Generic
+@using System.Linq
 
 @{
     ViewBag.Title = "Quản lý danh mục";
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
-    var parentNames = ViewBag.ParentNames as Dictionary<int, string>;
+
+    var parentNames = ViewBag.ParentNames as Dictionary<int, string>
+        ?? new Dictionary<int, string>();
+
+    var danhSach = Model != null
+        ? Model.ToList()
+        : new List<WebApplication4.Models.categories>();
+
+    // Các tab dùng cùng truy vấn GET với thanh tìm kiếm ở Header.
+    string tuKhoa = ViewBag.TuKhoa as string ?? "";
+    string trangThai = ViewBag.TrangThai as string ?? "";
+    int tongHienThi = danhSach.Count;
+    int tongDanhMuc = ViewBag.MatchCount is int ? (int)ViewBag.MatchCount : tongHienThi;
+    int dangHienThi = ViewBag.VisibleCount is int ? (int)ViewBag.VisibleCount : danhSach.Count(x => x.status);
+    int dangAn = tongDanhMuc - dangHienThi;
 }
 
-<div class="card shadow-sm border-0">
-    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-        <h5 class="mb-0 fw-bold text-dark">
-            <i class="bi bi-tags me-2 text-warning"></i>Danh sách loại trà sữa / danh mục
-        </h5>
-        <a href="@Url.Action("Create", "DanhMuc")" class="btn btn-primary btn-sm">
-            <i class="bi bi-plus-lg"></i> Thêm danh mục mới
+@section Styles {
+    <style>
+        /* ==================== BẢNG MÀU CHỦ ĐẠO ==================== */
+        .category-page {
+            --ct-cream: #D9DCC9;
+            --ct-yellow: #E7C669;
+            --ct-sage: #AFBAAA;
+            --ct-grey: #8E8C80;
+            --ct-accent: #BB705D;
+            --ct-dark: #5A4F57;
+            --ct-brown: #98513F;
+            --ct-card: #FFFDF8;
+            --ct-border: #D9DCC9;
+            --ct-shadow: rgba(90,79,87,.07);
+            width: 100%;
+            min-width: 0;
+            color: var(--ct-dark);
+        }
+
+        /* ==================== TIÊU ĐỀ TRANG ==================== */
+        .category-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 22px;
+        }
+
+        .category-heading {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            min-width: 0;
+        }
+
+        .category-heading-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 51px;
+            height: 51px;
+            flex-shrink: 0;
+            background: var(--ct-sage);
+            color: var(--ct-dark);
+            border-radius: 12px;
+            font-size: 1.35rem;
+        }
+
+        .category-title {
+            margin: 0 0 5px;
+            color: var(--ct-dark);
+            font-size: 1.5rem;
+            font-weight: 800;
+        }
+
+        .category-subtitle {
+            margin: 0;
+            color: #706D65;
+            font-size: .84rem;
+            line-height: 1.6;
+        }
+
+        /* ==================== NÚT THÊM DANH MỤC ==================== */
+        .category-btn-add {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 42px;
+            padding: 10px 18px;
+            background: var(--ct-yellow);
+            color: var(--ct-dark);
+            border: 1px solid var(--ct-yellow);
+            border-radius: 9px;
+            font-size: .85rem;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background .2s, color .2s;
+        }
+
+            .category-btn-add:hover {
+                background: var(--ct-brown);
+                border-color: var(--ct-brown);
+                color: #FFFFFF;
+            }
+
+        /* ==================== KHUNG DANH SÁCH ==================== */
+        .category-panel {
+            width: 100%;
+            min-width: 0;
+            background: var(--ct-card);
+            border: 1px solid var(--ct-border);
+            border-radius: 13px;
+            box-shadow: 0 3px 12px var(--ct-shadow);
+            overflow: hidden;
+        }
+
+        .category-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 17px 20px;
+            background: #FBFAF3;
+            border-bottom: 1px solid var(--ct-border);
+        }
+
+        .category-panel-title {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0;
+            color: var(--ct-dark);
+            font-size: 1rem;
+            font-weight: 750;
+        }
+
+            .category-panel-title i {
+                color: var(--ct-brown);
+            }
+
+        /* ==================== TAB LỌC DANH MỤC ==================== */
+        .category-filter {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 9px;
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--ct-border);
+        }
+
+        .category-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 39px;
+            padding: 8px 15px;
+            background: #F1F2E9;
+            color: var(--ct-dark);
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font-size: .84rem;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background .2s, border-color .2s;
+        }
+
+            .category-filter-btn:hover {
+                background: var(--ct-cream);
+            }
+
+            .category-filter-btn.active {
+                background: var(--ct-yellow);
+                border-color: var(--ct-yellow);
+                color: var(--ct-dark);
+                font-weight: 750;
+            }
+
+        .category-filter-count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 22px;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: rgba(90,79,87,.08);
+            font-size: .72rem;
+            font-weight: 750;
+        }
+
+        /* ==================== BẢNG DANH MỤC ==================== */
+        .category-table-wrap {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .category-table {
+            width: 100%;
+            min-width: 750px;
+            margin: 0;
+            border-collapse: collapse;
+            color: var(--ct-dark);
+            font-size: .86rem;
+        }
+
+            .category-table thead th {
+                padding: 14px 16px;
+                background: #E4E8DB;
+                color: var(--ct-dark);
+                border-bottom: 1px solid var(--ct-border);
+                font-size: .8rem;
+                font-weight: 750;
+                white-space: nowrap;
+            }
+
+            .category-table tbody td {
+                padding: 16px;
+                border-bottom: 1px solid #E8E9DF;
+                vertical-align: middle;
+            }
+
+            .category-table tbody tr:nth-child(even) td {
+                background: #F7F7EF;
+            }
+
+            .category-table tbody tr:hover td {
+                background: #F7EFD7;
+            }
+
+            .category-table tbody tr:last-child td {
+                border-bottom: 0;
+            }
+
+        .category-code {
+            color: var(--ct-brown);
+            font-weight: 750;
+            white-space: nowrap;
+        }
+
+        /* ==================== TÊN DANH MỤC ==================== */
+        .category-name {
+            color: var(--ct-dark);
+            font-weight: 750;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .category-description {
+            min-width: 130px;
+            max-width: 280px;
+            color: #706D65;
+            font-size: .8rem;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        /* ==================== DANH MỤC CHA ==================== */
+        .category-parent {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 9px;
+            border: 1px solid var(--ct-border);
+            border-radius: 6px;
+            background: #F1F2E9;
+            color: var(--ct-dark);
+            font-size: .75rem;
+            font-weight: 600;
+        }
+
+        .category-root {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--ct-grey);
+            font-size: .77rem;
+            white-space: nowrap;
+        }
+
+        /* ==================== TRẠNG THÁI DANH MỤC ==================== */
+        .category-status {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 7px 10px;
+            border-radius: 6px;
+            font-size: .74rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .category-status-visible {
+            background: #DBEBDD;
+            color: #37694B;
+        }
+
+        .category-status-hidden {
+            background: #E9E7E1;
+            color: #706D65;
+        }
+
+        /* ==================== CÁC NÚT THAO TÁC ==================== */
+        .category-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 7px;
+            white-space: nowrap;
+        }
+
+        .category-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 35px;
+            padding: 7px 11px;
+            background: #FFFFFF;
+            border: 1px solid var(--ct-border);
+            border-radius: 7px;
+            font-size: .77rem;
+            font-weight: 650;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background .2s, color .2s;
+        }
+
+        .category-btn-edit {
+            color: var(--ct-brown);
+            border-color: #C7CFBE;
+        }
+
+            .category-btn-edit:hover {
+                background: var(--ct-cream);
+                color: var(--ct-dark);
+            }
+
+        .category-btn-delete {
+            color: #B45C50;
+            border-color: #E3C1BA;
+        }
+
+            .category-btn-delete:hover {
+                background: #BB705D;
+                border-color: #BB705D;
+                color: #FFFFFF;
+            }
+
+        .category-actions form {
+            margin: 0;
+        }
+
+        /* ==================== PHẦN CUỐI DANH SÁCH ==================== */
+        .category-panel-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 14px 20px;
+            background: #FBFAF3;
+            border-top: 1px solid var(--ct-border);
+            color: #706D65;
+            font-size: .8rem;
+        }
+
+            .category-panel-footer strong {
+                color: var(--ct-dark);
+            }
+
+        /* ==================== KHÔNG CÓ DỮ LIỆU ==================== */
+        .category-empty {
+            padding: 40px 15px;
+            text-align: center;
+            color: #706D65;
+        }
+
+        .category-empty-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 65px;
+            height: 65px;
+            margin: 0 auto 14px;
+            background: #E8EBDD;
+            color: var(--ct-grey);
+            border-radius: 50%;
+            font-size: 1.6rem;
+        }
+
+        .category-empty strong {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--ct-dark);
+            font-size: .95rem;
+        }
+
+        .category-empty p {
+            margin: 0;
+            font-size: .8rem;
+        }
+
+        /* ==================== HỘP THOẠI XÁC NHẬN XÓA ==================== */
+        #categoryDeleteModal .modal-content {
+            background: #FFFDF8;
+            border: 1px solid #D9DCC9;
+            border-radius: 15px;
+        }
+
+        #categoryDeleteModal .modal-header {
+            padding: 16px 20px;
+            background: #F1F2E9;
+            border-bottom: 1px solid #D9DCC9;
+            border-radius: 14px 14px 0 0;
+        }
+
+        #categoryDeleteModal .modal-title {
+            font-size: 1rem;
+            font-weight: 750;
+            color: #5A4F57;
+        }
+
+        #categoryDeleteModal .modal-body {
+            padding: 24px;
+            text-align: center;
+            color: #5A4F57;
+        }
+
+        .category-delete-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 66px;
+            height: 66px;
+            margin: 0 auto 17px;
+            background: #F5DDDA;
+            color: #BB705D;
+            border-radius: 50%;
+            font-size: 1.6rem;
+        }
+
+        #categoryDeleteName {
+            color: #98513F;
+            font-weight: 750;
+            overflow-wrap: anywhere;
+        }
+
+        #categoryDeleteModal .modal-footer {
+            border-top: 1px solid #D9DCC9;
+        }
+
+        .category-confirm-delete {
+            background: #BB705D;
+            border: 1px solid #BB705D;
+            color: #FFFFFF;
+            border-radius: 8px;
+            padding: 9px 17px;
+            font-size: .85rem;
+            font-weight: 700;
+        }
+
+            .category-confirm-delete:hover {
+                background: #98513F;
+                border-color: #98513F;
+                color: #FFFFFF;
+            }
+
+        /* ==================== GIAO DIỆN TABLET ==================== */
+        @@media (max-width: 991.98px) {
+            .category-title {
+                font-size: 1.3rem;
+            }
+
+            .category-header {
+                margin-bottom: 17px;
+            }
+
+            .category-panel-header,
+            .category-filter,
+            .category-panel-footer {
+                padding: 13px 15px;
+            }
+
+            .category-table thead th,
+            .category-table tbody td {
+                padding: 13px;
+            }
+        }
+
+        /* ==================== GIAO DIỆN ĐIỆN THOẠI ==================== */
+        @@media (max-width: 575.98px) {
+            .category-header {
+                gap: 12px;
+                margin-bottom: 15px;
+            }
+
+            .category-heading {
+                gap: 9px;
+            }
+
+            .category-heading-icon {
+                width: 42px;
+                height: 42px;
+                font-size: 1.1rem;
+            }
+
+            .category-title {
+                font-size: 1.2rem;
+            }
+
+            .category-subtitle {
+                font-size: .75rem;
+            }
+
+            .category-btn-add {
+                min-height: 39px;
+                padding: 8px 13px;
+                font-size: .8rem;
+            }
+
+            .category-panel {
+                border-radius: 11px;
+            }
+
+            .category-panel-header {
+                padding: 13px;
+            }
+
+            .category-panel-title {
+                font-size: .9rem;
+            }
+
+            .category-filter {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                gap: 7px;
+                padding: 11px;
+                scrollbar-width: thin;
+            }
+
+            .category-filter-btn {
+                flex-shrink: 0;
+                min-height: 36px;
+                padding: 7px 10px;
+                font-size: .76rem;
+            }
+
+            .category-filter-count {
+                min-width: 18px;
+                height: 18px;
+                font-size: .66rem;
+            }
+
+            .category-table {
+                min-width: 650px;
+                font-size: .8rem;
+            }
+
+                .category-table thead th,
+                .category-table tbody td {
+                    padding: 11px;
+                }
+
+            .category-action-btn {
+                min-height: 34px;
+                padding: 6px 9px;
+                font-size: .74rem;
+            }
+
+            .category-panel-footer {
+                padding: 12px;
+                font-size: .75rem;
+            }
+        }
+    </style>
+}
+
+<div class="category-page">
+
+    <!-- ==================== TIÊU ĐỀ TRANG ==================== -->
+    <div class="category-header">
+        <div class="category-heading">
+            <div class="category-heading-icon">
+                <i class="fa-solid fa-tags"></i>
+            </div>
+            <div>
+                <h2 class="category-title">Quản lý danh mục</h2>
+                <p class="category-subtitle">
+                    Quản lý và phân loại sản phẩm của cửa hàng.
+                </p>
+            </div>
+        </div>
+        <a href="@Url.Action("Create", "DanhMuc")"
+           class="category-btn-add">
+            <i class="fa-solid fa-plus"></i>
+            Thêm danh mục
         </a>
     </div>
 
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead class="table-light">
+    <!-- ==================== DANH SÁCH DANH MỤC ==================== -->
+    <section class="category-panel">
+        <div class="category-panel-header">
+            <h5 class="category-panel-title">
+                <i class="fa-solid fa-list"></i>
+                Danh sách danh mục
+            </h5>
+        </div>
+
+        <!-- ==================== TAB LỌC TRẠNG THÁI ==================== -->
+        <nav class="category-filter" aria-label="Lọc trạng thái danh mục">
+            <a href="@Url.Action("Index", "DanhMuc", new { tuKhoa })"
+               class="category-filter-btn @(string.IsNullOrEmpty(trangThai) ? "active" : "")"
+               aria-current="@(string.IsNullOrEmpty(trangThai) ? "page" : null)">
+                <i class="fa-solid fa-layer-group"></i>
+                Tất cả
+                <span class="category-filter-count">
+                    @tongDanhMuc
+                </span>
+            </a>
+            <a href="@Url.Action("Index", "DanhMuc", new { tuKhoa, trangThai = "visible" })"
+               class="category-filter-btn @(trangThai == "visible" ? "active" : "")"
+               aria-current="@(trangThai == "visible" ? "page" : null)">
+                <i class="fa-regular fa-eye"></i>
+                Đang hiển thị
+                <span class="category-filter-count">
+                    @dangHienThi
+                </span>
+            </a>
+            <a href="@Url.Action("Index", "DanhMuc", new { tuKhoa, trangThai = "hidden" })"
+               class="category-filter-btn @(trangThai == "hidden" ? "active" : "")"
+               aria-current="@(trangThai == "hidden" ? "page" : null)">
+                <i class="fa-regular fa-eye-slash"></i>
+                Đang ẩn
+                <span class="category-filter-count">
+                    @dangAn
+                </span>
+            </a>
+        </nav>
+
+        <!-- ==================== BẢNG DANH SÁCH ==================== -->
+        <div class="category-table-wrap">
+            <table class="table category-table" id="categoryTable">
+                <thead>
                     <tr>
-                        <th style="width: 70px;">Mã</th>
+                        <th style="width:70px;">Mã</th>
                         <th>Tên danh mục</th>
                         <th>Danh mục cha</th>
                         <th>Mô tả</th>
-                        <th style="width: 140px;">Trạng thái</th>
-                        <th style="width: 170px;" class="text-end">Thao tác</th>
+                        <th style="width:140px;">Trạng thái</th>
+                        <th style="width:160px;" class="text-end">
+                            Thao tác
+                        </th>
                     </tr>
                 </thead>
-                <tbody>
-                    @foreach (var item in Model)
+                <tbody id="categoryTableBody">
+                    @foreach (var item in danhSach)
                     {
-                        <tr>
-                            <td class="fw-semibold">#@item.id</td>
-                            <td class="fw-semibold text-dark">@item.name</td>
+                        <tr class="category-row">
+
+                            <!-- Mã danh mục -->
+                            <td class="category-code">
+                                #@item.id
+                            </td>
+
+                            <!-- Tên danh mục -->
+                            <td class="category-name">
+                                @item.name
+                            </td>
+
+                            <!-- Danh mục cha -->
                             <td>
-                                @if (item.parent_category_id.HasValue && parentNames != null && parentNames.ContainsKey(item.parent_category_id.Value))
+                                @if (item.parent_category_id.HasValue)
                                 {
-                                    <span class="badge bg-light text-dark border">@parentNames[item.parent_category_id.Value]</span>
+                                    if (parentNames.ContainsKey(item.parent_category_id.Value))
+                                    {
+                                        <span class="category-parent">
+                                            <i class="fa-solid fa-folder-tree"></i>
+                                            @parentNames[item.parent_category_id.Value]
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="category-root">
+                                            #@item.parent_category_id.Value
+                                        </span>
+                                    }
                                 }
                                 else
                                 {
-                                    <span class="text-muted small">— Danh mục gốc —</span>
+                                    <span class="category-root">
+                                        <i class="fa-regular fa-folder"></i>
+                                        Danh mục gốc
+                                    </span>
                                 }
                             </td>
-                            <td class="text-muted">@(string.IsNullOrEmpty(item.description) ? "Không có mô tả" : item.description)</td>
+
+                            <!-- Mô tả danh mục -->
+                            <td>
+                                <div class="category-description">
+                                    @(string.IsNullOrWhiteSpace(item.description)
+                                        ? "Không có mô tả"
+                                        : item.description)
+                                </div>
+                            </td>
+
+                            <!-- Trạng thái danh mục -->
                             <td>
                                 @if (item.status)
                                 {
-                                    <span class="badge bg-success">Hiển thị</span>
+                                    <span class="category-status category-status-visible">
+                                        <i class="fa-regular fa-eye"></i>
+                                        Đang hiển thị
+                                    </span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-secondary">Đang ẩn</span>
+                                    <span class="category-status category-status-hidden">
+                                        <i class="fa-regular fa-eye-slash"></i>
+                                        Đang ẩn
+                                    </span>
                                 }
                             </td>
-                            <td class="text-end">
-                                <a href="@Url.Action("Edit", "DanhMuc", new { id = item.id })" class="btn btn-sm btn-outline-primary">
-                                    <i class="bi bi-pencil-square"></i> Sửa
-                                </a>
 
-                                @using (Html.BeginForm("Delete", "DanhMuc", new { id = item.id }, FormMethod.Post, new { @class = "d-inline", onsubmit = "return confirm('Bạn có chắc muốn xóa danh mục này không?');" }))
-                                {
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">
-                                        <i class="bi bi-trash"></i> Xóa
-                                    </button>
-                                }
+                            <!-- Các nút thao tác -->
+                            <td>
+                                <div class="category-actions">
+                                    <a href="@Url.Action("Edit", "DanhMuc", new { id = item.id })"
+                                       class="category-action-btn category-btn-edit"
+                                       title="Chỉnh sửa danh mục">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                        Sửa
+                                    </a>
+
+                                    @using (Html.BeginForm(
+                                        "Delete",
+                                        "DanhMuc",
+                                        new { id = item.id },
+                                        FormMethod.Post,
+                                        new
+                                        {
+                                            @class = "category-delete-form",
+                                            data_name = item.name
+                                        }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit"
+                                                class="category-action-btn category-btn-delete"
+                                                title="Xóa danh mục">
+                                            <i class="fa-regular fa-trash-can"></i>
+                                            Xóa
+                                        </button>
+                                    }
+                                </div>
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
+
+            <!-- Thông báo khi không tìm thấy danh mục -->
+            <div class="category-empty @(tongHienThi > 0 ? "d-none" : "")">
+                <div class="category-empty-icon">
+                    <i class="fa-solid fa-folder-open"></i>
+                </div>
+                <strong>Không tìm thấy danh mục</strong>
+                <p>Không có danh mục phù hợp với bộ lọc hiện tại.</p>
+            </div>
+        </div>
+
+        <!-- ==================== SỐ LƯỢNG DANH MỤC HIỂN THỊ ==================== -->
+        <div class="category-panel-footer">
+            <span>
+                Hiển thị
+                <strong>@tongHienThi</strong>
+                trên
+                <strong>@tongDanhMuc</strong>
+                danh mục
+            </span>
+            <span>
+                <i class="fa-solid fa-layer-group me-1"></i>
+                Quản lý danh mục sản phẩm
+            </span>
+        </div>
+    </section>
+</div>
+
+<!-- ==================== HỘP THOẠI XÁC NHẬN XÓA ==================== -->
+<div class="modal fade"
+     id="categoryDeleteModal"
+     tabindex="-1"
+     aria-labelledby="categoryDeleteTitle"
+     aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="categoryDeleteTitle">
+                    <i class="fa-solid fa-circle-exclamation me-2"
+                       style="color:#BB705D;"></i>
+                    Xác nhận xóa danh mục
+                </h5>
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng">
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div class="category-delete-icon">
+                    <i class="fa-regular fa-trash-can"></i>
+                </div>
+                <p class="mb-2">
+                    Bạn có chắc chắn muốn xóa danh mục
+                </p>
+                <div id="categoryDeleteName" class="mb-3"></div>
+                <small class="text-muted">
+                    Thao tác này có thể ảnh hưởng đến các sản phẩm thuộc danh mục.
+                </small>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-dismiss="modal">
+                    Hủy bỏ
+                </button>
+                <button type="button"
+                        class="category-confirm-delete"
+                        id="confirmCategoryDelete">
+                    <i class="fa-regular fa-trash-can me-1"></i>
+                    Xác nhận xóa
+                </button>
+            </div>
+
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>(function () {
+            "use strict";
+
+            /* ==================== XÁC NHẬN XÓA DANH MỤC ==================== */
+            var deleteForms = document.querySelectorAll(".category-delete-form");
+            var deleteModalElement = document.getElementById("categoryDeleteModal");
+            var deleteName = document.getElementById("categoryDeleteName");
+            var confirmDelete = document.getElementById("confirmCategoryDelete");
+            var selectedForm = null;
+
+            deleteForms.forEach(function (form) {
+                form.addEventListener("submit", function (event) {
+                    event.preventDefault();
+
+                    // Dùng xác nhận mặc định nếu Bootstrap chưa tải được
+                    if (typeof bootstrap === "undefined") {
+                        if (window.confirm("Bạn có chắc muốn xóa danh mục này không?")) {
+                            form.submit();
+                        }
+                        return;
+                    }
+
+                    selectedForm = form;
+                    deleteName.textContent = form.getAttribute("data-name") || "";
+
+                    bootstrap.Modal
+                        .getOrCreateInstance(deleteModalElement)
+                        .show();
+                });
+            });
+
+            if (confirmDelete) {
+                confirmDelete.addEventListener("click", function () {
+                    if (!selectedForm) {
+                        return;
+                    }
+
+                    this.disabled = true;
+                    this.textContent = "Đang xử lý...";
+
+                    selectedForm.submit();
+                });
+            }
+
+            /* Xóa trạng thái khi người dùng đóng hộp thoại */
+            deleteModalElement.addEventListener("hidden.bs.modal", function () {
+                selectedForm = null;
+                confirmDelete.disabled = false;
+                confirmDelete.innerHTML =
+                    '<i class="fa-regular fa-trash-can me-1"></i> Xác nhận xóa';
+            });
+
+        })();</script>
+}

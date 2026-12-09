@@ -1,173 +1,115 @@
 @model IEnumerable<WebApplication4.Models.users>
-
 @{
     ViewBag.Title = "Quản lý tài khoản khách hàng";
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
-
-    string tuKhoa = ViewBag.TuKhoa as string ?? "";
-    string trangThai = ViewBag.TrangThai as string ?? "";
-
-    int countAll = Model != null ? Model.Count() : 0;
-    int countActive = Model != null ? Model.Count(u => u.status) : 0;
-    int countLocked = Model != null ? Model.Count(u => !u.status) : 0;
+    string keyword = ViewBag.TuKhoa as string ?? "";
+    string status = ViewBag.TrangThai as string ?? "";
+    int count = Model.Count();
+    var tabs = new[]
+    {
+        new { Value = "", Text = "Tất cả", Icon = "fa-solid fa-layer-group" },
+        new { Value = "hoat-dong", Text = "Đang hoạt động", Icon = "fa-regular fa-circle-check" },
+        new { Value = "bi-khoa", Text = "Bị khóa", Icon = "fa-solid fa-lock" }
+    };
 }
 
-<div class="card shadow-sm border-0 mb-4">
-    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h5 class="mb-0 fw-bold text-dark">
-            <i class="bi bi-people me-2 text-warning"></i>Quản lý tài khoản khách hàng
-        </h5>
-        <div class="d-flex gap-2">
-            <span class="badge bg-light text-dark border">Tổng hiển thị: @countAll tài khoản</span>
-        </div>
-    </div>
-
-    <div class="card-body">
-        @if (TempData["SuccessMessage"] != null)
-        {
-            <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
-                <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-            </div>
-        }
-        @if (TempData["ErrorMessage"] != null)
-        {
-            <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
-                <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-            </div>
-        }
-
-        <!-- Thống kê trạng thái nhanh -->
-        <div class="row g-2 mb-3">
-            <div class="col-md-4">
-                <div class="p-2 border rounded bg-light text-center">
-                    <div class="small text-muted fw-semibold">Tổng khách hàng</div>
-                    <div class="fs-5 fw-bold text-dark">@countAll</div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="p-2 border rounded bg-success-subtle text-dark text-center">
-                    <div class="small fw-semibold text-success">Đang hoạt động</div>
-                    <div class="fs-5 fw-bold text-success">@countActive</div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="p-2 border rounded bg-danger-subtle text-dark text-center">
-                    <div class="small fw-semibold text-danger">Đang bị khóa</div>
-                    <div class="fs-5 fw-bold text-danger">@countLocked</div>
-                </div>
+<div class="mt-admin">
+    <header class="mt-admin-head">
+        <div class="mt-admin-heading">
+            <span class="mt-admin-head-icon"><i class="fa-solid fa-users-gear" aria-hidden="true"></i></span>
+            <div>
+                <h1>Quản lý tài khoản khách hàng</h1>
+                <p>Theo dõi thông tin liên hệ, đơn đã đặt và quyền đăng nhập của khách hàng.</p>
             </div>
         </div>
-
-        <!-- Bộ lọc và tìm kiếm -->
-        <form method="get" action="@Url.Action("Index", "TaiKhoanAdmin")" class="row g-2 mb-3">
-            <div class="col-md-6">
-                <input type="text" name="tuKhoa" value="@tuKhoa" class="form-control form-control-sm" placeholder="Tìm kiếm theo tên, email, số điện thoại khách hàng..." />
-            </div>
-            <div class="col-md-4">
-                <select name="trangThai" class="form-select form-select-sm">
-                    <option value="" @(string.IsNullOrEmpty(trangThai) ? "selected" : "")>-- Tất cả trạng thái --</option>
-                    <option value="hoat-dong" @(trangThai == "hoat-dong" ? "selected" : "")>Đang hoạt động</option>
-                    <option value="bi-khoa" @(trangThai == "bi-khoa" ? "selected" : "")>Đang bị khóa</option>
-                </select>
-            </div>
-            <div class="col-md-2 d-flex gap-1">
-                <button type="submit" class="btn btn-outline-primary btn-sm flex-fill" title="Tìm kiếm">
-                    <i class="bi bi-search me-1"></i>Tìm kiếm
-                </button>
-                <a href="@Url.Action("Index", "TaiKhoanAdmin")" class="btn btn-outline-secondary btn-sm" title="Đặt lại bộ lọc">
-                    <i class="bi bi-arrow-counterclockwise"></i>
+    </header>
+    <section class="mt-admin-panel" aria-labelledby="customerListTitle">
+        <div class="mt-admin-panel-head">
+            <h2 id="customerListTitle"><i class="fa-solid fa-list"></i>Danh sách khách hàng</h2>
+        </div>
+        <nav class="mt-admin-tabs" aria-label="Lọc trạng thái tài khoản">
+            @foreach (var tab in tabs)
+            {
+                <a class="mt-admin-btn mt-admin-tab" aria-current="@(status == tab.Value ? "page" : null)"
+                   href="@Url.Action("Index", "TaiKhoanAdmin", new { trangThai = tab.Value, tuKhoa = keyword })">
+                    <i class="@tab.Icon" aria-hidden="true"></i> @tab.Text
                 </a>
+            }
+        </nav>
+        @if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            <div class="mt-admin-keyword">Kết quả tìm kiếm <strong>@keyword</strong></div>
+        }
+        @if (count == 0)
+        {
+            <div class="mt-admin-empty">
+                <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
+                <strong>Không tìm thấy tài khoản khách hàng</strong>
+                <p>Thử đổi từ khóa hoặc chọn trạng thái khác.</p>
             </div>
-        </form>
-
-        @if (Model != null && Model.Any())
+        }
+        else
         {
             <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead class="table-light">
-                        <tr>
-                            <th style="width: 70px;">Mã</th>
-                            <th>Khách hàng</th>
-                            <th>Email</th>
-                            <th style="width: 140px;">Số điện thoại</th>
-                            <th style="width: 150px;">Ngày đăng ký</th>
-                            <th style="width: 110px;" class="text-center">Số đơn hàng</th>
-                            <th style="width: 140px;">Trạng thái</th>
-                            <th style="width: 150px;" class="text-center">Thao tác</th>
-                        </tr>
-                    </thead>
+                <table class="mt-admin-table">
+                    <thead><tr>
+                        <th scope="col">Khách hàng</th>
+                        <th scope="col">Liên hệ</th>
+                        <th scope="col">Ngày đăng ký</th>
+                        <th scope="col" class="text-center">Số đơn</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col" class="text-end">Thao tác</th>
+                    </tr></thead>
                     <tbody>
                         @foreach (var user in Model)
                         {
+                            string operation = user.status ? "Khóa tài khoản" : "Mở khóa tài khoản";
+                            string icon = user.status ? "fa-solid fa-lock" : "fa-solid fa-lock-open";
                             <tr>
                                 <td>
-                                    <span class="fw-bold text-primary">#@user.id</span>
+                                    <div class="mt-admin-identity">
+                                        <span class="mt-admin-thumb" aria-hidden="true"><i class="fa-regular fa-user"></i></span>
+                                        <div>
+                                            <strong class="mt-admin-break">@user.name</strong>
+                                            <span class="mt-admin-meta">#@user.id · Khách hàng</span>
+                                        </div>
+                                    </div>
                                 </td>
                                 <td>
-                                    <div class="fw-bold text-dark">@user.name</div>
-                                    <span class="badge bg-light text-muted border small">Khách hàng</span>
+                                    <span class="mt-admin-break">@user.email</span>
+                                    <span class="mt-admin-meta">@(string.IsNullOrWhiteSpace(user.phone) ? "Chưa có số điện thoại" : user.phone)</span>
                                 </td>
                                 <td>
-                                    <span class="text-dark">@user.email</span>
+                                    @user.created_at.ToString("dd/MM/yyyy")
+                                    <span class="mt-admin-meta">@user.created_at.ToString("HH:mm")</span>
                                 </td>
+                                <td class="text-center">@(user.orders != null ? user.orders.Count : 0)</td>
                                 <td>
-                                    @if (!string.IsNullOrWhiteSpace(user.phone))
-                                    {
-                                        <span><i class="bi bi-telephone me-1 text-muted"></i>@user.phone</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted small">— Chưa có —</span>
-                                    }
-                                </td>
-                                <td>
-                                    <div class="small text-dark">@user.created_at.ToString("dd/MM/yyyy")</div>
-                                    <div class="text-muted" style="font-size: 0.75rem;">@user.created_at.ToString("HH:mm")</div>
-                                </td>
-                                <td class="text-center">
-                                    <span class="badge bg-light text-dark border">
-                                        @(user.orders != null ? user.orders.Count : 0)
+                                    <span class="mt-admin-badge @(user.status ? "is-good" : "is-danger")">
+                                        <i class="@(user.status ? "fa-regular fa-circle-check" : "fa-solid fa-lock")" aria-hidden="true"></i>
+                                        @(user.status ? "Đang hoạt động" : "Bị khóa")
                                     </span>
                                 </td>
                                 <td>
-                                    @if (user.status)
-                                    {
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
-                                            <i class="bi bi-check-circle me-1"></i>Hoạt động
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">
-                                            <i class="bi bi-lock me-1"></i>Đã khóa
-                                        </span>
-                                    }
-                                </td>
-                                <td class="text-center">
-                                    @using (Html.BeginForm("ToggleStatus", "TaiKhoanAdmin", FormMethod.Post, new { @class = "d-inline" }))
-                                    {
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@user.id" />
-
-                                        if (user.status)
+                                    <div class="mt-admin-actions">
+                                        @using (Html.BeginForm("ToggleStatus", "TaiKhoanAdmin", FormMethod.Post, new
                                         {
-                                            <button type="submit" class="btn btn-outline-danger btn-sm"
-                                                    onclick="return confirm('Bạn có chắc chắn muốn khóa tài khoản của khách hàng &quot;@user.name&quot;? Khách hàng sẽ không thể đăng nhập khi bị khóa.');"
-                                                    title="Khóa tài khoản này">
-                                                <i class="bi bi-lock me-1"></i> Khóa
+                                            data_admin_confirm = "true",
+                                            data_title = operation,
+                                            data_subject = user.name,
+                                            data_message = user.status ? "Khách hàng sẽ không thể đăng nhập khi tài khoản bị khóa." : "Khách hàng sẽ có thể đăng nhập trở lại.",
+                                            data_icon = icon,
+                                            data_danger = user.status ? "true" : "false"
+                                        }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@user.id" />
+                                            <button type="submit" class="mt-admin-btn mt-admin-icon-btn @(user.status ? "is-danger" : "is-positive")"
+                                                    title="@operation" aria-label="@operation">
+                                                <i class="@icon" aria-hidden="true"></i>
                                             </button>
                                         }
-                                        else
-                                        {
-                                            <button type="submit" class="btn btn-outline-success btn-sm"
-                                                    onclick="return confirm('Bạn có muốn mở khóa và kích hoạt lại tài khoản cho &quot;@user.name&quot;?');"
-                                                    title="Mở khóa tài khoản">
-                                                <i class="bi bi-unlock me-1"></i> Mở khóa
-                                            </button>
-                                        }
-                                    }
+                                    </div>
                                 </td>
                             </tr>
                         }
@@ -175,13 +117,6 @@
                 </table>
             </div>
         }
-        else
-        {
-            <div class="text-center py-5">
-                <i class="bi bi-person-x fs-1 text-muted d-block mb-2"></i>
-                <h6 class="text-secondary fw-semibold">Không tìm thấy tài khoản khách hàng nào</h6>
-                <p class="text-muted small mb-0">Thử điều chỉnh lại từ khóa tìm kiếm hoặc bộ lọc trạng thái.</p>
-            </div>
-        }
-    </div>
+        <div class="mt-admin-foot"><span>Hiển thị <strong>@count tài khoản</strong></span></div>
+    </section>
 </div>

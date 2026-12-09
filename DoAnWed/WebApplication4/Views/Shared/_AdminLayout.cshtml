@@ -1,254 +1,2347 @@
-﻿<!DOCTYPE html>
+﻿@using System.Web.Script.Serialization
+@using System.Linq
+@using System.Collections.Generic
+<!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewBag.Title - Quản Trị Tiệm Trà Sữa</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - Quản trị MilkTea Store</title>
 
-    <!-- Bootstrap 5.3 CSS & Bootstrap Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Thư viện Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+    <!-- Thư viện biểu tượng Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
     <style>
+        /* ==================== BẢNG MÀU CHỦ ĐẠO ==================== */
         :root {
-            --tea-primary: #8b5a2b;
-            --tea-dark: #4a2e16;
-            --tea-sidebar: #2c1e16;
-            --tea-accent: #d4a373;
-            --tea-bg: #f8f5f0;
+            --mt-cream: #D9DCC9;
+            --mt-yellow: #E7C669;
+            --mt-sage: #AFBAAA;
+            --mt-grey: #8E8C80;
+            --mt-terracotta: #BB705D;
+            --mt-plum: #5A4F57;
+            --bg: #F7F5EC;
+            --text: #5A4F57;
+            --heading: #5A4F57;
+            --muted: #706D65;
+            --link: #98513F;
+            --link-hover: #783E30;
+            --accent: #E7C669;
+            --accent-2: #98513F;
+            --border: #D9DCC9;
+            --card-bg: #FFFDF8;
+            --shadow: rgba(90,79,87,.10);
+            --ring: rgba(175,186,170,.30);
+            --tea-primary: #98513F;
+            --tea-dark: #5A4F57;
+            --tea-sidebar: #FBFAF3;
+            --tea-accent: #E7C669;
+            --tea-bg: #F7F5EC;
+            --sidebar-width: 275px;
+        }
+
+        /* ==================== GIAO DIỆN CHUNG ==================== */
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
         }
 
         body {
-            background-color: var(--tea-bg);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            overflow-x: hidden;
-        }
-
-        /* Sidebar trái */
-        #sidebar-wrapper {
+            margin: 0;
             min-height: 100vh;
-            width: 260px;
-            background-color: var(--tea-sidebar);
-            color: #fff;
-            transition: margin 0.25s ease-out;
-            flex-shrink: 0;
+            background: linear-gradient(135deg, #F7F5EC, #E4E7DA);
+            background-attachment: fixed;
+            color: var(--text);
+            font-family: "Segoe UI", Roboto, Arial, sans-serif;
+            font-size: 15px;
+            line-height: 1.6;
         }
 
+        a {
+            color: var(--link);
+            text-decoration: none;
+        }
+
+            a:hover {
+                color: var(--link-hover);
+                text-decoration: none;
+            }
+
+        h1, h2, h3, h4, h5, h6 {
+            color: var(--heading);
+        }
+
+        button, input, select, textarea {
+            font-family: inherit;
+        }
+
+        #wrapper {
+            display: flex;
+            width: 100%;
+            min-height: 100vh;
+            align-items: flex-start;
+        }
+
+        /* ==================== THANH DANH MỤC BÊN TRÁI ==================== */
+        #sidebar-wrapper {
+            position: sticky;
+            top: 0;
+            align-self: flex-start;
+            display: flex;
+            flex-direction: column;
+            width: var(--sidebar-width);
+            min-width: var(--sidebar-width);
+            height: 100vh;
+            padding: 14px;
+            background: #FBFAF3;
+            color: var(--text);
+            border-right: 1px solid var(--border);
+            box-shadow: 3px 0 16px var(--shadow);
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: thin;
+            scrollbar-color: #C5CCBD transparent;
+            flex-shrink: 0;
+            z-index: 1040;
+            transition: margin-left .25s ease, transform .25s ease;
+        }
+
+            #sidebar-wrapper::-webkit-scrollbar {
+                width: 5px;
+            }
+
+            #sidebar-wrapper::-webkit-scrollbar-thumb {
+                background: #C5CCBD;
+                border-radius: 10px;
+            }
+
+        /* ==================== THƯƠNG HIỆU SIDEBAR ==================== */
         .sidebar-heading {
-            padding: 1.25rem 1.5rem;
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: #f3e5d8;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 11px;
+            padding: 19px 13px;
+            margin-bottom: 13px;
+            background: linear-gradient(135deg, #AFBAAA, #C5D0BF);
+            border: 1px solid #A7B4A1;
+            border-radius: 12px;
+            color: var(--mt-plum);
+            overflow: hidden;
+        }
+
+            .sidebar-heading::after {
+                content: "";
+                position: absolute;
+                width: 100px;
+                height: 100px;
+                right: -35px;
+                bottom: -45px;
+                background: rgba(255,255,255,.17);
+                border-radius: 50%;
+                pointer-events: none;
+            }
+
+        .sidebar-brand-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 43px;
+            height: 43px;
+            background: rgba(255,255,255,.45);
+            border: 1px solid rgba(255,255,255,.3);
+            border-radius: 11px;
+            color: var(--mt-plum);
+            font-size: 1.3rem;
+        }
+
+        .sidebar-brand-content {
+            min-width: 0;
+        }
+
+        .sidebar-brand-title {
+            display: block;
+            color: var(--mt-plum);
+            font-size: 1.03rem;
+            font-weight: 800;
+            letter-spacing: .4px;
+            white-space: nowrap;
+        }
+
+        .sidebar-brand-subtitle {
+            display: block;
+            color: #5F6959;
+            font-size: .63rem;
+            font-weight: 700;
+            letter-spacing: 1.1px;
+            margin-top: 3px;
+        }
+
+        .sidebar-close {
+            display: none;
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 25px;
+            height: 25px;
+            border: 0;
+            background: transparent;
+            color: var(--mt-plum);
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* ==================== NHÓM CHỨC NĂNG ==================== */
+        .sidebar-menu {
+            flex: 1;
+            min-width: 0;
         }
 
         .sidebar-label {
-            font-size: 0.72rem;
-            text-transform: uppercase;
-            letter-spacing: 0.08rem;
-            color: #a8988d;
-            padding: 1rem 1.5rem 0.35rem;
-            font-weight: 600;
-        }
-
-        #sidebar-wrapper .list-group-item {
-            background-color: transparent;
-            color: #e0d6cf;
-            border: none;
-            padding: 0.75rem 1.5rem;
-            font-size: 0.95rem;
             display: flex;
             align-items: center;
-            gap: 12px;
-            transition: all 0.2s;
+            gap: 7px;
+            color: #77786D;
+            font-size: .68rem;
+            font-weight: 800;
+            letter-spacing: .9px;
+            text-transform: uppercase;
+            padding: 18px 9px 8px;
+        }
+
+            .sidebar-label::after {
+                content: "";
+                flex: 1;
+                height: 1px;
+                background: var(--border);
+            }
+
+            .sidebar-label:first-child {
+                padding-top: 8px;
+            }
+
+        /* ==================== CÁC MỤC DANH MỤC ==================== */
+        #sidebar-wrapper .list-group-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            min-height: 49px;
+            padding: 7px 10px;
+            margin-bottom: 5px;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            background: transparent;
+            color: var(--mt-plum);
+            font-size: .9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .2s ease, border-color .2s ease, color .2s ease;
         }
 
             #sidebar-wrapper .list-group-item:hover {
-                background-color: rgba(212, 163, 115, 0.15);
-                color: #fff;
+                background: #E9EBDD;
+                border-color: var(--border);
+                color: var(--link);
             }
 
             #sidebar-wrapper .list-group-item.active {
-                background-color: var(--tea-primary);
-                color: #fff;
-                font-weight: 600;
-                border-left: 4px solid var(--tea-accent);
+                background: #F6EAC0;
+                color: var(--mt-plum);
+                border: 1px solid var(--mt-yellow);
+                font-weight: 750;
             }
 
-        /* Nội dung chính bên phải */
+                #sidebar-wrapper .list-group-item.active::before {
+                    content: "";
+                    position: absolute;
+                    top: 10px;
+                    bottom: 10px;
+                    left: 0;
+                    width: 3px;
+                    border-radius: 0 4px 4px 0;
+                    background: #C79D35;
+                }
+
+        .sidebar-menu-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 33px;
+            height: 33px;
+            min-width: 33px;
+            background: var(--mt-cream);
+            color: var(--mt-plum);
+            border-radius: 8px;
+            font-size: .95rem;
+            flex-shrink: 0;
+            transition: background .2s, color .2s;
+        }
+
+        #sidebar-wrapper .list-group-item:hover .sidebar-menu-icon {
+            background: var(--mt-sage);
+        }
+
+        #sidebar-wrapper .list-group-item.active .sidebar-menu-icon {
+            background: var(--mt-yellow);
+            color: var(--mt-plum);
+        }
+
+        .sidebar-menu-text {
+            flex: 1;
+            min-width: 0;
+            line-height: 1.4;
+        }
+
+        .sidebar-menu-arrow {
+            flex-shrink: 0;
+            color: #8E8C80;
+            font-size: .65rem;
+            opacity: .55;
+        }
+
+        #sidebar-wrapper .list-group-item.active .sidebar-menu-arrow {
+            color: var(--link);
+            opacity: 1;
+        }
+
+        /* ==================== PHẦN CUỐI SIDEBAR ==================== */
+        .sidebar-bottom {
+            padding-top: 14px;
+            margin-top: 18px;
+            border-top: 1px solid var(--border);
+        }
+
+        .sidebar-store-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 10px;
+            background: #F1F2E9;
+            color: var(--mt-plum);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            font-size: .8rem;
+            font-weight: 650;
+            transition: background .2s;
+        }
+
+            .sidebar-store-link:hover {
+                background: var(--mt-cream);
+                color: var(--link);
+            }
+
+        .sidebar-version {
+            margin-top: 13px;
+            color: #8E8C80;
+            font-size: .7rem;
+            text-align: center;
+        }
+
+        /* ==================== KHUNG NỘI DUNG BÊN PHẢI ==================== */
         #page-content-wrapper {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 0;
+            width: 0;
+            min-width: 0;
+            min-height: 100vh;
+        }
+
+        .main-container {
+            flex-grow: 1;
             width: 100%;
             min-width: 0;
+            padding: 25px;
+        }
+
+            .main-container img {
+                max-width: 100%;
+            }
+
+        /* ==================== THANH ĐIỀU HƯỚNG PHÍA TRÊN ==================== */
+        .admin-navbar {
+            position: sticky;
+            top: 0;
+            z-index: 1030;
+            width: 100%;
+            min-height: 72px;
+            padding: 12px 25px;
+            background: #FBFAF3;
+            border-bottom: 2px solid var(--mt-yellow);
+            box-shadow: 0 3px 12px var(--shadow);
+        }
+
+        .admin-navbar-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .admin-navbar-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .admin-navbar-right {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-shrink: 0;
+            gap: 18px;
+            min-width: 0;
+            margin-left: auto;
+        }
+
+        /* ==================== NÚT THU GỌN SIDEBAR ==================== */
+        #sidebarToggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 41px;
+            height: 41px;
+            padding: 0;
+            flex-shrink: 0;
+            background: #FFFDF8;
+            color: var(--mt-plum);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            font-size: 1.15rem;
+            cursor: pointer;
+            transition: background .2s, color .2s;
+        }
+
+            #sidebarToggle:hover {
+                background: var(--mt-yellow);
+                border-color: var(--mt-yellow);
+            }
+
+        .admin-page-heading {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            gap: 1px;
+        }
+
+        .admin-page-label {
+            color: var(--muted);
+            font-size: .69rem;
+            line-height: 1.4;
+            font-weight: 600;
+        }
+
+        .admin-page-title {
+            display: block;
+            color: var(--mt-plum);
+            font-size: 1.08rem;
+            font-weight: 750;
+            line-height: 1.4;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ==================== NÚT XEM TRANG BÁN HÀNG ==================== */
+        .admin-store-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 9px 15px;
+            background: #FFFDF8;
+            color: var(--mt-plum);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            font-size: .85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: background .2s, color .2s;
+        }
+
+            .admin-store-button:hover {
+                background: var(--mt-cream);
+                color: var(--link);
+            }
+
+            .admin-store-button i {
+                color: #708568;
+            }
+
+        /* ==================== THÔNG TIN QUẢN TRỊ VIÊN ==================== */
+        .admin-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            max-width: 250px;
+            padding: 5px 11px 5px 5px;
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            background: #FFFDF8;
+            color: var(--mt-plum);
+            cursor: pointer;
+            transition: background .2s, border-color .2s;
+        }
+
+            .admin-profile:hover {
+                background: #E8EBDD;
+                border-color: var(--mt-sage);
+                color: var(--mt-plum);
+            }
+
+        .admin-avatar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 39px;
+            height: 39px;
+            background: var(--mt-sage);
+            color: var(--mt-plum);
+            border-radius: 50%;
+            font-size: 1.05rem;
+            font-weight: 800;
+        }
+
+        .admin-profile-info {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            text-align: left;
+        }
+
+        .admin-profile-name {
+            display: block;
+            max-width: 165px;
+            color: var(--mt-plum);
+            font-size: .85rem;
+            font-weight: 750;
+            line-height: 1.5;
+            text-transform: none;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .admin-profile-role {
+            color: var(--muted);
+            font-size: .67rem;
+            line-height: 1.4;
+        }
+
+        .admin-profile-arrow {
+            flex-shrink: 0;
+            color: var(--mt-grey);
+            font-size: .68rem;
+            margin-left: 3px;
+        }
+
+        .admin-profile::after {
+            display: none;
+        }
+
+        /* ==================== MENU TÀI KHOẢN ==================== */
+        .admin-dropdown-menu {
+            min-width: 235px;
+            padding: 8px;
+            margin-top: 10px !important;
+            background: #FFFDF8;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 8px 25px var(--shadow);
+        }
+
+            .admin-dropdown-menu .dropdown-item {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                padding: 10px 12px;
+                color: var(--mt-plum);
+                font-size: .87rem;
+                border-radius: 7px;
+            }
+
+                .admin-dropdown-menu .dropdown-item:hover {
+                    background: #E8EBDD;
+                }
+
+            .admin-dropdown-menu .dropdown-divider {
+                border-color: var(--border);
+            }
+
+        .admin-dropdown-heading {
+            padding: 12px;
+            margin-bottom: 5px;
+            background: #F1F2E9;
+            border-radius: 8px;
+        }
+
+            .admin-dropdown-heading strong {
+                display: block;
+                color: var(--mt-plum);
+                font-size: .88rem;
+                overflow-wrap: anywhere;
+            }
+
+            .admin-dropdown-heading small {
+                color: var(--muted);
+                font-size: .75rem;
+            }
+
+        /* ==================== KHUNG THẺ QUẢN LÝ ==================== */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 3px 12px var(--shadow);
+        }
+
+        .card-header {
+            padding: 15px 18px;
+            background: #F0F1E7;
+            color: var(--heading);
+            border-bottom: 1px solid var(--border);
+            font-weight: 700;
+        }
+
+            .card-header:first-child {
+                border-radius: 11px 11px 0 0;
+            }
+
+        .card-footer {
+            background: #FBFAF3;
+            border-top-color: var(--border);
+        }
+
+        /* ==================== CÁC NÚT CHỨC NĂNG ==================== */
+        .btn-primary, .btn-ts {
+            --bs-btn-color: #5A4F57;
+            --bs-btn-bg: #E7C669;
+            --bs-btn-border-color: #E7C669;
+            --bs-btn-hover-color: #FFFFFF;
+            --bs-btn-hover-bg: #98513F;
+            --bs-btn-hover-border-color: #98513F;
+            --bs-btn-active-color: #FFFFFF;
+            --bs-btn-active-bg: #783E30;
+            --bs-btn-active-border-color: #783E30;
+            --bs-btn-focus-shadow-rgb: 175,186,170;
+            --bs-btn-disabled-color: #5A4F57;
+            --bs-btn-disabled-bg: #E7C669;
+            --bs-btn-disabled-border-color: #E7C669;
+            background: var(--mt-yellow);
+            color: var(--mt-plum);
+            border-color: var(--mt-yellow);
+            font-weight: 600;
+            border-radius: 8px;
+        }
+
+            .btn-primary:hover, .btn-ts:hover {
+                background: var(--link);
+                color: #FFFFFF;
+                border-color: var(--link);
+            }
+
+        .btn-outline-primary {
+            --bs-btn-color: #98513F;
+            --bs-btn-border-color: #BB705D;
+            --bs-btn-hover-color: #FFFFFF;
+            --bs-btn-hover-bg: #98513F;
+            --bs-btn-hover-border-color: #98513F;
+            --bs-btn-active-color: #FFFFFF;
+            --bs-btn-active-bg: #98513F;
+            --bs-btn-active-border-color: #98513F;
+        }
+
+        .btn-outline-secondary {
+            --bs-btn-color: #5A4F57;
+            --bs-btn-border-color: #AFBAAA;
+            --bs-btn-hover-color: #5A4F57;
+            --bs-btn-hover-bg: #D9DCC9;
+            --bs-btn-hover-border-color: #AFBAAA;
+        }
+
+        /* ==================== Ô NHẬP DỮ LIỆU ==================== */
+        .form-control, .form-select {
+            min-height: 40px;
+            background-color: #FFFDF8;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: .9rem;
+        }
+
+            .form-control:focus, .form-select:focus {
+                background-color: #FFFFFF;
+                color: var(--text);
+                border-color: var(--mt-sage);
+                box-shadow: 0 0 0 3px var(--ring);
+            }
+
+        .form-label {
+            color: var(--heading);
+            font-size: .88rem;
+            font-weight: 650;
+        }
+
+        /* ==================== BẢNG DỮ LIỆU ==================== */
+        .table {
+            --bs-table-color: #5A4F57;
+            --bs-table-bg: #FFFDF8;
+            --bs-table-border-color: #E1E4D5;
+            --bs-table-striped-color: #5A4F57;
+            --bs-table-striped-bg: #F4F5EC;
+            --bs-table-hover-color: #5A4F57;
+            --bs-table-hover-bg: #F7F0D9;
+            color: var(--text);
+            vertical-align: middle;
+        }
+
+            .table thead th {
+                padding: 13px 12px;
+                background: #E1E5D8;
+                color: var(--heading);
+                border-bottom-color: var(--border);
+                font-size: .85rem;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+
+            .table tbody td {
+                padding: 12px;
+                vertical-align: middle;
+            }
+
+        .table-responsive {
+            max-width: 100%;
+            overflow-x: auto;
+            scrollbar-width: thin;
+        }
+
+        /* ==================== PHÂN TRANG ==================== */
+        .pagination {
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .page-link {
+            color: var(--mt-plum);
+            background: #FFFDF8;
+            border-color: var(--border);
+            border-radius: 7px !important;
+            box-shadow: none;
+        }
+
+            .page-link:hover {
+                background: var(--mt-cream);
+                color: var(--mt-plum);
+                border-color: var(--border);
+            }
+
+        .page-item.active .page-link {
+            background: var(--mt-yellow);
+            border-color: var(--mt-yellow);
+            color: var(--mt-plum);
+            font-weight: 700;
+        }
+
+        /* ==================== HỘP THOẠI ==================== */
+        .modal-content {
+            background: #FFFDF8;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: 0 10px 30px var(--shadow);
+        }
+
+        .modal-header {
+            background: #F1F2E9;
+            border-bottom-color: var(--border);
+            border-radius: 13px 13px 0 0;
+        }
+
+        .modal-title {
+            color: var(--heading);
+            font-weight: 700;
+        }
+
+        .modal-footer {
+            border-top-color: var(--border);
+        }
+
+        .modal-body {
+            overflow-wrap: anywhere;
+        }
+
+        /* ==================== THÔNG BÁO HỆ THỐNG ==================== */
+        .alert {
+            border-radius: 10px;
+            font-size: .9rem;
+        }
+
+        .alert-success {
+            color: #37694B;
+            background: #E6EFE3;
+            border-color: #C7DCC5;
+        }
+
+        .alert-danger {
+            color: #A14E47;
+            background: #FAE7E3;
+            border-color: #EBC4BD;
+        }
+
+        /* ==================== CHÂN TRANG QUẢN TRỊ ==================== */
+        .admin-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 15px 25px;
+            background: var(--mt-plum);
+            color: #F3F1E7;
+            border-top: 3px solid var(--mt-yellow);
+            font-size: .8rem;
+            flex-shrink: 0;
+        }
+
+            .admin-footer i {
+                color: var(--mt-yellow);
+            }
+
+        /* ==================== THU GỌN SIDEBAR TRÊN MÁY TÍNH ==================== */
+        body.sb-sidenav-toggled #sidebar-wrapper {
+            margin-left: calc(0px - var(--sidebar-width));
+        }
+
+        .sidebar-overlay {
+            display: none;
+        }
+
+        /* ==================== LAPTOP MÀN HÌNH VỪA ==================== */
+        @@media (min-width: 992px) and (max-width: 1350px) {
+            :root {
+                --sidebar-width: 250px;
+            }
+
+            #sidebar-wrapper {
+                padding: 11px;
+            }
+
+            .sidebar-heading {
+                padding: 16px 10px;
+                gap: 9px;
+            }
+
+            .sidebar-brand-icon {
+                width: 37px;
+                height: 37px;
+            }
+
+            .sidebar-brand-title {
+                font-size: .95rem;
+            }
+
+            #sidebar-wrapper .list-group-item {
+                font-size: .85rem;
+                gap: 9px;
+                padding: 7px 8px;
+            }
+
+            .sidebar-menu-icon {
+                width: 31px;
+                height: 31px;
+                min-width: 31px;
+            }
+
+            .admin-navbar {
+                padding: 11px 18px;
+            }
+
+            .admin-navbar-right {
+                gap: 12px;
+            }
+
+            .main-container {
+                padding: 20px;
+            }
+        }
+
+        /* ==================== TABLET VÀ ĐIỆN THOẠI ==================== */
+        @@media (max-width: 991.98px) {
+            :root {
+                --sidebar-width: 280px;
+            }
+
+            #sidebar-wrapper {
+                position: fixed;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                width: min(var(--sidebar-width), 90vw);
+                min-width: 0;
+                height: 100vh;
+                height: 100dvh;
+                margin-left: 0;
+                transform: translateX(-105%);
+                z-index: 1042;
+            }
+
+            body.sb-sidenav-toggled #sidebar-wrapper {
+                margin-left: 0;
+                transform: translateX(0);
+            }
+
+            body.sb-sidenav-toggled {
+                overflow: hidden;
+            }
+
+            #page-content-wrapper {
+                width: 100%;
+                flex: 1 1 auto;
+            }
+
+            .sidebar-close {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .sidebar-overlay {
+                position: fixed;
+                inset: 0;
+                display: block;
+                background: rgba(35,32,34,.45);
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+                z-index: 1041;
+                transition: opacity .25s, visibility .25s;
+            }
+
+            body.sb-sidenav-toggled .sidebar-overlay {
+                opacity: 1;
+                visibility: visible;
+                pointer-events: auto;
+            }
+
+            .admin-navbar {
+                min-height: 65px;
+                padding: 10px 16px;
+            }
+
+            .admin-navbar-inner {
+                gap: 12px;
+            }
+
+            .admin-navbar-left {
+                gap: 10px;
+            }
+
+            .admin-navbar-right {
+                gap: 10px;
+            }
+
+            .main-container {
+                padding: 17px;
+            }
+
+            .admin-footer {
+                padding: 13px 17px;
+            }
+        }
+
+        /* ==================== GIAO DIỆN ĐIỆN THOẠI ==================== */
+        @@media (max-width: 575.98px) {
+            body {
+                font-size: 14px;
+                background-attachment: scroll;
+            }
+
+            .admin-navbar {
+                min-height: 62px;
+                padding: 9px 11px;
+            }
+
+            .admin-navbar-inner {
+                gap: 8px;
+            }
+
+            .admin-navbar-left {
+                gap: 8px;
+            }
+
+            .admin-navbar-right {
+                gap: 7px;
+            }
+
+            #sidebarToggle {
+                width: 36px;
+                height: 36px;
+                font-size: 1rem;
+            }
+
+            .admin-page-title {
+                font-size: .85rem;
+            }
+
+            .admin-page-label {
+                font-size: .6rem;
+            }
+
+            .admin-store-button {
+                width: 36px;
+                height: 36px;
+                padding: 0;
+                font-size: .9rem;
+            }
+
+                .admin-store-button span {
+                    display: none;
+                }
+
+            .admin-profile {
+                gap: 5px;
+                padding: 3px 7px 3px 3px;
+                max-width: 115px;
+            }
+
+            .admin-avatar {
+                width: 31px;
+                height: 31px;
+                font-size: .85rem;
+            }
+
+            .admin-profile-name {
+                max-width: 65px;
+                font-size: .68rem;
+            }
+
+            .admin-profile-role {
+                display: none;
+            }
+
+            .admin-profile-arrow {
+                font-size: .55rem;
+                margin: 0;
+            }
+
+            .admin-dropdown-menu {
+                min-width: 210px;
+                max-width: calc(100vw - 24px);
+            }
+
+            .main-container {
+                padding: 12px;
+            }
+
+            .card {
+                border-radius: 10px;
+            }
+
+            .card-header {
+                padding: 12px;
+            }
+
+            .table thead th {
+                padding: 10px;
+                font-size: .78rem;
+            }
+
+            .table tbody td {
+                padding: 10px;
+                font-size: .8rem;
+            }
+
+            .form-control, .form-select {
+                font-size: 16px;
+            }
+
+            .admin-footer {
+                justify-content: center;
+                padding: 12px;
+                font-size: .72rem;
+                text-align: center;
+            }
+
+            .admin-footer-area {
+                display: none;
+            }
+        }
+
+        /* ==================== ĐIỆN THOẠI MÀN HÌNH NHỎ ==================== */
+        @@media (max-width: 359.98px) {
+            .admin-profile-info {
+                display: none;
+            }
+
+            .admin-profile {
+                padding: 3px 7px 3px 3px;
+            }
+
+            .admin-page-title {
+                font-size: .78rem;
+            }
+
+            .admin-navbar {
+                padding-left: 8px;
+                padding-right: 8px;
+            }
+
+            .main-container {
+                padding: 10px;
+            }
+        }
+
+        /* ==================== HỖ TRỢ TẮT HIỆU ỨNG CHUYỂN ĐỘNG ==================== */
+        @@media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            #sidebar-wrapper,
+            .sidebar-overlay,
+            .sidebar-menu-icon,
+            .list-group-item,
+            .admin-profile {
+                transition: none !important;
+            }
+        }
+        /* ==================== CHÂN TRANG ==================== */
+        .ts-footer {
+            flex-shrink: 0;
+            background: var(--footer-bg);
+            color: var(--footer-text);
+            border-top: 3px solid var(--mt-yellow);
+            margin-top: 32px;
+            font-size: .93rem;
+        }
+
+            .ts-footer h5,
+            .ts-footer h6 {
+                color: var(--mt-yellow);
+            }
+
+            .ts-footer a {
+                color: #D4C9B0;
+                transition: color .15s;
+            }
+
+                .ts-footer a:hover {
+                    color: var(--mt-yellow);
+                    text-decoration: none;
+                }
+
+            .ts-footer .row > div {
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+
+            .ts-footer .footer-divider {
+                border-color: rgba(255,255,255,.12);
+            }
+
+            .ts-footer .footer-col-title {
+                color: var(--mt-yellow);
+                font-size: .85rem;
+                font-weight: 700;
+                letter-spacing: 1px;
+                text-transform: uppercase;
+                border-bottom: 1px solid rgba(255,255,255,.1);
+                padding-bottom: 8px;
+                margin-bottom: 14px;
+            }
+
+            .ts-footer ul {
+                list-style: none;
+                padding: 0;
+                margin: 0;
+            }
+
+                .ts-footer ul li {
+                    margin-bottom: 9px;
+                }
+
+            .ts-footer .social-icons {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 7px;
+            }
+
+                .ts-footer .social-icons a {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 36px;
+                    height: 36px;
+                    border-radius: 50%;
+                    background: rgba(255,255,255,.08);
+                    color: #D4C9B0;
+                    transition: background .2s, color .2s;
+                }
+
+                    .ts-footer .social-icons a:hover {
+                        background: var(--mt-yellow);
+                        color: var(--mt-plum);
+                    }
+
+            .ts-footer .footer-map-wrap {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 180px;
+                background: #494049;
+                border: 2px solid rgba(255,255,255,.12);
+                border-radius: 10px;
+                overflow: hidden;
+            }
+
+            .ts-footer .footer-map-placeholder {
+                padding: 1.5rem;
+                color: rgba(255,255,255,.65);
+                font-size: .85rem;
+                text-align: center;
+            }
+
+                .ts-footer .footer-map-placeholder i {
+                    display: block;
+                    font-size: 2.5rem;
+                    margin-bottom: .5rem;
+                }
+
+            .ts-footer .footer-bottom {
+                padding: 14px 0;
+                border-top: 1px solid rgba(255,255,255,.1);
+                color: rgba(255,255,255,.6);
+                font-size: .8rem;
+            }
+
+        /* ==================== BẢN ĐỒ Ở CHÂN TRANG ==================== */
+        #footerMapEmbed iframe {
+            display: block;
+            width: 100%;
+            height: 180px;
+            border: 0;
+            border-radius: 8px;
+        }
+
+
+
+        .sidebar-heading .sidebar-close {
+            display: inline-flex;
+            position: static;
+            flex-shrink: 0;
+            width: 29px;
+            height: 32px;
+            align-items: center;
+            justify-content: center;
+            margin-left: auto;
+            border: 1px solid rgba(90,79,87,.2);
+            background: rgba(255,255,255,.25);
+        }
+
+        .sidebar-brand-content {
+            flex: 1;
+        }
+        /* ==================== ĐỒNG BỘ KÍCH THƯỚC VỚI TRANG KHÁCH HÀNG ==================== */
+        body {
             display: flex;
             flex-direction: column;
         }
 
         .admin-navbar {
-            background-color: #ffffff;
-            border-bottom: 1px solid #e5ddd3;
-            padding: 0.75rem 1.5rem;
+            min-height: 70px;
+            padding: 11px clamp(18px, 2vw, 36px);
+            flex-shrink: 0;
+        }
+
+        .admin-brand {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--brand, #98513F);
+            white-space: nowrap;
+            margin-right: 8px;
+        }
+
+        .admin-avatar {
+            width: 36px;
+            height: 36px;
+        }
+
+        .admin-profile-name {
+            font-size: .95rem;
+            max-width: 175px;
+        }
+
+        .admin-store-button {
+            font-size: .95rem;
+        }
+
+        .mt-page-shell, .mt-footer-shell {
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding-left: 24px;
+            padding-right: 24px;
+        }
+
+        #wrapper {
+            flex: 1 0 auto;
+            min-height: 0;
+            gap: 20px;
+            padding-top: 20px;
+            padding-bottom: 15px;
+        }
+
+        #sidebar-wrapper {
+            position: sticky;
+            top: 84px;
+            width: calc(25% - 15px);
+            min-width: 0;
+            height: auto;
+            max-height: calc(100vh - 96px);
+            padding: 0;
+            background: #FFFDF8;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 5px 20px rgba(90,79,87,.07);
+            z-index: 1010;
+        }
+
+        .sidebar-heading {
+            padding: 19px 16px;
+            margin: 0;
+            border: 0;
+            border-radius: 15px 15px 0 0;
+            background: var(--mt-sage);
+            gap: 11px;
+        }
+
+        .sidebar-brand-icon {
+            width: 38px;
+            height: 38px;
+            font-size: 17px;
+            border-radius: 10px;
+        }
+
+        .sidebar-brand-title {
+            font-size: 15px;
+            white-space: normal;
+        }
+
+        .sidebar-brand-subtitle {
+            font-size: 11px;
+            letter-spacing: 0;
+        }
+
+        .sidebar-menu {
+            padding: 12px;
+        }
+
+        .sidebar-label {
+            padding: 12px 3px 7px;
+        }
+
+        #sidebar-wrapper .list-group-item {
+            min-height: 51px;
+            padding: 7px 9px;
+            gap: 10px;
+            border-radius: 10px;
+            font-size: 13px;
+        }
+
+        .sidebar-menu-icon {
+            width: 35px;
+            height: 35px;
+            min-width: 35px;
+            border-radius: 9px;
+            font-size: 15px;
+        }
+
+        .sidebar-menu-arrow {
+            font-size: 10px;
+        }
+
+        .sidebar-bottom {
+            margin: 0 12px 12px;
+            padding-top: 12px;
+        }
+
+        #page-content-wrapper {
+            width: 0;
+            min-width: 0;
+            min-height: 0;
+            flex: 1 1 0;
         }
 
         .main-container {
-            padding: 1.5rem;
-            flex-grow: 1;
+            padding: 0;
         }
 
-        .admin-footer {
-            background-color: #ffffff;
-            border-top: 1px solid #e5ddd3;
-            padding: 0.85rem 1.5rem;
-            font-size: 0.85rem;
-            color: #6c757d;
-        }
-
-        /* Thu gọn sidebar trên màn hình nhỏ */
         body.sb-sidenav-toggled #sidebar-wrapper {
-            margin-left: -260px;
+            display: none;
+            margin-left: 0;
         }
 
-        @@media (max-width: 768px) {
+        .sidebar-overlay {
+            display: none !important;
+        }
+
+        .ts-footer .social-placeholder {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.08);
+            color: #D4C9B0;
+        }
+
+        .footer-map-wrap iframe {
+            display: block;
+            width: 100%;
+            height: 180px;
+            border: 0;
+        }
+
+        @@media (min-width: 992px) and (max-width: 1200px) {
+            .sidebar-heading {
+                padding: 15px 10px;
+                gap: 7px;
+            }
+
+            .sidebar-brand-icon {
+                width: 30px;
+                height: 30px;
+                font-size: 14px;
+            }
+
+            .sidebar-brand-title {
+                font-size: 13px;
+            }
+
+            .sidebar-menu {
+                padding: 9px;
+            }
+
+            #sidebar-wrapper .list-group-item {
+                padding: 6px;
+                gap: 8px;
+                font-size: 12px;
+            }
+
+            .sidebar-menu-icon {
+                width: 32px;
+                height: 32px;
+                min-width: 32px;
+            }
+        }
+
+        @@media (max-width: 991.98px) {
+            .admin-navbar {
+                position: relative;
+                min-height: 64px;
+                padding: 12px 20px;
+            }
+
+            .admin-brand {
+                font-size: 1.15rem;
+            }
+
+            .admin-page-heading {
+                display: none;
+            }
+
+            .mt-page-shell, .mt-footer-shell {
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+
+            #wrapper {
+                flex-direction: column;
+                gap: 14px;
+                padding-top: 16px;
+            }
+
             #sidebar-wrapper {
-                margin-left: -260px;
+                display: none;
+                position: static;
+                width: 100%;
+                min-width: 0;
+                height: auto;
+                max-height: none;
+                transform: none;
+                overflow: visible;
             }
 
             body.sb-sidenav-toggled #sidebar-wrapper {
-                margin-left: 0;
+                display: flex;
+                transform: none;
+            }
+
+            body.sb-sidenav-toggled {
+                overflow: visible;
+            }
+
+            #page-content-wrapper {
+                width: 100%;
+            }
+
+            .sidebar-heading {
+                padding: 13px 15px;
+            }
+
+            .sidebar-menu {
+                display: grid;
+                grid-template-columns: repeat(2,minmax(0,1fr));
+                gap: 6px;
+                padding: 10px;
+            }
+
+            .sidebar-label {
+                grid-column: 1 / -1;
+            }
+
+            #sidebar-wrapper .list-group-item {
+                min-height: 48px;
+                margin: 0;
+                font-size: 12px;
+                border-color: var(--border);
+            }
+
+            .sidebar-menu-icon {
+                width: 33px;
+                height: 33px;
+                min-width: 33px;
+            }
+
+            .sidebar-bottom {
+                display: none;
+            }
+
+            .ts-footer {
+                margin-top: 25px;
             }
         }
+
+        @@media (max-width: 575.98px) {
+            .admin-navbar {
+                min-height: 60px;
+                padding: 10px 14px;
+            }
+
+            .admin-brand {
+                font-size: 1.05rem;
+                margin-right: 0;
+            }
+
+            .admin-navbar-left, .admin-navbar-right {
+                gap: 6px;
+            }
+
+            .admin-profile-name {
+                max-width: 65px;
+                font-size: .75rem;
+            }
+
+            .admin-avatar {
+                width: 33px;
+                height: 33px;
+            }
+
+            .mt-page-shell, .mt-footer-shell {
+                padding-left: 12px;
+                padding-right: 12px;
+            }
+
+            #wrapper {
+                padding-top: 12px;
+            }
+
+            .ts-footer {
+                margin-top: 20px;
+                font-size: .85rem;
+            }
+
+                .ts-footer .footer-col-title {
+                    font-size: .8rem;
+                }
+
+                .ts-footer .footer-bottom {
+                    font-size: .75rem;
+                }
+        }
+
+        @@media (max-width: 359.98px) {
+            .admin-brand {
+                font-size: .9rem;
+            }
+
+            .sidebar-menu {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar-menu-arrow {
+                display: none;
+            }
+        }
+
+
+
+        /* ==================== HEADER VÀ SIDEBAR ĐỒNG BỘ KHÁCH HÀNG ==================== */
+        :root {
+            --footer-bg: #5A4F57;
+            --footer-text: #F3F1E7;
+        }
+
+        .admin-navbar-inner {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            gap: clamp(12px, 3vw, 50px);
+        }
+
+        .admin-brand {
+            margin: 0;
+        }
+
+        .admin-search {
+            display: flex;
+            align-items: center;
+            justify-self: center;
+            width: 100%;
+            max-width: 620px;
+            min-width: 0;
+            height: 42px;
+            padding: 0 5px 0 16px;
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            background: #fff;
+        }
+
+            .admin-search:focus-within {
+                border-color: var(--mt-sage);
+                box-shadow: 0 0 0 3px var(--ring);
+            }
+
+            .admin-search input {
+                flex: 1;
+                width: 100%;
+                min-width: 0;
+                border: 0;
+                outline: 0;
+                background: transparent;
+                color: var(--text);
+                font-size: .9rem;
+            }
+
+            .admin-search button {
+                width: 32px;
+                height: 32px;
+                flex-shrink: 0;
+                border: 0;
+                border-radius: 50%;
+                background: var(--mt-yellow);
+                color: var(--text);
+            }
+
+                .admin-search button:hover {
+                    background: var(--mt-terracotta);
+                    color: #fff;
+                }
+
+        .user-profile-trigger {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            max-width: 235px;
+            padding: 5px 13px 5px 5px;
+            background: #FFFDF8;
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            color: var(--text);
+            cursor: pointer;
+        }
+
+            .user-profile-trigger:hover {
+                background: #E8EBDD;
+            }
+
+        .user-avatar-circle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: var(--mt-sage);
+            color: var(--mt-plum);
+            font-weight: 800;
+        }
+
+        .user-name-upper {
+            min-width: 0;
+            max-width: 175px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 700;
+            font-size: .95rem;
+        }
+
+        .admin-account-header {
+            background: var(--mt-sage);
+        }
+
+        .account-large {
+            display: flex;
+            width: 64px;
+            height: 64px;
+            font-size: 1.75rem;
+        }
+
+        .admin-role-label {
+            display: inline-block;
+            padding: 4px 14px;
+            border-radius: 20px;
+            background: var(--mt-yellow);
+            font-size: .8rem;
+            font-weight: 600;
+        }
+
+        .admin-account-details {
+            padding: 15px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: #F1F2E9;
+            overflow-wrap: anywhere;
+        }
+
+        #sidebar-wrapper {
+            display: flex;
+            flex: 0 0 calc(25% - 15px);
+            width: calc(25% - 15px);
+            max-height: calc(100vh - 96px);
+            overflow-y: auto;
+        }
+
+            #sidebar-wrapper .sidebar-menu {
+                flex-shrink: 0;
+            }
+
+            #sidebar-wrapper .sidebar-label:first-child {
+                padding-top: 4px;
+            }
+
+        #adminSearchContent {
+            min-width: 0;
+        }
+
+        .admin-search-hidden {
+            display: none !important;
+        }
+
+        @@media (max-width: 991.98px) {
+            #sidebar-wrapper {
+                display: flex;
+                flex: 0 0 auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            .admin-navbar-inner {
+                gap: 12px;
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .admin-navbar-inner {
+                grid-template-columns: minmax(0,1fr) auto;
+            }
+
+            .admin-search {
+                grid-row: 2;
+                grid-column: 1 / -1;
+                max-width: none;
+            }
+
+            .user-profile-trigger {
+                grid-row: 1;
+                grid-column: 2;
+                max-width: 175px;
+            }
+
+            .user-name-upper {
+                font-size: .8rem;
+                max-width: 110px;
+            }
+
+            .admin-search input {
+                font-size: 16px;
+            }
+        }
+
+        @@media (max-width: 991.98px) {
+            body > #wrapper {
+                display: block !important;
+                flex: 1 0 auto !important;
+                width: 100%;
+                height: auto !important;
+                padding: 14px 16px 20px;
+            }
+
+            #wrapper > #page-content-wrapper {
+                display: block !important;
+                flex: none !important;
+                width: 100% !important;
+                min-width: 0;
+                height: auto !important;
+                min-height: 0;
+                overflow: visible;
+            }
+
+            #page-content-wrapper > .main-container {
+                display: block;
+                flex: none;
+                width: 100%;
+                padding: 0;
+                height: auto;
+            }
+
+            #adminSearchContent {
+                display: block;
+                width: 100%;
+            }
+        }
+
+        body > footer.ts-footer {
+            position: static !important;
+            flex: 0 0 auto;
+            width: 100%;
+            height: auto;
+            clear: both;
+            inset: auto;
+        }
     </style>
+
+    <link rel="stylesheet" href="@Url.Content("~/Content/AdminManagement.css")" />
     @RenderSection("Styles", required: false)
 </head>
+
 <body>
     @{
-        string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
-        string adminName = Session["UserName"] != null ? Session["UserName"].ToString() : "Quản trị viên";
+        // Lấy tên Controller hiện tại để đánh dấu danh mục đang chọn
+        string currentController = Convert.ToString(
+            ViewContext.RouteData.Values["controller"]
+        ) ?? "";
+
+        // Lấy tên quản trị viên từ Session
+        string adminName = Session["UserName"] != null
+            ? Session["UserName"].ToString()
+            : "Quản trị viên";
+
+        if (string.IsNullOrWhiteSpace(adminName))
+        {
+            adminName = "Quản trị viên";
+        }
+
+        // Lấy thông tin tài khoản từ phiên đăng nhập, không lấy dữ liệu khách hàng khác.
+        string adminEmail = Convert.ToString(Session["UserEmail"]);
+        string adminPhone = Convert.ToString(Session["UserPhone"]);
+        var accountJson = Session["TaiKhoan"] as string;
+        if (!string.IsNullOrWhiteSpace(accountJson))
+        {
+            try
+            {
+                var account = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(accountJson);
+                if (account != null)
+                {
+                    foreach (var field in account)
+                    {
+                        if (field.Key.Equals("email", StringComparison.OrdinalIgnoreCase)) { adminEmail = Convert.ToString(field.Value); }
+                        if (field.Key.Equals("phone", StringComparison.OrdinalIgnoreCase) || field.Key.Equals("sdt", StringComparison.OrdinalIgnoreCase)) { adminPhone = Convert.ToString(field.Value); }
+                    }
+                }
+            }
+            catch { }
+        }
+        int adminId;
+        if (int.TryParse(Convert.ToString(Session["UserId"]), out adminId) && adminId > 0)
+        {
+            using (var db = new WebApplication4.Models.QuanLyMuaBanTraSuaEntities())
+            {
+                var account = db.users.Where(u => u.id == adminId && u.role == "admin").Select(u => new { u.name, u.email, u.phone }).FirstOrDefault();
+                if (account != null)
+                {
+                    adminName = string.IsNullOrWhiteSpace(account.name) ? adminName : account.name;
+                    adminEmail = account.email;
+                    adminPhone = account.phone;
+                }
+            }
+        }
+        // Gửi tìm kiếm đến danh sách tương ứng và giữ các bộ lọc đã áp dụng.
+        string currentAction = Convert.ToString(ViewContext.RouteData.Values["action"]);
+        bool isList = string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
+        bool searchDashboard = string.Equals(currentController, "ThongKe", StringComparison.OrdinalIgnoreCase);
+        string searchHint = "Tìm trong danh sách quản trị...";
+        string[] searchFilters = new string[0];
+        switch (currentController.ToLowerInvariant())
+        {
+            case "thongke": searchHint = "Tìm trong bảng thống kê..."; break;
+            case "danhmuc":
+                searchHint = "Tìm mã, tên, mô tả danh mục...";
+                searchFilters = new[] { "trangThai" };
+                break;
+            case "sanphamadmin":
+                searchHint = "Tìm mã, tên, danh mục, giá, mô tả...";
+                searchFilters = new[] { "trangThai", "maLoai" };
+                break;
+            case "toppingadmin":
+                searchHint = "Tìm mã, tên, đơn giá topping...";
+                searchFilters = new[] { "trangThai" };
+                break;
+            case "donhangadmin":
+                searchHint = "Tìm mã đơn, khách hàng, SĐT, địa chỉ...";
+                searchFilters = new[] { "trangThai", "paymentStatus", "paymentMethod", "tuNgay", "denNgay" };
+                break;
+            case "khuyenmai":
+                searchHint = "Tìm mã, mô tả khuyến mãi...";
+                searchFilters = new[] { "trangThai", "nguon" };
+                break;
+            case "taikhoanadmin":
+                searchHint = "Tìm mã, tên khách hàng, email, SĐT...";
+                searchFilters = new[] { "trangThai" };
+                break;
+            case "nhanvienadmin":
+                searchHint = "Tìm mã, tên Admin, email, SĐT...";
+                searchFilters = new[] { "trangThai" };
+                break;
+        }
+        string searchTarget = searchFilters.Length > 0 || searchDashboard ? currentController : "DanhMuc";
+        string searchKeyword = isList && !searchDashboard ? Request.QueryString["tuKhoa"] : null;
+
+        // Lấy chữ cái đầu của tên quản trị viên để làm ảnh đại diện
+        string[] adminNameParts = adminName.Trim().Split(
+            new[] { ' ' },
+            StringSplitOptions.RemoveEmptyEntries
+        );
+
+        string adminInitial = adminNameParts.Length > 0
+            ? adminNameParts[adminNameParts.Length - 1].Substring(0, 1).ToUpper()
+            : "A";
+
+        string pageTitle = Convert.ToString(ViewBag.Title);
+
+        if (string.IsNullOrWhiteSpace(pageTitle))
+        {
+            pageTitle = "Quản trị cửa hàng";
+        }
     }
 
-    <div class="d-flex" id="wrapper">
-        <!-- SIDEBAR MENU -->
-        <div id="sidebar-wrapper">
-            <div class="sidebar-heading">
-                <i class="bi bi-cup-straw text-warning fs-4"></i>
-                <span>ADMIN TRÀ SỮA</span>
-            </div>
-
-            <div class="list-group list-group-flush my-2">
-                <div class="sidebar-label">Tổng quan</div>
-                <a href="@Url.Action("Index", "ThongKe")"
-                   class="list-group-item list-group-item-action @(currentController == "ThongKe" ? "active" : "")">
-                    <i class="bi bi-bar-chart-line"></i> Thống kê doanh thu
-                </a>
-
-                <div class="sidebar-label">Quản lý cửa hàng</div>
-                <a href="@Url.Action("Index", "DanhMuc")"
-                   class="list-group-item list-group-item-action @(currentController == "DanhMuc" ? "active" : "")">
-                    <i class="bi bi-tags"></i> Quản lý danh mục
-                </a>
-                <a href="@Url.Action("Index", "SanPhamAdmin")"
-                   class="list-group-item list-group-item-action @(currentController == "SanPhamAdmin" ? "active" : "")">
-                    <i class="bi bi-cup-hot"></i> Quản lý sản phẩm
-                </a>
-                <a href="@Url.Action("Index", "ToppingAdmin")"
-                   class="list-group-item list-group-item-action @(currentController == "ToppingAdmin" ? "active" : "")">
-                    <i class="bi bi-plus-circle"></i> Quản lý topping
-                </a>
-
-                <div class="sidebar-label">Bán hàng & Ưu đãi</div>
-                <a href="@Url.Action("Index", "DonHangAdmin")"
-                   class="list-group-item list-group-item-action @(currentController == "DonHangAdmin" ? "active" : "")">
-                    <i class="bi bi-receipt-cutoff"></i> Quản lý đơn hàng
-                </a>
-                <a href="@Url.Action("Index", "KhuyenMai")"
-                   class="list-group-item list-group-item-action @(currentController == "KhuyenMai" ? "active" : "")">
-                    <i class="bi bi-ticket-perforated"></i> Mã khuyến mãi
-                </a>
-
-                <div class="sidebar-label">Hệ thống</div>
-                <a href="@Url.Action("Index", "TaiKhoanAdmin")"
-                   class="list-group-item list-group-item-action @(currentController == "TaiKhoanAdmin" ? "active" : "")">
-                    <i class="bi bi-people"></i> Quản lý tài khoản
-                </a>
-            </div>
+    <header class="admin-navbar">
+        <div class="admin-navbar-inner">
+            <a class="admin-brand" href="@Url.Action("Index", "DanhMuc")">MILKTEA STORE</a>
+            <form id="adminSearchForm" class="admin-search" role="search" method="get" action="@Url.Action("Index", searchTarget)" data-search-dashboard="@(searchDashboard ? "true" : null)">
+                @if (isList)
+                {
+                    foreach (var filter in searchFilters.Where(key => !string.IsNullOrWhiteSpace(Request.QueryString[key])))
+                    {
+                        <input type="hidden" name="@filter" value="@Request.QueryString[filter]" />
+                    }
+                }
+                <input id="adminSearchInput" type="search" name="tuKhoa" value="@searchKeyword" placeholder="@searchHint" aria-label="@searchHint" autocomplete="off" />
+                <button type="submit" aria-label="Tìm kiếm"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </form>
+            <button type="button" class="user-profile-trigger" data-bs-toggle="modal" data-bs-target="#modalAdminAccount" title="@adminName" aria-label="Thông tin tài khoản">
+                <span class="user-avatar-circle">@adminInitial</span>
+                <span class="user-name-upper" style="text-transform:uppercase !important;">@adminName</span>
+            </button>
         </div>
-
-        <!-- NỘI DUNG BÊN PHẢI -->
-        <div id="page-content-wrapper">
-            <!-- Top Navbar -->
-            <nav class="navbar navbar-expand-lg admin-navbar shadow-sm">
-                <div class="container-fluid px-0">
-                    <button class="btn btn-outline-secondary btn-sm" id="sidebarToggle" title="Ẩn/hiện menu">
-                        <i class="bi bi-list fs-5"></i>
-                    </button>
-
-                    <span class="ms-3 fw-semibold text-secondary d-none d-md-inline">
-                        @ViewBag.Title
-                    </span>
-
-                    <div class="ms-auto d-flex align-items-center gap-3">
-                        <a href="@Url.Action("Index", "TrangChu")" class="btn btn-sm btn-outline-dark" target="_blank">
-                            <i class="bi bi-shop"></i> Xem trang bán hàng
-                        </a>
-
-                        <div class="dropdown">
-                            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 fw-semibold text-dark"
-                               href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-person-circle fs-5 text-secondary"></i>
-                                <span>@adminName</span>
-                            </a>
-                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                                <li><span class="dropdown-item-text small text-muted">Vai trò: Admin</span></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li>
-                                    <a class="dropdown-item text-danger" href="@Url.Action("DangXuat", "NguoiDung")">
-                                        <i class="bi bi-box-arrow-right"></i> Đăng xuất
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
+    </header>
+    <div class="modal fade" id="modalAdminAccount" tabindex="-1" aria-labelledby="adminAccountTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header admin-account-header">
+                    <h5 class="modal-title" id="adminAccountTitle"><i class="fa-solid fa-user-circle me-2"></i>Thông tin tài khoản</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <div class="user-avatar-circle account-large mx-auto mb-2">@adminInitial</div>
+                    <h5 class="fw-bold" style="text-transform: uppercase !important;">@adminName</h5>
+                    <span class="admin-role-label">Quản trị viên</span>
+                    <div class="admin-account-details text-start mt-3">
+                        <p><i class="fa-solid fa-envelope me-2"></i><b>Email:</b> @(string.IsNullOrWhiteSpace(adminEmail) ? "Chưa cập nhật" : adminEmail)</p>
+                        <p class="mb-0"><i class="fa-solid fa-phone me-2"></i><b>Số điện thoại:</b> @(string.IsNullOrWhiteSpace(adminPhone) ? "Chưa cập nhật" : adminPhone)</p>
+                    </div>
+                    <div class="d-flex justify-content-center flex-wrap gap-2 mt-3">
+                        <a href="@Url.Action("DangXuat", "NguoiDung")" class="btn btn-danger rounded-pill"><i class="fa-solid fa-right-from-bracket me-1"></i>Đăng xuất</a>
                     </div>
                 </div>
-            </nav>
-
-            <!-- Vùng hiển thị View của từng thành viên -->
-            <div class="main-container">
-                @if (TempData["SuccessMessage"] != null)
-                {
-                    <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                }
-                @if (TempData["ErrorMessage"] != null)
-                {
-                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                        <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                }
-
-                @RenderBody()
             </div>
-
-            <!-- Footer -->
-            <footer class="admin-footer text-center text-md-start d-flex justify-content-between">
-                <span>Hệ thống Quản lý Tiệm Trà Sữa &copy; 2026</span>
-                <span class="d-none d-sm-inline">Khu vực Quản trị viên</span>
-            </footer>
         </div>
     </div>
+    <div id="wrapper" class="mt-page-shell">
 
-    <!-- Bootstrap 5.3 JS Bundle -->
+        <!-- ==================== THANH DANH MỤC QUẢN TRỊ ==================== -->
+        <aside id="sidebar-wrapper" aria-label="Danh mục quản trị">
+
+            <!-- ==================== DANH SÁCH CHỨC NĂNG ==================== -->
+            <nav class="sidebar-menu list-group list-group-flush">
+
+                <!-- NHÓM TỔNG QUAN -->
+                <div class="sidebar-label">
+                    Tổng quan
+                </div>
+
+                <a href="@Url.Action("Index", "ThongKe")"
+                   class="list-group-item list-group-item-action @(currentController == "ThongKe" ? "active" : "")">
+
+                    <span class="sidebar-menu-icon">
+                        <i class="fa-solid fa-chart-line"></i>
+                    </span>
+
+                    <span class="sidebar-menu-text">
+                        Thống kê doanh thu
+                    </span>
+
+                    <i class="fa-solid fa-chevron-right sidebar-menu-arrow"></i>
+                </a>
+
+                <!-- NHÓM QUẢN LÝ CỬA HÀNG -->
+                <div class="sidebar-label">
+                    Quản lý cửa hàng
+                </div>
+
+                <a href="@Url.Action("Index", "DanhMuc")"
+                   class="list-group-item list-group-item-action @(currentController == "DanhMuc" ? "active" : "")">
+
+                    <span class="sidebar-menu-icon">
+                        <i class="fa-solid fa-tags"></i>
+                    </span>
+
+                    <span class="sidebar-menu-text">
+                        Quản lý danh mục
+                    </span>
+
+                    <i class="fa-solid fa-chevron-right sidebar-menu-arrow"></i>
+                </a>
+
+                <a href="@Url.Action("Index", "SanPhamAdmin")"
+                   class="list-group-item list-group-item-action @(currentController == "SanPhamAdmin" ? "active" : "")">
+
+                    <span class="sidebar-menu-icon">
+                        <i class="fa-solid fa-mug-hot"></i>
+                    </span>
+
+                    <span class="sidebar-menu-text">
+                        Quản lý sản phẩm
+                    </span>
+
+                    <i class="fa-solid fa-chevron-right sidebar-menu-arrow"></i>
+                </a>
+
+                <a href="@Url.Action("Index", "ToppingAdmin")"
+                   class="list-group-item list-group-item-action @(currentController == "ToppingAdmin" ? "active" : "")">
+
+                    <span class="sidebar-menu-icon">
+                        <i class="fa-solid fa-cookie-bite"></i>
+                    </span>
+
+                    <span class="sidebar-menu-text">
+                        Quản lý topping
+                    </span>
+
+                    <i class="fa-solid fa-chevron-right sidebar-menu-arrow"></i>
+                </a>
+
+                <!-- NHÓM BÁN HÀNG VÀ ƯU ĐÃI -->
+                <div class="sidebar-label">
+                    Bán hàng &amp; ưu đãi
+                </div>
+
+                <a href="@Url.Action("Index", "DonHangAdmin")"
+                   class="list-group-item list-group-item-action @(currentController == "DonHangAdmin" ? "active" : "")">
+
+                    <span class="sidebar-menu-icon">
+                        <i class="fa-solid fa-receipt"></i>
+                    </span>
+
+                    <span class="sidebar-menu-text">
+                        Quản lý đơn hàng
+                    </span>
+
+                    <i class="fa-solid fa-chevron-right sidebar-menu-arrow"></i>
+                </a>
+
+                <a href="@Url.Action("Index", "KhuyenMai")"
+                   class="list-group-item list-group-item-action @(currentController == "KhuyenMai" ? "active" : "")">
+
+                    <span class="sidebar-menu-icon">
+                        <i class="fa-solid fa-ticket"></i>
+                    </span>
+
+                    <span class="sidebar-menu-text">
+                        Mã khuyến mãi
+                    </span>
+
+                    <i class="fa-solid fa-chevron-right sidebar-menu-arrow"></i>
+                </a>
+
+                <!-- ==================== QUẢN LÝ HỆ THỐNG ==================== -->
+                <div class="sidebar-label">
+                    Hệ thống
+                </div>
+
+                <!-- Quản lý khách hàng -->
+                <a href="@Url.Action("Index", "TaiKhoanAdmin")"
+                   class="list-group-item list-group-item-action @(currentController == "TaiKhoanAdmin" ? "active" : "")">
+
+                    <span class="sidebar-menu-icon">
+                        <i class="fa-solid fa-users"></i>
+                    </span>
+
+                    <span class="sidebar-menu-text">
+                        Quản lý khách hàng
+                    </span>
+
+                    <i class="fa-solid fa-chevron-right sidebar-menu-arrow"></i>
+                </a>
+
+                <!-- Quản lý tài khoản Admin -->
+                <a href="@Url.Action("Index", "NhanVienAdmin")"
+                   class="list-group-item list-group-item-action @(currentController == "NhanVienAdmin" ? "active" : "")">
+
+                    <span class="sidebar-menu-icon">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </span>
+
+                    <span class="sidebar-menu-text">
+                        Quản lý tài khoản admin
+                    </span>
+
+                    <i class="fa-solid fa-chevron-right sidebar-menu-arrow"></i>
+                </a>
+
+            </nav>
+
+            <!-- ==================== PHẦN CUỐI DANH MỤC ==================== -->
+            <div class="sidebar-bottom">
+
+                <a href="@Url.Action("Index", "TrangChu")"
+                   class="sidebar-store-link"
+                   target="_blank"
+                   rel="noopener noreferrer">
+
+                    <i class="fa-solid fa-store"></i>
+                    <span>Về trang bán hàng</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+
+                </a>
+
+                <div class="sidebar-version">
+                    MilkTea Store &copy; @DateTime.Now.Year
+                </div>
+
+            </div>
+
+        </aside>
+
+        <!-- ==================== NỘI DUNG QUẢN TRỊ ==================== -->
+        <div id="page-content-wrapper">
+
+            <!-- ==================== THANH ĐIỀU HƯỚNG ==================== -->
+            <!-- ==================== NỘI DUNG CÁC TRANG QUẢN LÝ ==================== -->
+            <main class="main-container">
+
+                <!-- Thông báo thực hiện thành công -->
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show"
+                         role="alert">
+
+                        <i class="fa-solid fa-circle-check me-2"></i>
+                        @TempData["SuccessMessage"]
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Đóng thông báo">
+                        </button>
+
+                    </div>
+                }
+
+                <!-- Thông báo lỗi -->
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show"
+                         role="alert">
+
+                        <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                        @TempData["ErrorMessage"]
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Đóng thông báo">
+                        </button>
+
+                    </div>
+                }
+
+                <!-- Hiển thị giao diện của từng chức năng quản trị -->
+                @if (searchDashboard)
+                {
+                    <div id="adminSearchStatus" class="small text-muted mb-2" role="status" aria-live="polite" hidden></div>
+                }
+                <div id="adminSearchContent">
+                    @RenderBody()
+                </div>
+
+            </main>
+
+            <!-- ==================== CHÂN TRANG ==================== -->
+
+
+        </div>
+
+    </div>
+
+    <footer class="ts-footer" role="contentinfo">
+        <div class="container-fluid mt-footer-shell py-4">
+            <div class="row">
+                <!-- CỘT 1: Thương hiệu & giới thiệu -->
+                <div class="col-12 col-md-6 col-lg-3 mb-4">
+                    <h5 class="fw-bold mb-2"><i class="fa-solid fa-glass-water me-1" aria-hidden="true"></i> MILKTEA STORE</h5>
+                    <p class="small" style="color: rgba(255,255,255,.65); line-height: 1.65;">
+                        Thức uống thủ công từ trà nguyên lá tuyển chọn, sữa tươi thanh khiết và trân châu nấu mới mỗi ngày. Pha chế tỉ mỉ theo khẩu vị riêng của bạn.
+                    </p>
+                    <div class="social-icons mt-3" aria-label="Mạng xã hội">
+                        <!-- Chú ý: các liên kết mạng xã hội bên dưới chỉ là ví dụ.
+                             Thay thế href="#" bằng URL thực của trang khi có. -->
+                        <span class="social-placeholder" title="Facebook MilkTea Store – chưa cập nhật liên kết" aria-label="Facebook – chưa cập nhật">
+                            <i class="fab fa-facebook-f" aria-hidden="true"></i>
+                        </span>
+                        <span class="social-placeholder" title="Instagram MilkTea Store – chưa cập nhật liên kết" aria-label="Instagram – chưa cập nhật">
+                            <i class="fab fa-instagram" aria-hidden="true"></i>
+                        </span>
+                        <span class="social-placeholder" title="Zalo MilkTea Store – chưa cập nhật liên kết" aria-label="Zalo – chưa cập nhật">
+                            <i class="fas fa-comment-dots" aria-hidden="true"></i>
+                        </span>
+                        <span class="social-placeholder" title="TikTok MilkTea Store – chưa cập nhật liên kết" aria-label="TikTok – chưa cập nhật">
+                            <i class="fab fa-tiktok" aria-hidden="true"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- CỘT 2: Quản lý cửa hàng -->
+                <div class="col-6 col-md-3 col-lg-2 mb-4">
+                    <div class="footer-col-title">Quản lý cửa hàng</div>
+                    <ul>
+                        <li><a href="@Url.Action("Index", "DanhMuc")"><i class="fa-solid fa-tags fa-fw me-1"></i> Danh mục</a></li>
+                        <li><a href="@Url.Action("Index", "SanPhamAdmin")"><i class="fa-solid fa-mug-hot fa-fw me-1"></i> Sản phẩm</a></li>
+                        <li><a href="@Url.Action("Index", "ToppingAdmin")"><i class="fa-solid fa-cookie-bite fa-fw me-1"></i> Topping</a></li>
+                        <li><a href="@Url.Action("Index", "DonHangAdmin")"><i class="fa-solid fa-receipt fa-fw me-1"></i> Đơn hàng</a></li>
+                    </ul>
+                </div>
+                <!-- CỘT 3: Hệ thống -->
+                <div class="col-6 col-md-3 col-lg-2 mb-4">
+                    <div class="footer-col-title">Hệ thống</div>
+                    <ul>
+                        <li><a href="@Url.Action("Index", "ThongKe")"><i class="fa-solid fa-chart-line fa-fw me-1"></i> Thống kê</a></li>
+                        <li><a href="@Url.Action("Index", "KhuyenMai")"><i class="fa-solid fa-ticket fa-fw me-1"></i> Khuyến mãi</a></li>
+                        <li><a href="@Url.Action("Index", "TaiKhoanAdmin")"><i class="fa-solid fa-users fa-fw me-1"></i> Tài khoản</a></li>
+                        <li><a href="@Url.Action("Index", "TrangChu")"><i class="fa-solid fa-store fa-fw me-1"></i> Trang bán hàng</a></li>
+                    </ul>
+                </div>
+                <!-- CỘT 4: Thông tin liên hệ -->
+                <div class="col-12 col-md-6 col-lg-2 mb-4">
+                    <div class="footer-col-title">Liên hệ</div>
+                    <ul>
+                        <li>
+                            <i class="fas fa-map-marker-alt fa-fw me-1 text-warning" aria-hidden="true"></i>
+                            140 Lê Trọng Tấn, P. Tây Thạnh, Q. Tân Phú, TP.HCM
+                        </li>
+                        <li>
+                            <i class="fas fa-phone-alt fa-fw me-1 text-warning" aria-hidden="true"></i>
+                            <a href="tel:0901000001">0901 000 001</a>
+                        </li>
+                        <li>
+                            <i class="far fa-clock fa-fw me-1 text-warning" aria-hidden="true"></i>
+                            08:00 – 22:00 (Hằng ngày)
+                        </li>
+                        <li>
+                            <i class="fas fa-envelope fa-fw me-1 text-warning" aria-hidden="true"></i>
+                            <!-- Email liên hệ chưa cấu hình – để trống thay vì đặt email giả -->
+                            <span style="color:rgba(255,255,255,.4); font-style:italic;">Chưa cập nhật</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- CỘT 5: Bản đồ cửa hàng -->
+                <div class="col-12 col-md-6 col-lg-3 mb-4">
+                    <div class="footer-col-title">Tìm cửa hàng</div>
+                    <div class="footer-map-wrap" id="footerMapWrap">
+                        <iframe title="Bản đồ cửa hàng" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=140%20L%C3%AA%20Tr%E1%BB%8Dng%20T%E1%BA%A5n%2C%20T%C3%A2n%20Ph%C3%BA%2C%20TP.HCM&amp;output=embed"></iframe>
+                    </div>
+                    <a href="https://maps.google.com/?q=140+L%C3%AA+Tr%E1%BB%8Dng+T%E1%BA%A5n,+T%C3%A2y+Th%E1%BA%A1nh,+T%C3%A2n+Ph%C3%BA,+TP+H%E1%BB%93+Ch%C3%AD+Minh"
+                       target="_blank" rel="noopener noreferrer"
+                       class="d-block text-center mt-2 small"
+                       aria-label="Xem chỉ đường đến MilkTea Store trên Google Maps (mở tab mới)">
+                        <i class="fas fa-directions me-1" aria-hidden="true"></i> Xem chỉ đường
+                    </a>
+                </div>
+            </div>
+
+            <div class="footer-bottom text-center">
+                <span>&copy; @DateTime.Now.Year MilkTea Store – Đồ án Lập trình Web ASP.NET MVC | Dữ liệu cửa hàng mang tính minh hoạ cho học thuật.</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Thư viện JavaScript của Bootstrap -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        document.getElementById("sidebarToggle").addEventListener("click", function (e) {
-            e.preventDefault();
-            document.body.classList.toggle("sb-sidenav-toggled");
-        });
-    </script>
+
+    <!-- Hộp thoại dùng cho các thao tác POST trên danh sách và chi tiết. -->
+    <div class="modal fade mt-admin-dialog" id="adminConfirmModal" tabindex="-1" aria-labelledby="adminConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="adminConfirmTitle"></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <span class="mt-admin-confirm-icon"><i id="adminConfirmIcon" aria-hidden="true"></i></span>
+                    <strong id="adminConfirmSubject"></strong>
+                    <p id="adminConfirmMessage"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="mt-admin-btn mt-admin-back" data-bs-dismiss="modal">Hủy bỏ</button>
+                    <button type="button" class="mt-admin-btn mt-admin-primary" id="adminConfirmSubmit">Xác nhận</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="@Url.Content("~/Scripts/AdminManagement.js")"></script>
+
     @RenderSection("Scripts", required: false)
 </body>
 </html>

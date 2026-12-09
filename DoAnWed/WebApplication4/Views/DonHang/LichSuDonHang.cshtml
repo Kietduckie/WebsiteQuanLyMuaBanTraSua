@@ -1,229 +1,1969 @@
 @model IEnumerable<WebApplication4.Models.orders>
+@using System
 @using System.Globalization
+@using System.Collections.Generic
+@using System.Linq
+@using WebApplication4.Helpers
+@using WebApplication4.Models
 
 @{
     ViewBag.Title = "Lịch sử đơn hàng của tôi";
     Layout = "~/Views/Shared/LayoutPage.cshtml";
     var viCulture = CultureInfo.GetCultureInfo("vi-VN");
-    string currentStatus = ViewBag.TrangThai as string ?? "";
+    string currentStatus = NormalizeStatus(ViewBag.TrangThai as string ?? "");
+
+    // ==================== DANH SÁCH TRẠNG THÁI ====================
+    var tabs = new[]
+    {
+        new { Value = "", Text = "Tất cả", Icon = "fa-solid fa-layer-group" },
+        new { Value = "new", Text = "Chờ xác nhận", Icon = "fa-regular fa-clock" },
+        new { Value = "processing", Text = "Đang chuẩn bị", Icon = "fa-solid fa-mug-hot" },
+        new { Value = "shipping", Text = "Đang giao", Icon = "fa-solid fa-truck-fast" },
+        new { Value = "completed", Text = "Đã giao", Icon = "fa-regular fa-circle-check" },
+        new { Value = "cancelled", Text = "Đã hủy", Icon = "fa-regular fa-circle-xmark" }
+    };
+
+    var steps = tabs
+        .Where(t => t.Value != "" && t.Value != "cancelled")
+        .ToArray();
+
+    var danhSach = Model != null
+        ? Model.OrderByDescending(o => o.created_at)
+               .ThenByDescending(o => o.id)
+               .ToList()
+        : new List<WebApplication4.Models.orders>();
+
+    // ==================== LẤY HÌNH ẢNH SẢN PHẨM ====================
+    var productIds = danhSach
+        .Where(o => o.order_items != null)
+        .SelectMany(o => o.order_items)
+        .Select(i => i.product_id)
+        .Distinct()
+        .ToList();
+
+    var productImages = new Dictionary<int, string>();
+
+    if (productIds.Any())
+    {
+        using (var db = new QuanLyMuaBanTraSuaEntities())
+        {
+            productImages = db.products
+                .Where(p => productIds.Contains(p.id))
+                .Select(p => new { p.id, p.image })
+                .ToList()
+                .ToDictionary(p => p.id, p => p.image);
+        }
+    }
 }
 
-<div class="container my-4">
-    <!-- Tiêu đề trang -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
-        <div>
-            <h3 class="font-weight-bold mb-1" style="color: var(--heading);">
-                <i class="fas fa-history mr-2" style="color: var(--accent-2);"></i>Lịch Sử Đơn Hàng
-            </h3>
-            <p class="text-muted small mb-0">Theo dõi trạng thái, xem lại hóa đơn và tham gia vòng quay may mắn cho các đơn hàng của bạn.</p>
-        </div>
-        <div class="mt-2 mt-md-0">
-            <a href="@Url.Action("Index", "SanPham")" class="btn btn-ts btn-sm">
-                <i class="fas fa-mug-hot mr-1"></i> Đặt thêm món mới
-            </a>
-        </div>
-    </div>
-
-    <!-- Thanh lọc trạng thái -->
-    <div class="mb-4">
-        <div class="nav nav-pills flex-wrap p-2 rounded" style="background: #FFFDF8; border: 1px solid var(--border); gap: 6px;">
-            <a href="@Url.Action("LichSuDonHang", "DonHang")"
-               class="btn btn-sm @(string.IsNullOrEmpty(currentStatus) ? "btn-ts" : "btn-outline-secondary") rounded-pill">
-                Tất cả
-            </a>
-            <a href="@Url.Action("LichSuDonHang", "DonHang", new { trangThai = "new" })"
-               class="btn btn-sm @(currentStatus == "new" ? "btn-ts" : "btn-outline-secondary") rounded-pill">
-                Đơn mới
-            </a>
-            <a href="@Url.Action("LichSuDonHang", "DonHang", new { trangThai = "processing" })"
-               class="btn btn-sm @(currentStatus == "processing" ? "btn-ts" : "btn-outline-secondary") rounded-pill">
-                Đang xử lý
-            </a>
-            <a href="@Url.Action("LichSuDonHang", "DonHang", new { trangThai = "completed" })"
-               class="btn btn-sm @(currentStatus == "completed" ? "btn-ts" : "btn-outline-secondary") rounded-pill">
-                Hoàn thành
-            </a>
-            <a href="@Url.Action("LichSuDonHang", "DonHang", new { trangThai = "cancelled" })"
-               class="btn btn-sm @(currentStatus == "cancelled" ? "btn-ts" : "btn-outline-secondary") rounded-pill">
-                Đã hủy
-            </a>
-        </div>
-    </div>
-
-    <!-- Danh sách đơn hàng -->
-    @if (Model != null && Model.Any())
+@functions {
+    // ==================== CHUẨN HÓA TRẠNG THÁI ====================
+    public string NormalizeStatus(string value)
     {
-        <div class="d-flex flex-column" style="gap: 20px;">
-            @foreach (var order in Model)
-            {
-                string st = (order.status ?? "").Trim().ToLowerInvariant();
-                string ps = (order.payment_status ?? "").Trim().ToLowerInvariant();
-                string pm = (order.payment_method ?? "").Trim().ToLowerInvariant();
-                bool hasValidOrderStatus = (st == "processing" || st == "completed" || st == "confirmed" || st == "accepted");
-                bool qualifiesForWheel = (st != "cancelled") && (st != "canceled") && (order.total >= 120000m)
-                                         && (ps == "paid" || (pm == "cod" && hasValidOrderStatus));
-                decimal calcShipping = Math.Max(0m, order.total - Math.Max(0m, order.subtotal - order.discount_amount));
+        string status = (value ?? "").Trim().ToLowerInvariant();
 
-                <div class="card border-0 shadow-sm" style="border-radius: 14px; background: #FFFDF8; border: 1px solid var(--border) !important;">
-                    <!-- Card Header -->
-                    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2"
-                         style="border-bottom: 1px dashed var(--border);">
-                        <div class="d-flex align-items-center flex-wrap gap-2">
-                            <span class="font-weight-bold" style="color: var(--heading); font-size: 1.05rem;">
-                                Đơn hàng #@order.id
+        switch (status)
+        {
+            case "confirmed":
+            case "accepted":
+            case "ready":
+                return "processing";
+            case "canceled":
+                return "cancelled";
+            default:
+                return status;
+        }
+    }
+
+    // ==================== TÊN TRẠNG THÁI ĐƠN HÀNG ====================
+    public string OrderStatusLabel(string value)
+    {
+        switch (NormalizeStatus(value))
+        {
+            case "new": return "Chờ xác nhận";
+            case "processing": return "Đang chuẩn bị";
+            case "shipping": return "Đang giao";
+            case "completed": return "Đã giao";
+            case "cancelled": return "Đã hủy";
+            default: return "Chưa xác định";
+        }
+    }
+
+    public string OrderStatusTone(string value)
+    {
+        switch (NormalizeStatus(value))
+        {
+            case "new": return "oh-pending";
+            case "processing": return "oh-preparing";
+            case "shipping": return "oh-shipping";
+            case "completed": return "oh-completed";
+            case "cancelled": return "oh-cancelled";
+            default: return "oh-neutral";
+        }
+    }
+
+    public string OrderStatusIcon(string value)
+    {
+        switch (NormalizeStatus(value))
+        {
+            case "new": return "fa-regular fa-clock";
+            case "processing": return "fa-solid fa-mug-hot";
+            case "shipping": return "fa-solid fa-truck-fast";
+            case "completed": return "fa-regular fa-circle-check";
+            case "cancelled": return "fa-regular fa-circle-xmark";
+            default: return "fa-regular fa-circle-question";
+        }
+    }
+
+    // ==================== MÔ TẢ TRẠNG THÁI ====================
+    public string OrderStatusDescription(string value)
+    {
+        switch (NormalizeStatus(value))
+        {
+            case "new":
+                return "Đơn hàng đang chờ cửa hàng xác nhận.";
+            case "processing":
+                return "Cửa hàng đang chuẩn bị những món bạn đã đặt.";
+            case "shipping":
+                return "Đơn hàng đang trên đường giao đến bạn.";
+            case "completed":
+                return "Cửa hàng đã giao đơn hàng.";
+            case "cancelled":
+                return "Đơn hàng đã bị hủy và không tiếp tục được xử lý.";
+            default:
+                return "Vui lòng theo dõi thông tin cập nhật của đơn hàng.";
+        }
+    }
+
+    // ==================== PHƯƠNG THỨC THANH TOÁN ====================
+    public string PaymentMethodLabel(string value)
+    {
+        switch ((value ?? "").Trim().ToUpperInvariant())
+        {
+            case "COD":
+                return "Tiền mặt khi nhận hàng (COD)";
+            case "BANK_QR":
+                return "Chuyển khoản VietQR";
+            case "CARD":
+                return "Thẻ ngân hàng";
+            default:
+                return string.IsNullOrWhiteSpace(value)
+                    ? "Chưa xác định"
+                    : value;
+        }
+    }
+}
+
+@helper PaymentBadge(string value)
+{
+    switch ((value ?? "").Trim().ToLowerInvariant())
+    {
+        case "paid":
+            <span class="oh-status oh-completed">
+                <i class="fa-regular fa-circle-check"></i>
+                Đã thanh toán
+            </span>
+            break;
+        case "unpaid":
+            <span class="oh-status oh-pending">
+                <i class="fa-regular fa-clock"></i>
+                Chưa thanh toán
+            </span>
+            break;
+        case "cancelled":
+            <span class="oh-status oh-cancelled">
+                <i class="fa-regular fa-circle-xmark"></i>
+                Thanh toán đã hủy
+            </span>
+            break;
+        default:
+            <span class="oh-status oh-neutral">
+                Chưa rõ thanh toán
+            </span>
+            break;
+    }
+}
+
+<style>
+    /* ==================== BẢNG MÀU CHỦ ĐẠO ==================== */
+    .oh-page {
+        --oh-cream: #D9DCC9;
+        --oh-yellow: #E7C669;
+        --oh-sage: #AFBAAA;
+        --oh-grey: #8E8C80;
+        --oh-dark: #5A4F57;
+        --oh-brown: #98513F;
+        --oh-card: #FFFDF8;
+        --oh-border: #D9DCC9;
+        width: 100%;
+        max-width: 1250px;
+        min-width: 0;
+        margin: 22px auto 35px;
+        padding: 0 10px;
+        color: var(--oh-dark);
+        font-family: 'Segoe UI', Arial, sans-serif;
+    }
+
+        .oh-page * {
+            box-sizing: border-box;
+        }
+
+        .oh-page [hidden] {
+            display: none !important;
+        }
+
+    /* ==================== TIÊU ĐỀ TRANG ==================== */
+    .oh-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .oh-heading {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .oh-heading-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 46px;
+        height: 46px;
+        flex-shrink: 0;
+        background: var(--oh-sage);
+        color: var(--oh-dark);
+        border-radius: 10px;
+        font-size: 1.2rem;
+    }
+
+    .oh-title {
+        margin: 0 0 5px;
+        color: var(--oh-dark);
+        font-size: 1.4rem;
+        font-weight: 800;
+    }
+
+    .oh-subtitle {
+        margin: 0;
+        color: #706D65;
+        font-size: .82rem;
+        line-height: 1.5;
+    }
+
+    /* ==================== NÚT CHỨC NĂNG ==================== */
+    .oh-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 37px;
+        padding: 8px 13px;
+        background: #FFFFFF;
+        color: var(--oh-dark);
+        border: 1px solid var(--oh-border);
+        border-radius: 7px;
+        font-size: .8rem;
+        font-weight: 650;
+        white-space: nowrap;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background .2s, color .2s;
+    }
+
+        .oh-btn:hover {
+            background: var(--oh-cream);
+            color: var(--oh-dark);
+            text-decoration: none;
+        }
+
+    .oh-btn-primary {
+        background: var(--oh-yellow);
+        border-color: var(--oh-yellow);
+        color: var(--oh-dark);
+        font-weight: 750;
+    }
+
+        .oh-btn-primary:hover {
+            background: var(--oh-brown);
+            border-color: var(--oh-brown);
+            color: #FFFFFF;
+        }
+
+    .oh-btn-secondary {
+        background: #E4E8DB;
+        border-color: var(--oh-border);
+    }
+
+    .oh-btn:focus-visible,
+    .oh-tab:focus-visible {
+        outline: 2px solid var(--oh-brown);
+        outline-offset: 3px;
+    }
+
+    /* ==================== TAB LỌC TRẠNG THÁI ==================== */
+    .oh-tabs {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 7px;
+        padding: 11px;
+        margin-bottom: 13px;
+        background: var(--oh-card);
+        border: 1px solid var(--oh-border);
+        border-radius: 10px;
+    }
+
+    .oh-tab {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1 0 auto;
+        gap: 7px;
+        min-height: 38px;
+        padding: 8px 11px;
+        background: #F1F2E9;
+        color: var(--oh-dark);
+        border: 1px solid transparent;
+        border-radius: 7px;
+        font-size: .79rem;
+        font-weight: 650;
+        white-space: nowrap;
+        text-decoration: none;
+        transition: background .2s;
+    }
+
+        .oh-tab:hover {
+            background: var(--oh-cream);
+            color: var(--oh-dark);
+            text-decoration: none;
+        }
+
+        .oh-tab.active {
+            background: var(--oh-yellow);
+            border-color: var(--oh-yellow);
+            color: var(--oh-dark);
+            font-weight: 750;
+        }
+
+    .oh-result-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+        color: #706D65;
+        font-size: .79rem;
+    }
+
+        .oh-result-line strong {
+            color: var(--oh-dark);
+        }
+
+    .oh-refresh {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 8px;
+        color: var(--oh-brown);
+        background: transparent;
+        border: 0;
+        font-size: .78rem;
+        font-weight: 650;
+        cursor: pointer;
+    }
+
+        .oh-refresh:hover {
+            text-decoration: underline;
+        }
+
+    /* ==================== DANH SÁCH ĐƠN HÀNG ==================== */
+    .oh-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .oh-card {
+        width: 100%;
+        min-width: 0;
+        background: var(--oh-card);
+        border: 1px solid var(--oh-border);
+        border-radius: 11px;
+        box-shadow: 0 2px 8px rgba(90,79,87,.05);
+        overflow: hidden;
+        transition: box-shadow .2s;
+    }
+
+        .oh-card:hover {
+            box-shadow: 0 4px 12px rgba(90,79,87,.09);
+        }
+
+        .oh-card.is-open {
+            border-color: #AFBAAA;
+        }
+
+    .oh-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 9px;
+        padding: 12px 16px;
+        background: #E4E8DB;
+        border-bottom: 1px solid var(--oh-border);
+    }
+
+    .oh-order-identity {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .oh-order-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+        background: var(--oh-card);
+        border: 1px solid var(--oh-border);
+        border-radius: 8px;
+        color: var(--oh-brown);
+        font-size: 1rem;
+    }
+
+    .oh-order-code {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--oh-dark);
+        font-size: .94rem;
+        font-weight: 800;
+    }
+
+    .oh-order-date {
+        display: block;
+        color: #706D65;
+        font-size: .73rem;
+    }
+
+    /* ==================== TRẠNG THÁI ĐỒNG BỘ ADMIN ==================== */
+    .oh-status {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 6px 9px;
+        background: #ECECE7;
+        color: #65655D;
+        border-radius: 6px;
+        font-size: .73rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+        .oh-status.oh-pending {
+            background: #F6EAC0;
+            color: #87621E;
+        }
+
+        .oh-status.oh-preparing {
+            background: #E3EDF6;
+            color: #426785;
+        }
+
+        .oh-status.oh-shipping {
+            background: #EEE5F4;
+            color: #795590;
+        }
+
+        .oh-status.oh-completed {
+            background: #DBEBDD;
+            color: #37694B;
+        }
+
+        .oh-status.oh-cancelled {
+            background: #FAE7E3;
+            color: #A14E47;
+        }
+
+    /* ==================== THÔNG TIN SƠ BỘ ==================== */
+    .oh-overview {
+        display: grid;
+        grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) auto;
+        align-items: center;
+        gap: 18px;
+        padding: 15px 16px;
+    }
+
+    .oh-overview-info {
+        min-width: 0;
+    }
+
+    .oh-overview-name {
+        display: block;
+        margin-bottom: 7px;
+        color: var(--oh-dark);
+        font-size: .88rem;
+        font-weight: 750;
+    }
+
+    .oh-overview-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 7px 12px;
+        color: #706D65;
+        font-size: .75rem;
+    }
+
+        .oh-overview-meta i {
+            margin-right: 4px;
+            color: var(--oh-brown);
+        }
+
+    .oh-overview-payment {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .oh-small-label {
+        display: block;
+        color: #706D65;
+        font-size: .73rem;
+    }
+
+    .oh-overview-total {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 17px;
+    }
+
+    .oh-overview-money {
+        text-align: right;
+    }
+
+    .oh-total-money {
+        display: block;
+        margin-top: 4px;
+        color: var(--oh-brown);
+        font-size: 1.13rem;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .oh-detail-button {
+        min-width: 115px;
+    }
+
+        .oh-detail-button i {
+            transition: transform .2s;
+        }
+
+    .oh-card.is-open .oh-detail-button {
+        background: var(--oh-cream);
+        border-color: var(--oh-sage);
+        color: var(--oh-dark);
+    }
+
+    .oh-card.is-open .oh-detail-chevron {
+        transform: rotate(180deg);
+    }
+
+    /* ==================== KHUNG CHI TIẾT THU GỌN ==================== */
+    .oh-detail {
+        border-top: 1px solid var(--oh-border);
+        background: var(--oh-card);
+        animation: ohShowDetail .2s ease;
+    }
+
+    @@keyframes ohShowDetail {
+        from {
+            opacity: 0;
+            transform: translateY(-4px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .oh-section-title {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin: 0 0 15px;
+        color: var(--oh-dark);
+        font-size: .88rem;
+        font-weight: 750;
+    }
+
+        .oh-section-title i {
+            color: var(--oh-brown);
+        }
+
+    /* ==================== TIẾN TRÌNH ĐƠN HÀNG ==================== */
+    .oh-progress-section {
+        padding: 18px 20px;
+        border-bottom: 1px solid var(--oh-border);
+    }
+
+    .oh-progress {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        margin-top: 4px;
+    }
+
+    .oh-step {
+        position: relative;
+        min-width: 0;
+        text-align: center;
+    }
+
+        .oh-step::before {
+            content: "";
+            position: absolute;
+            top: 21px;
+            left: -50%;
+            width: 100%;
+            height: 3px;
+            background: #E1E3DA;
+            z-index: 0;
+        }
+
+        .oh-step:first-child::before {
+            display: none;
+        }
+
+        .oh-step.is-done::before,
+        .oh-step.is-current::before {
+            background: #859D7D;
+        }
+
+    .oh-step-icon {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 43px;
+        height: 43px;
+        margin: 0 auto 8px;
+        background: #E8E9DF;
+        color: var(--oh-grey);
+        border: 3px solid var(--oh-card);
+        border-radius: 50%;
+        font-size: 1rem;
+    }
+
+    .oh-step.is-done .oh-step-icon {
+        background: #859D7D;
+        color: #FFFFFF;
+    }
+
+    .oh-step.is-current .oh-step-icon {
+        background: var(--oh-yellow);
+        color: var(--oh-dark);
+        box-shadow: 0 0 0 3px rgba(231,198,105,.2);
+    }
+
+    .oh-step.is-current:last-child .oh-step-icon {
+        background: #859D7D;
+        color: #FFFFFF;
+    }
+
+    .oh-step-label {
+        display: block;
+        padding: 0 3px;
+        color: var(--oh-grey);
+        font-size: .78rem;
+        line-height: 1.5;
+        font-weight: 600;
+    }
+
+    .oh-step.is-current .oh-step-label,
+    .oh-step.is-done .oh-step-label {
+        color: var(--oh-dark);
+        font-weight: 750;
+    }
+
+    .oh-step-note {
+        display: block;
+        margin-top: 4px;
+        color: #8E8C80;
+        font-size: .69rem;
+    }
+
+    .oh-progress-description {
+        margin: 15px 0 0;
+        padding: 10px 12px;
+        background: #F1F2E9;
+        border-radius: 7px;
+        text-align: center;
+        color: #706D65;
+        font-size: .78rem;
+        line-height: 1.6;
+    }
+
+    /* ==================== ĐƠN HÀNG ĐÃ HỦY ==================== */
+    .oh-cancel-notice {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 14px;
+        background: #FAE7E3;
+        color: #A14E47;
+        border: 1px solid #EBC4BD;
+        border-radius: 8px;
+    }
+
+        .oh-cancel-notice > i {
+            font-size: 1.45rem;
+            flex-shrink: 0;
+        }
+
+        .oh-cancel-notice strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: .86rem;
+        }
+
+        .oh-cancel-notice p {
+            margin: 0;
+            font-size: .77rem;
+            line-height: 1.6;
+        }
+
+    /* ==================== DANH SÁCH SẢN PHẨM ==================== */
+    .oh-products {
+        min-width: 0;
+    }
+
+    .oh-products-title {
+        padding: 15px 18px 0;
+    }
+
+    .oh-products-heading,
+    .oh-product-row {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) 90px 125px;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .oh-products-heading {
+        padding: 10px 18px;
+        background: #F1F2E9;
+        border-top: 1px solid var(--oh-border);
+        border-bottom: 1px solid var(--oh-border);
+        color: var(--oh-dark);
+        font-size: .77rem;
+        font-weight: 750;
+    }
+
+    .oh-product-row {
+        padding: 12px 18px;
+        border-bottom: 1px solid #E8E9DF;
+    }
+
+        .oh-product-row:nth-child(even) {
+            background: #FAFAF4;
+        }
+
+        .oh-product-row:last-child {
+            border-bottom: 0;
+        }
+
+    .oh-product-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .oh-product-image {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 67px;
+        height: 67px;
+        flex-shrink: 0;
+        background: #E4E8DB;
+        border: 1px solid var(--oh-border);
+        border-radius: 8px;
+        color: #859D7D;
+        font-size: 1.5rem;
+        overflow: hidden;
+    }
+
+        .oh-product-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .oh-product-detail {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .oh-product-name {
+        display: block;
+        margin-bottom: 5px;
+        color: var(--oh-dark);
+        font-size: .86rem;
+        font-weight: 750;
+        overflow-wrap: anywhere;
+    }
+
+    .oh-product-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+
+    .oh-option {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 7px;
+        background: #F1F2E9;
+        color: var(--oh-dark);
+        border: 1px solid #E1E3DA;
+        border-radius: 5px;
+        font-size: .7rem;
+        white-space: nowrap;
+    }
+
+    .oh-topping {
+        display: block;
+        margin-top: 5px;
+        color: #706D65;
+        font-size: .75rem;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+    }
+
+    .oh-product-note {
+        display: block;
+        margin-top: 5px;
+        color: var(--oh-brown);
+        font-size: .74rem;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+    }
+
+    .oh-product-quantity {
+        text-align: center;
+        color: var(--oh-dark);
+        font-size: .85rem;
+        font-weight: 700;
+    }
+
+    .oh-product-price {
+        text-align: right;
+        color: var(--oh-brown);
+        font-size: .87rem;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .oh-items-empty {
+        padding: 25px 15px;
+        color: #706D65;
+        text-align: center;
+        font-size: .8rem;
+    }
+
+    /* ==================== THÔNG TIN GIAO HÀNG ==================== */
+    .oh-summary {
+        display: grid;
+        grid-template-columns: minmax(0,1.3fr) minmax(0,1fr);
+        gap: 23px;
+        padding: 17px 18px;
+        background: #FBFAF3;
+        border-top: 1px solid var(--oh-border);
+    }
+
+    .oh-delivery-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        margin-bottom: 9px;
+        color: #706D65;
+        font-size: .79rem;
+        line-height: 1.6;
+    }
+
+        .oh-delivery-row > i {
+            width: 15px;
+            flex-shrink: 0;
+            margin-top: 3px;
+            color: var(--oh-brown);
+            text-align: center;
+        }
+
+        .oh-delivery-row > span {
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .oh-delivery-row strong {
+            color: var(--oh-dark);
+        }
+
+        .oh-delivery-row:last-child {
+            margin-bottom: 0;
+        }
+
+    /* ==================== CHI TIẾT THANH TOÁN ==================== */
+    .oh-total-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 9px;
+        color: #706D65;
+        font-size: .8rem;
+    }
+
+        .oh-total-row strong {
+            color: var(--oh-dark);
+            white-space: nowrap;
+        }
+
+        .oh-total-row.oh-discount strong {
+            color: #37694B;
+        }
+
+    .oh-final-total {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-top: 12px;
+        margin-top: 10px;
+        border-top: 1px dashed var(--oh-border);
+        color: var(--oh-dark);
+        font-size: .86rem;
+        font-weight: 750;
+    }
+
+        .oh-final-total strong {
+            color: var(--oh-brown);
+            font-size: 1.3rem;
+            font-weight: 850;
+            white-space: nowrap;
+        }
+
+    .oh-payment-notice {
+        margin-top: 11px;
+        padding: 9px 11px;
+        background: #F6EAC0;
+        color: #87621E;
+        border: 1px solid #E7C669;
+        border-radius: 7px;
+        font-size: .75rem;
+        line-height: 1.6;
+    }
+
+    /* ==================== NÚT CUỐI CHI TIẾT ==================== */
+    .oh-detail-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--oh-border);
+    }
+
+    /* ==================== KHÔNG CÓ ĐƠN HÀNG ==================== */
+    .oh-empty {
+        padding: 40px 18px;
+        background: var(--oh-card);
+        border: 1px solid var(--oh-border);
+        border-radius: 11px;
+        text-align: center;
+    }
+
+    .oh-empty-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 70px;
+        height: 70px;
+        margin: 0 auto 15px;
+        background: #E4E8DB;
+        color: var(--oh-grey);
+        border-radius: 50%;
+        font-size: 1.8rem;
+    }
+
+    .oh-empty h4 {
+        margin-bottom: 8px;
+        color: var(--oh-dark);
+        font-size: 1rem;
+        font-weight: 750;
+    }
+
+    .oh-empty p {
+        margin-bottom: 17px;
+        color: #706D65;
+        font-size: .82rem;
+    }
+
+    .oh-empty-actions {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    /* ==================== RESPONSIVE LAPTOP ==================== */
+    @@media (max-width: 1199.98px) {
+        .oh-overview {
+            gap: 12px;
+            grid-template-columns: minmax(0,1fr) minmax(0,.8fr) auto;
+        }
+
+        .oh-overview-total {
+            gap: 10px;
+        }
+
+        .oh-tab {
+            font-size: .75rem;
+            padding: 8px 9px;
+        }
+
+        .oh-total-money {
+            font-size: 1.05rem;
+        }
+    }
+
+    /* ==================== RESPONSIVE TABLET ==================== */
+    @@media (max-width: 991.98px) {
+        .oh-overview {
+            grid-template-columns: minmax(0,1fr) auto;
+        }
+
+        .oh-overview-payment {
+            grid-column: 1;
+        }
+
+        .oh-overview-total {
+            grid-column: 2;
+            grid-row: 1 / 3;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        .oh-summary {
+            gap: 15px;
+        }
+    }
+
+    /* ==================== RESPONSIVE ĐIỆN THOẠI ==================== */
+    @@media (max-width: 767.98px) {
+        .oh-page {
+            margin: 15px auto 25px;
+            padding: 0 5px;
+        }
+
+        .oh-header {
+            margin-bottom: 13px;
+        }
+
+        .oh-heading {
+            gap: 9px;
+        }
+
+        .oh-heading-icon {
+            width: 40px;
+            height: 40px;
+            font-size: 1rem;
+        }
+
+        .oh-title {
+            font-size: 1.15rem;
+        }
+
+        .oh-subtitle {
+            font-size: .74rem;
+        }
+
+        .oh-tabs {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 6px;
+            padding: 9px;
+            scrollbar-width: thin;
+        }
+
+        .oh-tab {
+            flex: 0 0 auto;
+            min-height: 35px;
+            font-size: .74rem;
+        }
+
+        .oh-card-header {
+            padding: 11px 12px;
+        }
+
+        .oh-order-icon {
+            width: 33px;
+            height: 33px;
+        }
+
+        .oh-order-code {
+            font-size: .85rem;
+        }
+
+        .oh-order-date {
+            font-size: .68rem;
+        }
+
+        .oh-status {
+            padding: 5px 7px;
+            font-size: .68rem;
+        }
+
+        .oh-overview {
+            padding: 13px 12px;
+            gap: 11px;
+        }
+
+        .oh-overview-name {
+            font-size: .82rem;
+        }
+
+        .oh-overview-meta {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 5px;
+            font-size: .72rem;
+        }
+
+        .oh-detail-button {
+            min-width: 0;
+            font-size: .73rem;
+            padding: 7px 9px;
+        }
+
+        .oh-total-money {
+            font-size: 1rem;
+        }
+
+        .oh-progress-section {
+            padding: 15px 9px;
+        }
+
+        .oh-step-icon {
+            width: 35px;
+            height: 35px;
+            font-size: .84rem;
+        }
+
+        .oh-step::before {
+            top: 17px;
+            height: 2px;
+        }
+
+        .oh-step-label {
+            font-size: .67rem;
+        }
+
+        .oh-step-note {
+            font-size: .63rem;
+        }
+
+        .oh-progress-description {
+            font-size: .73rem;
+        }
+
+        .oh-products-title {
+            padding: 13px 12px 0;
+        }
+
+        .oh-products-heading {
+            display: none;
+        }
+
+        .oh-product-row {
+            grid-template-columns: minmax(0,1fr) auto;
+            gap: 8px;
+            padding: 12px;
+        }
+
+        .oh-product-info {
+            grid-column: 1 / -1;
+            gap: 10px;
+        }
+
+        .oh-product-image {
+            width: 57px;
+            height: 57px;
+        }
+
+        .oh-product-name {
+            font-size: .81rem;
+        }
+
+        .oh-product-quantity {
+            text-align: left;
+            padding-left: 67px;
+            font-size: .77rem;
+        }
+
+        .oh-product-price {
+            font-size: .84rem;
+        }
+
+        .oh-summary {
+            grid-template-columns: minmax(0,1fr);
+            gap: 15px;
+            padding: 14px 12px;
+        }
+
+        .oh-summary-payment {
+            padding-top: 13px;
+            border-top: 1px dashed var(--oh-border);
+        }
+
+        .oh-final-total strong {
+            font-size: 1.15rem;
+        }
+
+        .oh-detail-footer {
+            padding: 11px 12px;
+        }
+
+            .oh-detail-footer .oh-btn {
+                flex: 1 0 auto;
+                font-size: .74rem;
+            }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .oh-detail {
+            animation: none;
+        }
+
+        .oh-card,
+        .oh-btn,
+        .oh-detail-button i {
+            transition: none;
+        }
+    }
+</style>
+
+<div class="oh-page" id="orderHistoryPage">
+    <!-- ==================== TIÊU ĐỀ TRANG ==================== -->
+    <header class="oh-header">
+        <div class="oh-heading">
+            <span class="oh-heading-icon">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+            </span>
+            <div>
+                <h1 class="oh-title">Lịch sử đơn hàng</h1>
+                <p class="oh-subtitle">
+                    Quản lý và theo dõi các đơn hàng của bạn.
+                </p>
+            </div>
+        </div>
+        <a href="@Url.Action("Index", "SanPham")"
+           class="oh-btn oh-btn-primary">
+            <i class="fa-solid fa-mug-hot"></i>
+            Tiếp tục mua hàng
+        </a>
+    </header>
+
+    @if (TempData["ReceiptError"] is string receiptError)
+    {
+        <p class="alert alert-warning" role="alert">@receiptError</p>
+    }
+
+    <!-- ==================== TAB TRẠNG THÁI ==================== -->
+    <nav class="oh-tabs" aria-label="Lọc trạng thái đơn hàng">
+        @foreach (var tab in tabs)
+        {
+            <a href="@Url.Action("LichSuDonHang", "DonHang",
+                new { trangThai = tab.Value })"
+               class="oh-tab @(currentStatus == tab.Value ? "active" : "")"
+               aria-current="@(currentStatus == tab.Value ? "page" : null)">
+                <i class="@tab.Icon" aria-hidden="true"></i>
+                @tab.Text
+            </a>
+        }
+    </nav>
+
+    <!-- ==================== SỐ LƯỢNG ĐƠN HÀNG ==================== -->
+    <div class="oh-result-line">
+        <span>
+            Hiển thị <strong>@danhSach.Count đơn hàng</strong>
+        </span>
+        <button type="button" id="ohRefreshButton" class="oh-refresh">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            Cập nhật trạng thái
+        </button>
+    </div>
+
+    <!-- ==================== DANH SÁCH ĐƠN HÀNG ==================== -->
+    @if (danhSach.Any())
+    {
+        <div class="oh-list">
+            @foreach (var order in danhSach)
+            {
+                string st = NormalizeStatus(order.status);
+                string ps = OrderPaymentHelper.PaymentStatus(order);
+                bool customerReceived = OrderPaymentHelper.HasCustomerReceipt(order);
+
+                bool isCancelled = st == "cancelled";
+
+                int currentStep = Array.FindIndex(
+                    steps, s => s.Value == st);
+
+                int totalQuantity = order.order_items != null
+                    ? order.order_items.Sum(i => i.quantity)
+                    : 0;
+
+                int totalItems = order.order_items != null
+                    ? order.order_items.Count()
+                    : 0;
+
+                decimal calcShipping = Math.Max(
+                    0m,
+                    order.total -
+                    Math.Max(0m, order.subtotal - order.discount_amount));
+
+                string detailId = "oh-detail-" + order.id;
+                string buttonId = "oh-button-" + order.id;
+
+                string receiptUrl = Url.Action(
+                    "Success",
+                    "ThanhToan",
+                    new { id = order.id });
+
+                <article class="oh-card"
+                         id="order-@order.id"
+                         data-order-id="@order.id">
+
+                    <!-- ==================== MÃ ĐƠN VÀ TRẠNG THÁI ==================== -->
+                    <div class="oh-card-header">
+                        <div class="oh-order-identity">
+                            <span class="oh-order-icon">
+                                <i class="fa-solid fa-receipt"></i>
                             </span>
-                            <span class="text-muted small ml-md-2">
-                                <i class="far fa-clock mr-1"></i>@order.created_at.ToString("dd/MM/yyyy HH:mm")
+                            <div>
+                                <strong class="oh-order-code">
+                                    Đơn hàng #DH@(order.id)
+                                </strong>
+                                <span class="oh-order-date">
+                                    <i class="fa-regular fa-calendar mr-1"></i>
+                                    @order.created_at.ToString("dd/MM/yyyy HH:mm")
+                                </span>
+                            </div>
+                        </div>
+                        <span class="oh-status @OrderStatusTone(st)">
+                            <i class="@OrderStatusIcon(st)"></i>
+                            @OrderStatusLabel(st)
+                        </span>
+                    </div>
+
+                    <!-- ==================== THÔNG TIN SƠ BỘ ==================== -->
+                    <div class="oh-overview">
+                        <div class="oh-overview-info">
+                            <strong class="oh-overview-name">
+                                @order.receiver_name
+                            </strong>
+                            <div class="oh-overview-meta">
+                                <span>
+                                    <i class="fa-solid fa-bag-shopping"></i>
+                                    @totalQuantity món
+                                </span>
+                                <span>
+                                    <i class="fa-solid fa-list"></i>
+                                    @totalItems dòng sản phẩm
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Trạng thái thanh toán -->
+                        <div class="oh-overview-payment">
+                            @PaymentBadge(ps)
+                            <span class="oh-small-label">
+                                @PaymentMethodLabel(order.payment_method)
                             </span>
                         </div>
-                        <div class="d-flex align-items-center flex-wrap gap-2">
-                            <!-- Badge thanh toán -->
-                            @if (ps == "paid")
-                            {
-                                <span class="badge badge-success px-2 py-1">
-                                    <i class="fas fa-check-circle mr-1"></i>Đã thanh toán
+
+                        <!-- Tổng tiền và nút xem chi tiết -->
+                        <div class="oh-overview-total">
+                            <div class="oh-overview-money">
+                                <span class="oh-small-label">
+                                    Tổng thanh toán
                                 </span>
+                                <strong class="oh-total-money">
+                                    @order.total.ToString("N0", viCulture) ₫
+                                </strong>
+                            </div>
+
+                            <button type="button"
+                                    id="@buttonId"
+                                    class="oh-btn oh-btn-primary oh-detail-button"
+                                    data-target="@detailId"
+                                    aria-expanded="false"
+                                    aria-controls="@detailId">
+                                <span class="oh-detail-button-text">
+                                    Xem chi tiết
+                                </span>
+                                <i class="fa-solid fa-chevron-down oh-detail-chevron"
+                                   aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    @if (OrderPaymentHelper.IsDelivered(order))
+                    {
+                        <div class="oh-detail-footer">
+                            @if (customerReceived)
+                            {
+                                <span class="oh-small-label"><i class="fa-solid fa-check mr-1" aria-hidden="true"></i> Đã nhận món</span>
                             }
                             else
                             {
-                                <span class="badge badge-warning px-2 py-1 text-dark">
-                                    <i class="fas fa-hourglass-half mr-1"></i>Chưa thanh toán
-                                </span>
-                            }
-
-                            <!-- Badge trạng thái đơn -->
-                            @switch (st)
-                            {
-                                case "new":
-                                    <span class="badge badge-info px-2 py-1">Đơn mới</span>
-                                    break;
-                                case "processing":
-                                    <span class="badge badge-primary px-2 py-1">Đang xử lý</span>
-                                    break;
-                                case "completed":
-                                    <span class="badge badge-success px-2 py-1">Hoàn thành</span>
-                                    break;
-                                case "cancelled":
-                                    <span class="badge badge-secondary px-2 py-1">Đã hủy</span>
-                                    break;
-                                default:
-                                    <span class="badge badge-light border px-2 py-1">@order.status</span>
-                                    break;
-                            }
-                        </div>
-                    </div>
-
-                    <!-- Card Body -->
-                    <div class="card-body p-3 p-md-4">
-                        <!-- Danh sách món tóm tắt -->
-                        <div class="mb-3">
-                            @foreach (var item in order.order_items)
-                            {
-                                <div class="d-flex justify-content-between align-items-start py-2" style="border-bottom: 1px solid rgba(0,0,0,.04);">
-                                    <div class="pr-3">
-                                        <div class="font-weight-bold text-dark">
-                                            @item.quantity x @item.product_name_snapshot
-                                            <span class="badge badge-light border text-muted ml-1">Size @item.size_name_snapshot</span>
-                                        </div>
-                                        <div class="small text-muted">
-                                            <span>@item.sugar_level% đường, @item.ice_level% đá</span>
-                                            @if (item.order_item_toppings != null && item.order_item_toppings.Any())
-                                            {
-                                                <span> | Topping: @string.Join(", ", item.order_item_toppings.Select(t => t.topping_name_snapshot))</span>
-                                            }
-                                        </div>
-                                    </div>
-                                    <div class="text-right font-weight-bold text-dark text-nowrap">
-                                        @item.line_total.ToString("N0", viCulture) ₫
-                                    </div>
-                                </div>
-                            }
-                        </div>
-
-                        <!-- Thông tin nhận hàng & Tổng tiền -->
-                        <div class="row align-items-end pt-2">
-                            <div class="col-md-7 mb-3 mb-md-0">
-                                <div class="small text-muted">
-                                    <div><i class="fas fa-user mr-1 text-secondary"></i>Người nhận: <strong>@order.receiver_name</strong> (@order.phone)</div>
-                                    <div><i class="fas fa-map-marker-alt mr-1 text-danger"></i>Giao đến: @order.delivery_address</div>
-                                    <div><i class="fas fa-money-bill-wave mr-1 text-success"></i>Phương thức: @(order.payment_method == "COD" ? "Tiền mặt (COD)" : (order.payment_method == "BANK_QR" ? "Chuyển khoản VietQR" : "Thẻ"))</div>
-                                </div>
-                            </div>
-                            <div class="col-md-5 text-md-right">
-                                @if (order.discount_amount > 0)
+                                using (Html.BeginForm("ConfirmReceipt", "DonHang", new { id = order.id, fromHistory = true, trangThai = currentStatus }, FormMethod.Post))
                                 {
-                                    <div class="small text-success mb-1">
-                                        Giảm giá @(order.promotions != null ? $"({order.promotions.code})" : ""): -@order.discount_amount.ToString("N0", viCulture) ₫
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="oh-btn oh-btn-primary"><i class="fa-solid fa-check" aria-hidden="true"></i> Đã nhận món</button>
+                                }
+                            }
+                        </div>
+                    }
+
+                    <!-- ==================== CHI TIẾT ĐƠN HÀNG ==================== -->
+                    <!-- Mặc định ẩn toàn bộ thông tin chi tiết -->
+                    <div class="oh-detail"
+                         id="@detailId"
+                         role="region"
+                         aria-labelledby="@buttonId"
+                         hidden>
+
+                        <!-- ==================== TIẾN TRÌNH ĐƠN HÀNG ==================== -->
+                        <section class="oh-progress-section">
+                            <h3 class="oh-section-title">
+                                <i class="fa-solid fa-route"></i>
+                                Tiến trình đơn hàng
+                            </h3>
+
+                            @if (isCancelled)
+                            {
+                                <div class="oh-cancel-notice">
+                                    <i class="fa-regular fa-circle-xmark"></i>
+                                    <div>
+                                        <strong>Đơn hàng đã bị hủy</strong>
+                                        <p>@OrderStatusDescription(st)</p>
+                                    </div>
+                                </div>
+                            }
+                            else if (currentStep >= 0)
+                            {
+                                <div class="oh-progress">
+                                    @for (int i = 0; i < steps.Length; i++)
+                                    {
+                                        string stepClass = i < currentStep
+                                            ? "is-done"
+                                            : i == currentStep
+                                                ? "is-current"
+                                                : "";
+
+                                        <div class="oh-step @stepClass"
+                                             aria-current="@(i == currentStep ? "step" : null)">
+                                            <span class="oh-step-icon">
+                                                <i class="@(i < currentStep
+                                                    ? "fa-solid fa-check"
+                                                    : steps[i].Icon)">
+                                                </i>
+                                            </span>
+                                            <span class="oh-step-label">
+                                                @steps[i].Text
+                                            </span>
+                                            <span class="oh-step-note">
+                                                @(i < currentStep
+                                                    ? "Đã xử lý"
+                                                    : i == currentStep
+                                                        ? st == "completed"
+                                                            ? "Đã hoàn tất"
+                                                            : "Hiện tại"
+                                                        : "Chưa đến")
+                                            </span>
+                                        </div>
+                                    }
+                                </div>
+                                <p class="oh-progress-description">
+                                    <i class="@OrderStatusIcon(st) mr-1"></i>
+                                    @OrderStatusDescription(st)
+                                </p>
+                            }
+                            else
+                            {
+                                <p class="oh-progress-description">
+                                    @OrderStatusDescription(st)
+                                </p>
+                            }
+                        </section>
+
+                        <!-- ==================== DANH SÁCH TOÀN BỘ MÓN ==================== -->
+                        <section class="oh-products">
+                            <div class="oh-products-title">
+                                <h3 class="oh-section-title">
+                                    <i class="fa-solid fa-mug-hot"></i>
+                                    Danh sách món đã đặt
+                                </h3>
+                            </div>
+
+                            <div class="oh-products-heading">
+                                <span>Sản phẩm và tùy chọn</span>
+                                <span class="text-center">Số lượng</span>
+                                <span class="text-right">Thành tiền</span>
+                            </div>
+
+                            @if (order.order_items != null &&
+                                 order.order_items.Any())
+                            {
+                                foreach (var item in order.order_items)
+                                {
+                                    string productImage = null;
+
+                                    productImages.TryGetValue(
+                                        item.product_id,
+                                        out productImage);
+
+                                    <div class="oh-product-row">
+                                        <div class="oh-product-info">
+
+                                            <!-- Hình ảnh sản phẩm -->
+                                            <div class="oh-product-image">
+                                                @if (ProductImageHelper.HasValidImage(productImage))
+                                                {
+                                                    <img data-src="@ProductImageHelper.ResolveUrl(Url, productImage)"
+                                                         alt="@item.product_name_snapshot"
+                                                         class="oh-lazy-image"
+                                                         hidden />
+
+                                                    <i class="fa-solid fa-mug-hot oh-image-placeholder">
+                                                    </i>
+                                                }
+                                                else
+                                                {
+                                                    <i class="fa-solid fa-mug-hot"></i>
+                                                }
+                                            </div>
+
+                                            <!-- Tên và tùy chọn sản phẩm -->
+                                            <div class="oh-product-detail">
+                                                <strong class="oh-product-name">
+                                                    @item.product_name_snapshot
+                                                </strong>
+
+                                                <div class="oh-product-options">
+                                                    @if (!string.IsNullOrWhiteSpace(item.size_name_snapshot))
+                                                    {
+                                                        <span class="oh-option">
+                                                            Size @item.size_name_snapshot
+                                                        </span>
+                                                    }
+                                                    <span class="oh-option">
+                                                        Đường @(item.sugar_level)%
+                                                    </span>
+                                                    <span class="oh-option">
+                                                        Đá @(item.ice_level)%
+                                                    </span>
+                                                </div>
+
+                                                <!-- Topping -->
+                                                @if (item.order_item_toppings != null &&
+                                                     item.order_item_toppings.Any())
+                                                {
+                                                    <span class="oh-topping">
+                                                        <strong>Topping:</strong>
+                                                        @string.Join(", ",
+                                                                 item.order_item_toppings.Select(t =>
+                                                                     t.topping_name_snapshot +
+                                                                     " ×" + t.quantity +
+                                                                     " (" +
+                                                                     t.unit_price.ToString("N0", viCulture) +
+                                                                     " ₫)"))
+                                                    </span>
+                                                }
+
+                                                <!-- Ghi chú của khách hàng -->
+                                                @if (!string.IsNullOrWhiteSpace(item.note))
+                                                {
+                                                    <span class="oh-product-note">
+                                                        <i class="fa-regular fa-note-sticky mr-1"></i>
+                                                        Ghi chú: @item.note
+                                                    </span>
+                                                }
+                                            </div>
+                                        </div>
+
+                                        <!-- Số lượng sản phẩm -->
+                                        <div class="oh-product-quantity">
+                                            ×@item.quantity
+                                        </div>
+
+                                        <!-- Thành tiền -->
+                                        <div class="oh-product-price">
+                                            @item.line_total.ToString("N0", viCulture) ₫
+                                        </div>
                                     </div>
                                 }
-                                <div class="small text-muted mb-1">
-                                    Phí giao hàng: @calcShipping.ToString("N0", viCulture) ₫
-                                </div>
-                                <div class="font-weight-bold text-dark" style="font-size: 1.15rem;">
-                                    Tổng thanh toán: <span class="text-danger">@order.total.ToString("N0", viCulture) ₫</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Card Footer: Nút bấm & Liên kết biên lai, vòng quay -->
-                    <div class="card-footer bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2"
-                         style="border-top: 1px dashed var(--border);">
-                        <div>
-                            @if (qualifiesForWheel)
-                            {
-                                <span class="badge badge-warning text-dark px-2 py-1">
-                                    <i class="fas fa-gift mr-1"></i>Đơn hàng đủ điều kiện quay thưởng (≥ 120k)
-                                </span>
                             }
+                            else
+                            {
+                                <div class="oh-items-empty">
+                                    Không tìm thấy sản phẩm trong đơn hàng.
+                                </div>
+                            }
+                        </section>
+
+                        <!-- ==================== GIAO HÀNG VÀ THANH TOÁN ==================== -->
+                        <div class="oh-summary">
+
+                            <!-- Thông tin người nhận -->
+                            <section class="oh-summary-delivery">
+                                <h3 class="oh-section-title">
+                                    <i class="fa-solid fa-location-dot"></i>
+                                    Thông tin giao hàng
+                                </h3>
+
+                                <div class="oh-delivery-row">
+                                    <i class="fa-regular fa-user"></i>
+                                    <span>
+                                        Người nhận:
+                                        <strong>@order.receiver_name</strong>
+                                    </span>
+                                </div>
+                                <div class="oh-delivery-row">
+                                    <i class="fa-solid fa-phone"></i>
+                                    <span>
+                                        Điện thoại:
+                                        <strong>@order.phone</strong>
+                                    </span>
+                                </div>
+                                <div class="oh-delivery-row">
+                                    <i class="fa-solid fa-map-location-dot"></i>
+                                    <span>
+                                        Địa chỉ: @order.delivery_address
+                                    </span>
+                                </div>
+                                <div class="oh-delivery-row">
+                                    <i class="fa-regular fa-credit-card"></i>
+                                    <span>
+                                        Phương thức:
+                                        <strong>
+                                            @PaymentMethodLabel(order.payment_method)
+                                        </strong>
+                                    </span>
+                                </div>
+                                <div class="oh-delivery-row">
+                                    <i class="fa-solid fa-wallet"></i>
+                                    <span>
+                                        Thanh toán:
+                                        @PaymentBadge(ps)
+                                    </span>
+                                </div>
+
+                                @if (isCancelled && ps == "paid")
+                                {
+                                    <div class="oh-payment-notice">
+                                        <i class="fa-solid fa-circle-info mr-1"></i>
+                                        Đơn hàng đã thanh toán nhưng bị hủy.
+                                        Vui lòng liên hệ cửa hàng để kiểm tra việc hoàn tiền.
+                                    </div>
+                                }
+                            </section>
+
+                            <!-- Chi tiết tổng tiền -->
+                            <section class="oh-summary-payment">
+                                <h3 class="oh-section-title">
+                                    <i class="fa-solid fa-file-invoice-dollar"></i>
+                                    Chi tiết thanh toán
+                                </h3>
+
+                                <div class="oh-total-row">
+                                    <span>Tiền hàng</span>
+                                    <strong>
+                                        @order.subtotal.ToString("N0", viCulture) ₫
+                                    </strong>
+                                </div>
+                                <div class="oh-total-row oh-discount">
+                                    <span>
+                                        Giảm giá
+                                        @(order.promotions != null
+                                            ? "(" + order.promotions.code + ")"
+                                            : "")
+                                    </span>
+                                    <strong>
+                                        @(order.discount_amount > 0 ? "-" : "")
+                                        @order.discount_amount.ToString("N0", viCulture) ₫
+                                    </strong>
+                                </div>
+                                <div class="oh-total-row">
+                                    <span>Phí giao hàng</span>
+                                    <strong>
+                                        @calcShipping.ToString("N0", viCulture) ₫
+                                    </strong>
+                                </div>
+                                <div class="oh-final-total">
+                                    <span>Tổng thanh toán</span>
+                                    <strong>
+                                        @order.total.ToString("N0", viCulture) ₫
+                                    </strong>
+                                </div>
+                            </section>
                         </div>
-                        <div class="d-flex flex-wrap align-items-center gap-2">
-                            <!-- Liên kết biên lai hóa đơn chính thức -->
-                            <a href="@Url.Action("Success", "ThanhToan", new { id = order.id })"
-                               class="btn btn-outline-secondary btn-sm rounded-pill px-3"
-                               title="Xem biên lai chi tiết của đơn hàng">
-                                <i class="fas fa-file-invoice mr-1 text-primary"></i> Xem biên lai
+
+                        <!-- ==================== NÚT CHỨC NĂNG ==================== -->
+                        <div class="oh-detail-footer">
+                            <button type="button"
+                                    class="oh-btn oh-collapse-button"
+                                    data-target="@detailId">
+                                <i class="fa-solid fa-chevron-up"></i>
+                                Thu gọn
+                            </button>
+
+                            <a href="@receiptUrl"
+                               class="oh-btn oh-btn-secondary">
+                                <i class="fa-solid fa-file-invoice"></i>
+                                Xem biên lai
                             </a>
 
-                            <!-- Liên kết vòng quay thưởng trực tiếp nếu đủ điều kiện -->
-                            @if (qualifiesForWheel)
-                            {
-                                <a href="@Url.Action("Success", "ThanhToan", new { id = order.id })#wheelSection"
-                                   class="btn btn-warning btn-sm rounded-pill font-weight-bold px-3 text-dark"
-                                   title="Vào quay thưởng để nhận thêm voucher">
-                                    🎡 Vòng quay may mắn
-                                </a>
-                            }
-
-                            <!-- Nút đặt thêm món -->
-                            <a href="@Url.Action("Index", "SanPham")" class="btn btn-ts btn-sm px-3">
-                                <i class="fas fa-redo mr-1"></i> Chọn thêm món
+                            <a href="@Url.Action("Index", "SanPham")"
+                               class="oh-btn oh-btn-primary">
+                                <i class="fa-solid fa-mug-hot"></i>
+                                Chọn thêm món
                             </a>
                         </div>
                     </div>
-                </div>
+                </article>
             }
         </div>
     }
     else
     {
-        <!-- Khi không có đơn hàng -->
-        <div class="card border-0 shadow-sm text-center py-5" style="border-radius: 16px; background: #FFFDF8; border: 1px solid var(--border) !important;">
-            <div class="card-body">
-                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
-                     style="width: 80px; height: 80px; background: rgba(188,106,82,.1); color: var(--accent-2); font-size: 2.2rem;">
-                    <i class="fas fa-receipt"></i>
-                </div>
-                <h5 class="font-weight-bold" style="color: var(--heading);">Chưa có đơn hàng nào</h5>
-                <p class="text-muted small mb-4">
-                    @(string.IsNullOrEmpty(currentStatus)
-                        ? "Bạn chưa thực hiện đơn đặt hàng nào tại MilkTea Store."
-                        : "Không tìm thấy đơn hàng nào ở trạng thái này.")
-                </p>
-                <a href="@Url.Action("Index", "SanPham")" class="btn btn-ts px-4">
-                    <i class="fas fa-mug-hot mr-1"></i> Khám phá thực đơn ngay
+        <!-- ==================== KHÔNG CÓ ĐƠN HÀNG ==================== -->
+        <div class="oh-empty">
+            <div class="oh-empty-icon">
+                <i class="fa-solid fa-receipt"></i>
+            </div>
+            <h4>
+                @(string.IsNullOrEmpty(currentStatus)
+                    ? "Bạn chưa có đơn hàng nào"
+                    : "Không tìm thấy đơn hàng")
+            </h4>
+            <p>
+                @(string.IsNullOrEmpty(currentStatus)
+                    ? "Hãy lựa chọn thức uống yêu thích và đặt hàng ngay."
+                    : "Hiện tại chưa có đơn hàng thuộc trạng thái này.")
+            </p>
+            <div class="oh-empty-actions">
+                @if (!string.IsNullOrEmpty(currentStatus))
+                {
+                    <a href="@Url.Action("LichSuDonHang", "DonHang")"
+                       class="oh-btn">
+                        <i class="fa-solid fa-layer-group"></i>
+                        Xem tất cả đơn hàng
+                    </a>
+                }
+                <a href="@Url.Action("Index", "SanPham")"
+                   class="oh-btn oh-btn-primary">
+                    <i class="fa-solid fa-mug-hot"></i>
+                    Khám phá thực đơn
                 </a>
             </div>
         </div>
     }
 </div>
+
+<script>
+    (function () {
+        "use strict";
+
+        var page = document.getElementById("orderHistoryPage");
+
+        if (!page) {
+            return;
+        }
+
+        var refreshButton = document.getElementById("ohRefreshButton");
+        var detailButtons = page.querySelectorAll(".oh-detail-button");
+        var collapseButtons = page.querySelectorAll(".oh-collapse-button");
+
+        // ==================== CHỈ TẢI ẢNH KHI MỞ CHI TIẾT ====================
+        function loadProductImages(detail) {
+            var images = detail.querySelectorAll("img[data-src]");
+
+            images.forEach(function (img) {
+                var src = img.getAttribute("data-src");
+                var placeholder = img.parentElement.querySelector(
+                    ".oh-image-placeholder"
+                );
+
+                if (!src) {
+                    return;
+                }
+
+                img.onload = function () {
+                    img.hidden = false;
+
+                    if (placeholder) {
+                        placeholder.hidden = true;
+                    }
+                };
+
+                img.onerror = function () {
+                    img.hidden = true;
+
+                    if (placeholder) {
+                        placeholder.hidden = false;
+                    }
+                };
+
+                img.removeAttribute("data-src");
+                img.src = src;
+            });
+        }
+
+        // ==================== CẬP NHẬT TRẠNG THÁI MỞ / ĐÓNG ====================
+        function setDetailState(button, isOpen) {
+            if (!button) {
+                return;
+            }
+
+            var detailId = button.getAttribute("data-target");
+            var detail = document.getElementById(detailId);
+            var card = button.closest(".oh-card");
+            var buttonText = button.querySelector(
+                ".oh-detail-button-text"
+            );
+
+            if (!detail || !card) {
+                return;
+            }
+
+            detail.hidden = !isOpen;
+            card.classList.toggle("is-open", isOpen);
+
+            button.setAttribute(
+                "aria-expanded",
+                isOpen ? "true" : "false"
+            );
+
+            if (buttonText) {
+                buttonText.textContent =
+                    isOpen ? "Thu gọn" : "Xem chi tiết";
+            }
+
+            if (isOpen) {
+                loadProductImages(detail);
+            }
+        }
+
+        // ==================== ĐÓNG CÁC ĐƠN HÀNG KHÁC ====================
+        function closeOtherDetails(currentButton) {
+            detailButtons.forEach(function (button) {
+                if (button !== currentButton) {
+                    setDetailState(button, false);
+                }
+            });
+        }
+
+        // ==================== MỞ CHI TIẾT ĐƠN HÀNG ====================
+        detailButtons.forEach(function (button) {
+            button.addEventListener("click", function () {
+                var isOpen =
+                    button.getAttribute("aria-expanded") === "true";
+
+                if (isOpen) {
+                    setDetailState(button, false);
+                    return;
+                }
+
+                closeOtherDetails(button);
+                setDetailState(button, true);
+
+                var card = button.closest(".oh-card");
+
+                if (card) {
+                    window.requestAnimationFrame(function () {
+                        card.scrollIntoView({
+                            behavior: window.matchMedia(
+                                "(prefers-reduced-motion: reduce)"
+                            ).matches ? "auto" : "smooth",
+                            block: "nearest"
+                        });
+                    });
+                }
+            });
+        });
+
+        // ==================== NÚT THU GỌN CUỐI CHI TIẾT ====================
+        collapseButtons.forEach(function (button) {
+            button.addEventListener("click", function () {
+                var detailId = button.getAttribute("data-target");
+
+                detailButtons.forEach(function (detailButton) {
+                    if (detailButton.getAttribute("data-target") === detailId) {
+                        setDetailState(detailButton, false);
+                        detailButton.focus();
+
+                        detailButton.scrollIntoView({
+                            behavior: window.matchMedia(
+                                "(prefers-reduced-motion: reduce)"
+                            ).matches ? "auto" : "smooth",
+                            block: "nearest"
+                        });
+                    }
+                });
+            });
+        });
+
+        // ==================== CẬP NHẬT DỮ LIỆU TỪ DATABASE ====================
+        if (refreshButton) {
+            refreshButton.addEventListener("click", function () {
+                if (refreshButton.disabled) {
+                    return;
+                }
+
+                refreshButton.disabled = true;
+
+                refreshButton.innerHTML =
+                    '<i class="fa-solid fa-arrows-rotate fa-spin"></i> ' +
+                    'Đang cập nhật...';
+
+                window.location.reload();
+            });
+        }
+
+        // ==================== TRÁNH HIỂN THỊ TRẠNG THÁI CŨ ====================
+        window.addEventListener("pageshow", function (event) {
+            if (event.persisted) {
+                window.location.reload();
+            }
+        });
+    })();
+</script>

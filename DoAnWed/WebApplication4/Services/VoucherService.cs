@@ -33,7 +33,7 @@ namespace WebApplication4.Services
 
         // ------------------------------------------------------------------ constants
         private const int OFFER_DURATION_MINUTES = 5;
-        private const int SAVED_VALID_MINUTES = 10;
+        public const int SAVED_VALID_MINUTES = 10;
         private const string CODE_PREFIX = "VOUCHER ";
         private const string CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"; // 36 chars => 36^3 = 46,656 codes
 
@@ -183,7 +183,7 @@ namespace WebApplication4.Services
             return sb.ToString();
         }
 
-        internal static DateTime AsUtc(DateTime dt)
+        public static DateTime AsUtc(DateTime dt)
         {
             return dt.Kind == DateTimeKind.Utc
                 ? dt
@@ -374,7 +374,8 @@ namespace WebApplication4.Services
             QuanLyMuaBanTraSuaEntities db,
             int? userId,
             string guestKey,
-            string rawCode)
+            string rawCode,
+            int? offerId = null)
         {
             if (db == null || !HasVoucherSchema(db))
             {
@@ -392,9 +393,7 @@ namespace WebApplication4.Services
                 return SaveOfferResult.Fail("Mã ưu đãi không hợp lệ.");
             }
 
-            string ownerLock = userId.HasValue
-                ? $"SaveOffer_U_{userId.Value}_{code}"
-                : $"SaveOffer_G_{guestKey}_{code}";
+            string ownerLock = WalletOwnerLock(userId, guestKey);
 
             try
             {
@@ -409,9 +408,10 @@ namespace WebApplication4.Services
                         var activeOffer = db.Database.SqlQuery<DynamicOfferRow>(
                             @"SELECT TOP 1 id, code, discount_type, discount_value, min_order_amount, tier_label, expires_at
                               FROM dynamic_voucher_offers
-                              WHERE code = @p0 AND expires_at > @p1
+                              WHERE code = @p0 AND expires_at > @p1 AND (@offerId IS NULL OR id = @offerId)
                               ORDER BY id DESC",
-                            code, nowUtc).FirstOrDefault();
+                            new SqlParameter("@p0", code), new SqlParameter("@p1", nowUtc),
+                            new SqlParameter("@offerId", SqlDbType.Int) { Value = (object)offerId ?? DBNull.Value }).FirstOrDefault();
 
                         // 2. Check existing wallet row for this owner (either matching activeOffer.id OR still live)
                         UserVoucherRow existing = FindOwnerVoucherForSave(db, userId, guestKey, code, activeOffer?.id, nowUtc);
@@ -431,6 +431,9 @@ namespace WebApplication4.Services
                                     Message = "Bạn đã sử dụng mã ưu đãi này rồi."
                                 };
                             }
+
+                            if (existingExpiryUtc <= nowUtc)
+                                return SaveOfferResult.Fail("Mã đã lưu này đã hết hạn.");
 
                             return new SaveOfferResult
                             {
@@ -491,6 +494,99 @@ namespace WebApplication4.Services
                 }
                 return SaveOfferResult.Fail("Không thể lưu mã ưu đãi lúc này. Vui lòng thử lại.");
             }
+        }
+
+        public static SaveOfferResult SavePromotion(
+            QuanLyMuaBanTraSuaEntities db, int? userId, string guestKey, int promotionId)
+        {
+            if (!HasVoucherSchema(db))
+                return SaveOfferResult.Unavailable("Tính năng lưu voucher hiện chưa khả dụng.");
+
+            if (!userId.HasValue && !IsValidGuestKey(guestKey))
+                return SaveOfferResult.Fail("Không xác định được phiên lưu mã.");
+
+            try
+            {
+                using (var txn = db.Database.BeginTransaction())
+                {
+                    AcquireTransactionAppLock(db, WalletOwnerLock(userId, guestKey));
+                    var promotion = db.promotions.AsNoTracking().SingleOrDefault(p => p.id == promotionId);
+                    if (promotion == null)
+                        return SaveOfferResult.Fail("Mã khuyến mãi không còn tồn tại.");
+
+                    var preview = PromotionService.PreviewPromotion(db, promotion.code, promotion.min_order_amount,
+                        promotionId: promotionId);
+                    if (!preview.IsValid)
+                        return SaveOfferResult.Fail(preview.Message);
+
+                    var existing = db.Database.SqlQuery<UserVoucherRow>(
+                        @"SELECT TOP 1 id, dynamic_code, promotion_id, discount_type, discount_value,
+                                       min_order_amount, source, expires_at, used_at, used_order_id
+                          FROM user_vouchers
+                          WHERE ((@userId IS NOT NULL AND user_id = @userId)
+                              OR (@userId IS NULL AND user_id IS NULL AND guest_key = @guestKey))
+                            AND promotion_id = @promotionId
+                          ORDER BY CASE WHEN used_at IS NULL THEN 1 ELSE 0 END, id",
+                        OwnerIdParameter(userId), GuestKeyParameter(guestKey),
+                        new SqlParameter("@promotionId", promotionId)).FirstOrDefault();
+
+                    if (existing?.used_at != null)
+                        return SaveOfferResult.Fail("Bạn đã sử dụng mã khuyến mãi này rồi.");
+
+                    DateTime expiresAt = PromotionExpiryUtc(preview.Promotion.end_date);
+                    string code = preview.Code;
+                    if (existing == null)
+                    {
+                        db.Database.ExecuteSqlCommand(
+                            @"INSERT INTO user_vouchers
+                                  (user_id, guest_key, promotion_id, dynamic_code, discount_type,
+                                   discount_value, min_order_amount, source, saved_at, expires_at)
+                              VALUES (@userId, @guestKey, @promotionId, @code, @type, 0, 0, 'admin', @savedAt, @expiresAt)",
+                            OwnerIdParameter(userId), GuestKeyParameter(userId.HasValue ? null : guestKey),
+                            new SqlParameter("@promotionId", promotionId),
+                            new SqlParameter("@code", code), new SqlParameter("@type", preview.DiscountType),
+                            new SqlParameter("@savedAt", DateTime.UtcNow), new SqlParameter("@expiresAt", expiresAt));
+                    }
+
+                    txn.Commit();
+                    return new SaveOfferResult
+                    {
+                        Success = true,
+                        AlreadySaved = existing != null,
+                        VoucherCode = code,
+                        ExpiresAt = expiresAt,
+                        Message = existing == null ? "Đã lưu mã khuyến mãi vào ví." : "Mã đã được lưu trong ví của bạn."
+                    };
+                }
+            }
+            catch (Exception ex)
+            {
+                if (IsSchemaMissingException(ex))
+                    return SaveOfferResult.Unavailable("Tính năng lưu voucher hiện chưa khả dụng.");
+                return SaveOfferResult.Fail("Không thể lưu mã khuyến mãi lúc này. Vui lòng thử lại.");
+            }
+        }
+
+        private static DateTime PromotionExpiryUtc(DateTime endDate)
+        {
+            return endDate.Date == DateTime.MaxValue.Date
+                ? DateTime.SpecifyKind(endDate.Date, DateTimeKind.Utc)
+                : endDate.Date.AddDays(1).ToUniversalTime();
+        }
+
+        private static string WalletOwnerLock(int? userId, string guestKey)
+        {
+            return userId.HasValue ? $"VoucherWallet_U_{userId.Value}" : $"VoucherWallet_G_{guestKey}";
+        }
+
+        private static SqlParameter OwnerIdParameter(int? userId)
+        {
+            return new SqlParameter("@userId", SqlDbType.Int) { Value = (object)userId ?? DBNull.Value };
+        }
+
+        private static SqlParameter GuestKeyParameter(string guestKey)
+        {
+            return new SqlParameter("@guestKey", SqlDbType.NVarChar, 64) { Value = (object)guestKey ?? DBNull.Value };
         }
 
         private static UserVoucherRow FindOwnerVoucherForSave(
@@ -560,11 +656,12 @@ namespace WebApplication4.Services
                 {
                     try
                     {
-                        AcquireTransactionAppLock(db, $"VoucherMerge_{userId}_{guestKey}");
+                        AcquireTransactionAppLock(db, WalletOwnerLock(userId, null));
+                        AcquireTransactionAppLock(db, WalletOwnerLock(null, guestKey));
                         DateTime nowUtc = DateTime.UtcNow;
 
                         var guestRows = db.Database.SqlQuery<GuestVoucherMergeRow>(
-                            @"SELECT id, dynamic_offer_id, dynamic_code, used_at, expires_at
+                            @"SELECT id, promotion_id, dynamic_offer_id, dynamic_code, used_at, expires_at
                               FROM user_vouchers
                               WHERE guest_key = @p0 AND user_id IS NULL
                               ORDER BY id ASC",
@@ -574,7 +671,13 @@ namespace WebApplication4.Services
                         {
                             bool duplicateExists = false;
 
-                            if (g.dynamic_offer_id.HasValue)
+                            if (g.promotion_id.HasValue)
+                            {
+                                duplicateExists = db.Database.SqlQuery<int>(
+                                    "SELECT COUNT(1) FROM user_vouchers WHERE user_id = @p0 AND promotion_id = @p1",
+                                    userId, g.promotion_id.Value).Single() > 0;
+                            }
+                            else if (g.dynamic_offer_id.HasValue)
                             {
                                 int cnt = db.Database.SqlQuery<int>(
                                     "SELECT COUNT(1) FROM user_vouchers WHERE user_id = @p0 AND dynamic_offer_id = @p1",
@@ -582,10 +685,11 @@ namespace WebApplication4.Services
                                 duplicateExists = cnt > 0;
                             }
 
-                            if (!duplicateExists && !string.IsNullOrEmpty(g.dynamic_code) && !g.used_at.HasValue && AsUtc(g.expires_at) > nowUtc)
+                            if (!duplicateExists && !g.promotion_id.HasValue && !string.IsNullOrEmpty(g.dynamic_code) &&
+                                !g.used_at.HasValue && AsUtc(g.expires_at) > nowUtc)
                             {
                                 int cntLive = db.Database.SqlQuery<int>(
-                                    "SELECT COUNT(1) FROM user_vouchers WHERE user_id = @p0 AND dynamic_code = @p1 AND used_at IS NULL AND expires_at > @p2",
+                                    "SELECT COUNT(1) FROM user_vouchers WHERE user_id = @p0 AND promotion_id IS NULL AND dynamic_code = @p1 AND used_at IS NULL AND expires_at > @p2",
                                     userId, g.dynamic_code, nowUtc).FirstOrDefault();
                                 duplicateExists = cntLive > 0;
                             }
@@ -641,43 +745,35 @@ namespace WebApplication4.Services
 
             try
             {
-                DateTime nowUtc = DateTime.UtcNow;
-                List<WalletVoucherDto> rows;
+                DateTime today = DateTime.Today;
+                var rows = db.Database.SqlQuery<WalletVoucherDto>(
+                    @"SELECT w.id AS Id, w.promotion_id AS PromotionId, w.dynamic_offer_id AS DynamicOfferId,
+                             COALESCE(p.code, w.dynamic_code) AS Code,
+                             COALESCE(p.discount_type, w.discount_type) AS DiscountType,
+                             COALESCE(p.discount_value, w.discount_value) AS DiscountValue,
+                             COALESCE(p.min_order_amount, w.min_order_amount) AS MinOrderAmount,
+                             p.max_discount_amount AS MaxDiscountAmount, p.end_date AS PromotionEndDate,
+                             w.expires_at AS ExpiresAt, w.source AS Source
+                      FROM user_vouchers w
+                      LEFT JOIN promotions p ON p.id = w.promotion_id
+                      WHERE ((@userId IS NOT NULL AND w.user_id = @userId)
+                          OR (@userId IS NULL AND w.user_id IS NULL AND w.guest_key = @guestKey))
+                        AND w.used_at IS NULL AND w.used_order_id IS NULL
+                        AND ((w.promotion_id IS NULL AND w.expires_at > @nowUtc)
+                          OR (p.status = 1 AND p.start_date < @tomorrow AND p.end_date >= @today
+                              AND (p.usage_limit IS NULL OR p.used_count < p.usage_limit)))",
+                    OwnerIdParameter(userId), GuestKeyParameter(guestKey),
+                    new SqlParameter("@nowUtc", DateTime.UtcNow),
+                    new SqlParameter("@today", today), new SqlParameter("@tomorrow", today.AddDays(1))).ToList();
 
-                if (userId.HasValue)
+                foreach (var row in rows)
                 {
-                    rows = db.Database.SqlQuery<WalletVoucherDto>(
-                        @"SELECT id AS Id, dynamic_code AS Code, discount_type AS DiscountType,
-                                 discount_value AS DiscountValue, min_order_amount AS MinOrderAmount,
-                                 expires_at AS ExpiresAt, source AS Source
-                          FROM user_vouchers
-                          WHERE user_id = @p0
-                            AND used_at IS NULL
-                            AND expires_at > @p1
-                          ORDER BY expires_at ASC, id DESC",
-                        userId.Value, nowUtc).ToList();
-                }
-                else
-                {
-                    rows = db.Database.SqlQuery<WalletVoucherDto>(
-                        @"SELECT id AS Id, dynamic_code AS Code, discount_type AS DiscountType,
-                                 discount_value AS DiscountValue, min_order_amount AS MinOrderAmount,
-                                 expires_at AS ExpiresAt, source AS Source
-                          FROM user_vouchers
-                          WHERE guest_key = @p0
-                            AND user_id IS NULL
-                            AND used_at IS NULL
-                            AND expires_at > @p1
-                          ORDER BY expires_at ASC, id DESC",
-                        guestKey, nowUtc).ToList();
+                    row.ExpiresAt = row.PromotionEndDate.HasValue
+                        ? PromotionExpiryUtc(row.PromotionEndDate.Value)
+                        : AsUtc(row.ExpiresAt);
                 }
 
-                foreach (var r in rows)
-                {
-                    r.ExpiresAt = AsUtc(r.ExpiresAt);
-                }
-
-                return rows;
+                return rows.OrderBy(row => row.ExpiresAt).ThenByDescending(row => row.Id).ToList();
             }
             catch (Exception ex)
             {
@@ -703,267 +799,119 @@ namespace WebApplication4.Services
             string rawCode,
             decimal subtotal)
         {
+            var result = CheckSavedVoucher(db, userId, guestKey, rawCode, subtotal, consumePromotion: false);
+            if (!result.IsValid)
+                return WalletPreviewResult.Fail(result.Message);
+
+            return new WalletPreviewResult
+            {
+                Success = true,
+                WalletVoucherId = result.WalletVoucherId.Value,
+                Code = result.Code,
+                DiscountType = result.DiscountType,
+                DiscountAmount = result.DiscountAmount,
+                TotalAfterDiscount = result.TotalAfterDiscount,
+                ExpiresAt = result.ExpiresAt,
+                Message = result.Message
+            };
+        }
+
+        public static UnifiedVoucherResult PreviewCartOrCheckoutVoucher(
+            QuanLyMuaBanTraSuaEntities db, int? userId, string guestKey, string rawCode, decimal subtotal)
+        {
+            return CheckSavedVoucher(db, userId, guestKey, rawCode, subtotal, consumePromotion: false);
+        }
+
+        // Checkout holds the wallet row until the order and voucher consumption commit together.
+        public static UnifiedVoucherResult PrepareAndLockVoucherInTransaction(
+            QuanLyMuaBanTraSuaEntities db, int userId, string rawCode, decimal subtotal)
+        {
+            return CheckSavedVoucher(db, userId, null, rawCode, subtotal, consumePromotion: true);
+        }
+
+        private static UnifiedVoucherResult CheckSavedVoucher(
+            QuanLyMuaBanTraSuaEntities db, int? userId, string guestKey, string rawCode, decimal subtotal, bool consumePromotion)
+        {
             decimal safeSubtotal = Math.Max(0m, subtotal);
-
-            if (db == null || !HasVoucherSchema(db))
-            {
-                return WalletPreviewResult.Unavailable("Tính năng ví voucher hiện chưa khả dụng.");
-            }
-
-            if (!userId.HasValue && !IsValidGuestKey(guestKey))
-            {
-                return WalletPreviewResult.Fail("Ví voucher trống hoặc chưa có mã.");
-            }
-
             string code = NormalizeVoucherCode(rawCode);
             if (string.IsNullOrEmpty(code))
-            {
-                return WalletPreviewResult.Fail("Mã không hợp lệ.");
-            }
+                return UnifiedVoucherResult.Invalid(safeSubtotal, "Vui lòng chọn voucher đã lưu.");
 
+            if (!HasVoucherSchema(db))
+                return UnifiedVoucherResult.Invalid(safeSubtotal, "Tính năng ví voucher hiện chưa khả dụng.");
+
+            DateTime nowUtc = DateTime.UtcNow;
             try
             {
-                DateTime nowUtc = DateTime.UtcNow;
-                var row = FindOwnerVoucherForUse(db, userId, guestKey, code, nowUtc, lockForUpdate: false);
-
+                var row = FindOwnerVoucherForUse(db, userId, guestKey, code, nowUtc, consumePromotion);
                 if (row == null)
-                    return WalletPreviewResult.Fail("Mã không có trong ví của bạn.");
+                    return UnifiedVoucherResult.Invalid(safeSubtotal, $"Mã \"{code}\" chưa được lưu vào ví của bạn.");
 
-                if (row.used_at.HasValue)
-                    return WalletPreviewResult.Fail("Mã đã được sử dụng.");
+                if (row.used_at.HasValue || row.used_order_id.HasValue)
+                    return UnifiedVoucherResult.Invalid(safeSubtotal, $"Mã \"{code}\" đã được sử dụng.");
 
-                if (AsUtc(row.expires_at) <= nowUtc)
-                    return WalletPreviewResult.Fail("Mã đã hết hạn.");
-
-                if (safeSubtotal < row.min_order_amount)
-                    return WalletPreviewResult.Fail($"Đơn tối thiểu {row.min_order_amount.ToString("N0", Vi)} ₫.");
-
-                decimal discount = CalculateDiscount(row.discount_type, row.discount_value, safeSubtotal);
-                return new WalletPreviewResult
+                if (row.promotion_id.HasValue)
                 {
-                    Success = true,
-                    WalletVoucherId = row.id,
-                    Code = code,
-                    DiscountType = row.discount_type,
-                    DiscountAmount = discount,
-                    TotalAfterDiscount = Math.Max(0m, safeSubtotal - discount),
-                    ExpiresAt = AsUtc(row.expires_at),
-                    Message = $"Giảm {discount.ToString("N0", Vi)} ₫"
-                };
-            }
-            catch (Exception ex)
-            {
-                if (IsSchemaMissingException(ex))
-                {
-                    return WalletPreviewResult.Unavailable("Tính năng ví voucher hiện chưa khả dụng.");
-                }
-                return WalletPreviewResult.Fail("Không thể kiểm tra mã lúc này.");
-            }
-        }
+                    var promo = consumePromotion
+                        ? PromotionService.ApplyPromotionInTransaction(db, code, safeSubtotal, promotionId: row.promotion_id)
+                        : PromotionService.PreviewPromotion(db, code, safeSubtotal, promotionId: row.promotion_id);
+                    if (!promo.IsValid)
+                        return UnifiedVoucherResult.Invalid(safeSubtotal, promo.Message);
 
-        /// <summary>
-        /// Xem trước mã khuyến mãi tại Giỏ hàng / Checkout (hỗ trợ cả ví voucher lẫn mã admin promotions).
-        /// Không tiêu thụ voucher.
-        /// </summary>
-        public static UnifiedVoucherResult PreviewCartOrCheckoutVoucher(
-            QuanLyMuaBanTraSuaEntities db,
-            int? userId,
-            string guestKey,
-            string rawCode,
-            decimal subtotal)
-        {
-            decimal safeSubtotal = Math.Max(0m, subtotal);
-            if (db == null)
-            {
-                return UnifiedVoucherResult.Invalid(safeSubtotal, "Không thể kết nối dữ liệu khuyến mãi.");
-            }
-
-            string code = NormalizeVoucherCode(rawCode);
-            if (string.IsNullOrEmpty(code))
-            {
-                return UnifiedVoucherResult.Invalid(safeSubtotal, "Vui lòng nhập mã khuyến mãi.");
-            }
-
-            bool hasWalletSchema = HasVoucherSchema(db);
-            if (hasWalletSchema && (userId.HasValue || IsValidGuestKey(guestKey)))
-            {
-                try
-                {
-                    DateTime nowUtc = DateTime.UtcNow;
-                    var walletRow = FindOwnerVoucherForUse(db, userId, guestKey, code, nowUtc, lockForUpdate: false);
-                    if (walletRow != null)
-                    {
-                        if (walletRow.used_at.HasValue)
-                            return UnifiedVoucherResult.Invalid(safeSubtotal, $"Mã \"{code}\" đã được sử dụng.");
-
-                        if (AsUtc(walletRow.expires_at) <= nowUtc)
-                            return UnifiedVoucherResult.Invalid(safeSubtotal, $"Mã \"{code}\" đã hết hạn.");
-
-                        if (safeSubtotal < walletRow.min_order_amount)
-                            return UnifiedVoucherResult.Invalid(safeSubtotal,
-                                $"Đơn hàng cần tối thiểu {walletRow.min_order_amount.ToString("N0", Vi)} ₫ để dùng mã \"{code}\".");
-
-                        decimal discount = CalculateDiscount(walletRow.discount_type, walletRow.discount_value, safeSubtotal);
-                        return new UnifiedVoucherResult
-                        {
-                            IsValid = true,
-                            IsWalletVoucher = true,
-                            WalletVoucherId = walletRow.id,
-                            PromotionId = walletRow.promotion_id,
-                            Code = code,
-                            DiscountType = walletRow.discount_type,
-                            Subtotal = safeSubtotal,
-                            DiscountAmount = discount,
-                            TotalAfterDiscount = Math.Max(0m, safeSubtotal - discount),
-                            Message = $"Áp dụng mã {code} thành công, giảm {discount.ToString("N0", Vi)} ₫."
-                        };
-                    }
-                }
-                catch
-                {
-                    // Fall through to admin promotion / explicit wallet message
-                }
-            }
-
-            // Fall back to existing admin promotions
-            var promoPreview = PromotionService.PreviewPromotion(db, code, safeSubtotal);
-            if (promoPreview.IsValid)
-            {
-                return new UnifiedVoucherResult
-                {
-                    IsValid = true,
-                    IsWalletVoucher = false,
-                    WalletVoucherId = null,
-                    PromotionId = promoPreview.PromotionId,
-                    Code = promoPreview.Code,
-                    DiscountType = promoPreview.DiscountType,
-                    Subtotal = promoPreview.Subtotal,
-                    DiscountAmount = promoPreview.DiscountAmount,
-                    TotalAfterDiscount = promoPreview.TotalAfterDiscount,
-                    Message = promoPreview.Message
-                };
-            }
-
-            if (LooksLikeWalletOnlyCode(code))
-            {
-                if (!hasWalletSchema)
-                {
-                    return UnifiedVoucherResult.Invalid(safeSubtotal, "Tính năng ví voucher hiện chưa khả dụng.");
-                }
-                return UnifiedVoucherResult.Invalid(safeSubtotal, $"Mã \"{code}\" chưa được lưu vào ví của bạn hoặc không còn hiệu lực.");
-            }
-
-            return UnifiedVoucherResult.Invalid(safeSubtotal, promoPreview.Message);
-        }
-
-        /// <summary>
-        /// Xác thực và khóa voucher bên trong transaction tạo đơn hàng.
-        /// Nếu là voucher ví, giữ khóa dòng (UPDLOCK, ROWLOCK) và hoàn tất tiêu thụ sau khi có order.id qua ConsumeLockedWalletVoucherInTransaction.
-        /// Nếu là mã admin promotions, ủy quyền trực tiếp cho PromotionService.ApplyPromotionInTransaction.
-        /// </summary>
-        public static UnifiedVoucherResult PrepareAndLockVoucherInTransaction(
-            QuanLyMuaBanTraSuaEntities db,
-            int userId,
-            string rawCode,
-            decimal subtotal)
-        {
-            decimal safeSubtotal = Math.Max(0m, subtotal);
-            string code = NormalizeVoucherCode(rawCode);
-            if (string.IsNullOrEmpty(code))
-            {
-                return UnifiedVoucherResult.Invalid(safeSubtotal, "Mã khuyến mãi không hợp lệ.");
-            }
-
-            bool hasWalletSchema = HasVoucherSchema(db);
-            if (hasWalletSchema)
-            {
-                DateTime nowUtc = DateTime.UtcNow;
-                var walletRow = FindOwnerVoucherForUse(db, userId, null, code, nowUtc, lockForUpdate: true);
-                if (walletRow != null)
-                {
-                    if (walletRow.used_at.HasValue)
-                        return UnifiedVoucherResult.Invalid(safeSubtotal, $"Mã \"{code}\" đã được sử dụng.");
-
-                    if (AsUtc(walletRow.expires_at) <= nowUtc)
-                        return UnifiedVoucherResult.Invalid(safeSubtotal, $"Mã \"{code}\" đã hết hạn.");
-
-                    if (safeSubtotal < walletRow.min_order_amount)
-                        return UnifiedVoucherResult.Invalid(safeSubtotal,
-                            $"Đơn hàng cần tối thiểu {walletRow.min_order_amount.ToString("N0", Vi)} ₫ để dùng mã \"{code}\".");
-
-                    if (string.Equals(walletRow.source, "wheel", StringComparison.OrdinalIgnoreCase))
-                    {
-                        // Wheel rewards belong to an earlier order; ensure this voucher wasn't already linked to any order
-                        if (walletRow.used_order_id.HasValue)
-                            return UnifiedVoucherResult.Invalid(safeSubtotal, $"Mã \"{code}\" đã được sử dụng cho đơn hàng khác.");
-                    }
-
-                    decimal discount = CalculateDiscount(walletRow.discount_type, walletRow.discount_value, safeSubtotal);
                     return new UnifiedVoucherResult
                     {
                         IsValid = true,
                         IsWalletVoucher = true,
-                        WalletVoucherId = walletRow.id,
-                        PromotionId = walletRow.promotion_id,
-                        Code = code,
-                        DiscountType = walletRow.discount_type,
-                        Subtotal = safeSubtotal,
-                        DiscountAmount = discount,
-                        TotalAfterDiscount = Math.Max(0m, safeSubtotal - discount),
-                        Message = $"Áp dụng mã {code} thành công, giảm {discount.ToString("N0", Vi)} ₫."
+                        WalletVoucherId = row.id,
+                        PromotionId = promo.PromotionId,
+                        Code = promo.Code,
+                        DiscountType = promo.DiscountType,
+                        Subtotal = promo.Subtotal,
+                        DiscountAmount = promo.DiscountAmount,
+                        TotalAfterDiscount = promo.TotalAfterDiscount,
+                        ExpiresAt = PromotionExpiryUtc(promo.Promotion.end_date),
+                        Message = promo.Message
                     };
                 }
+
+                if (AsUtc(row.expires_at) <= nowUtc)
+                    return UnifiedVoucherResult.Invalid(safeSubtotal, $"Mã \"{code}\" đã hết hạn.");
+
+                if (safeSubtotal < row.min_order_amount)
+                    return UnifiedVoucherResult.Invalid(safeSubtotal,
+                        $"Đơn hàng cần tối thiểu {row.min_order_amount.ToString("N0", Vi)} ₫ để dùng mã \"{code}\".");
+
+                decimal discount = CalculateDiscount(row.discount_type, row.discount_value, safeSubtotal);
+                return new UnifiedVoucherResult
+                {
+                    IsValid = true,
+                    IsWalletVoucher = true,
+                    WalletVoucherId = row.id,
+                    Code = code,
+                    DiscountType = row.discount_type,
+                    Subtotal = safeSubtotal,
+                    DiscountAmount = discount,
+                    TotalAfterDiscount = safeSubtotal - discount,
+                    ExpiresAt = AsUtc(row.expires_at),
+                    Message = $"Áp dụng mã {code} thành công, giảm {discount.ToString("N0", Vi)} ₫."
+                };
             }
-
-            if (LooksLikeWalletOnlyCode(code))
+            catch (Exception ex) when (!consumePromotion || IsSchemaMissingException(ex))
             {
-                if (!hasWalletSchema)
-                    return UnifiedVoucherResult.Invalid(safeSubtotal, "Tính năng ví voucher hiện chưa khả dụng.");
-
-                // Allow admin promotion ONLY if it actually exists in promotions
-                var adminCheck = PromotionService.PreviewPromotion(db, code, safeSubtotal);
-                if (!adminCheck.IsValid)
-                    return UnifiedVoucherResult.Invalid(safeSubtotal, $"Mã \"{code}\" chưa được lưu vào ví của bạn hoặc không còn hiệu lực.");
+                return UnifiedVoucherResult.Invalid(safeSubtotal, "Không thể kiểm tra voucher lúc này. Vui lòng thử lại.");
             }
-
-            var promoResult = PromotionService.ApplyPromotionInTransaction(db, code, safeSubtotal);
-            if (!promoResult.IsValid)
-            {
-                return UnifiedVoucherResult.Invalid(safeSubtotal, promoResult.Message);
-            }
-
-            return new UnifiedVoucherResult
-            {
-                IsValid = true,
-                IsWalletVoucher = false,
-                WalletVoucherId = null,
-                PromotionId = promoResult.PromotionId,
-                Code = promoResult.Code,
-                DiscountType = promoResult.DiscountType,
-                Subtotal = promoResult.Subtotal,
-                DiscountAmount = promoResult.DiscountAmount,
-                TotalAfterDiscount = promoResult.TotalAfterDiscount,
-                Message = promoResult.Message
-            };
         }
 
         public static bool ConsumeLockedWalletVoucherInTransaction(
-            QuanLyMuaBanTraSuaEntities db,
-            int userId,
-            int walletVoucherId,
-            int orderId)
+            QuanLyMuaBanTraSuaEntities db, int userId, int walletVoucherId, int orderId)
         {
-            if (db == null) return false;
-            DateTime nowUtc = DateTime.UtcNow;
-
             int rows = db.Database.ExecuteSqlCommand(
                 @"UPDATE user_vouchers
                   SET used_at = @p0, used_order_id = @p1
-                  WHERE id = @p2
-                    AND user_id = @p3
-                    AND used_at IS NULL
-                    AND expires_at > @p0",
-                nowUtc, orderId, walletVoucherId, userId);
+                  WHERE id = @p2 AND user_id = @p3
+                    AND used_at IS NULL AND used_order_id IS NULL
+                    AND (promotion_id IS NOT NULL OR expires_at > @p0)",
+                DateTime.UtcNow, orderId, walletVoucherId, userId);
 
             return rows == 1;
         }
@@ -976,35 +924,23 @@ namespace WebApplication4.Services
             DateTime nowUtc,
             bool lockForUpdate)
         {
+            if (!userId.HasValue && !IsValidGuestKey(guestKey))
+                return null;
+
             string hint = lockForUpdate ? " WITH (UPDLOCK, ROWLOCK)" : string.Empty;
-
-            if (userId.HasValue)
-            {
-                return db.Database.SqlQuery<UserVoucherRow>(
-                    $@"SELECT TOP 1 id, dynamic_code, promotion_id, discount_type, discount_value, min_order_amount, source, expires_at, used_at, used_order_id
-                       FROM user_vouchers{hint}
-                       WHERE user_id = @p0 AND dynamic_code = @p1
-                       ORDER BY CASE WHEN used_at IS NULL AND expires_at > @p2 THEN 0 ELSE 1 END ASC, id DESC",
-                    userId.Value, code, nowUtc).FirstOrDefault();
-            }
-
-            if (IsValidGuestKey(guestKey))
-            {
-                return db.Database.SqlQuery<UserVoucherRow>(
-                    $@"SELECT TOP 1 id, dynamic_code, promotion_id, discount_type, discount_value, min_order_amount, source, expires_at, used_at, used_order_id
-                       FROM user_vouchers{hint}
-                       WHERE guest_key = @p0 AND user_id IS NULL AND dynamic_code = @p1
-                       ORDER BY CASE WHEN used_at IS NULL AND expires_at > @p2 THEN 0 ELSE 1 END ASC, id DESC",
-                    guestKey, code, nowUtc).FirstOrDefault();
-            }
-
-            return null;
-        }
-
-        private static bool LooksLikeWalletOnlyCode(string normalizedCode)
-        {
-            return normalizedCode.StartsWith("VOUCHER ", StringComparison.OrdinalIgnoreCase)
-                || normalizedCode.StartsWith("WHEEL_", StringComparison.OrdinalIgnoreCase);
+            return db.Database.SqlQuery<UserVoucherRow>(
+                $@"SELECT TOP 1 w.id, w.dynamic_code, w.promotion_id, w.discount_type, w.discount_value,
+                           w.min_order_amount, w.source, w.expires_at, w.used_at, w.used_order_id
+                   FROM user_vouchers w{hint}
+                   WHERE ((@userId IS NOT NULL AND w.user_id = @userId)
+                       OR (@userId IS NULL AND w.user_id IS NULL AND w.guest_key = @guestKey))
+                     AND ((w.promotion_id IS NULL AND UPPER(w.dynamic_code) = @code)
+                       OR w.promotion_id IN (SELECT id FROM promotions WHERE UPPER(code) = @code))
+                   ORDER BY CASE WHEN w.used_at IS NULL AND w.used_order_id IS NULL AND
+                                     (w.promotion_id IS NOT NULL OR w.expires_at > @nowUtc) THEN 0 ELSE 1 END,
+                            CASE WHEN w.promotion_id IS NULL THEN 1 ELSE 0 END, w.id DESC",
+                OwnerIdParameter(userId), GuestKeyParameter(guestKey),
+                new SqlParameter("@code", code), new SqlParameter("@nowUtc", nowUtc)).FirstOrDefault();
         }
 
         // ------------------------------------------------------------------ Payment Provider Availability
@@ -1037,6 +973,7 @@ namespace WebApplication4.Services
                 DiscountValue = row.discount_value,
                 MinOrderAmount = row.min_order_amount,
                 TierLabel = row.tier_label,
+                Id = row.id,
                 ExpiresAt = expiresUtc,
                 SecondsRemaining = secs
             };
@@ -1055,6 +992,7 @@ namespace WebApplication4.Services
 
     public class DynamicOfferDto
     {
+        public int Id { get; set; }
         public bool IsAvailable { get; set; }
         public string Message { get; set; }
         public string Code { get; set; }
@@ -1098,13 +1036,20 @@ namespace WebApplication4.Services
     public class WalletVoucherDto
     {
         public int Id { get; set; }
+        public int? PromotionId { get; set; }
+        public int? DynamicOfferId { get; set; }
         public string Code { get; set; }
         public string DiscountType { get; set; }
         public decimal DiscountValue { get; set; }
         public decimal MinOrderAmount { get; set; }
+        public decimal? MaxDiscountAmount { get; set; }
+        public DateTime? PromotionEndDate { get; set; }
         public DateTime ExpiresAt { get; set; }
         public string Source { get; set; }
 
+        public string SourceLabel => PromotionId.HasValue ? "Mã cửa hàng" : Source == "wheel" ? "Thưởng vòng quay" : "Voucher tự sinh";
+        public bool IsShipping => PromotionService.IsShippingDiscountType(DiscountType);
+        public string DiscountLabel => IsShipping ? "Giảm phí vận chuyển" : "Giảm " + DisplayValue;
         public bool IsPercent => string.Equals(DiscountType, "percent", StringComparison.OrdinalIgnoreCase);
         public string DisplayValue => IsPercent
             ? DiscountValue.ToString("0.##", CultureInfo.GetCultureInfo("vi-VN")) + "%"
@@ -1132,9 +1077,13 @@ namespace WebApplication4.Services
 
     public class UnifiedVoucherResult
     {
+        public bool IsShippingDiscount => DiscountType == "ship";
+        public string VoucherType => IsShippingDiscount ? "SHIP" : "ITEM";
+
         public bool IsValid { get; set; }
         public bool IsWalletVoucher { get; set; }
         public int? WalletVoucherId { get; set; }
+        public DateTime ExpiresAt { get; set; }
         public int? PromotionId { get; set; }
         public string Code { get; set; }
         public string DiscountType { get; set; }
@@ -1170,6 +1119,7 @@ namespace WebApplication4.Services
     internal class GuestVoucherMergeRow
     {
         public int id { get; set; }
+        public int? promotion_id { get; set; }
         public int? dynamic_offer_id { get; set; }
         public string dynamic_code { get; set; }
         public DateTime? used_at { get; set; }

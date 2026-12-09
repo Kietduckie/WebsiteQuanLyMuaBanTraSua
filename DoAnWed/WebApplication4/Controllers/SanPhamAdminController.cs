@@ -1,5 +1,6 @@
 using System;
 using System.Data.Entity;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Web.Mvc;
@@ -17,8 +18,17 @@ namespace WebApplication4.Controllers
 
             if (!string.IsNullOrWhiteSpace(tuKhoa))
             {
-                string kw = tuKhoa.Trim().ToLower();
-                query = query.Where(p => p.name.ToLower().Contains(kw) ||
+                string kw = tuKhoa.Trim().ToLowerInvariant();
+                int id;
+                bool hasId = int.TryParse(kw.TrimStart('#'), out id);
+                // Nhận giá thập phân và cách viết giá theo định dạng đang hiển thị.
+                string priceText = kw.EndsWith("₫") || kw.EndsWith("đ") ? kw.Substring(0, kw.Length - 1).Trim() : kw;
+                decimal price, localPrice;
+                bool hasPrice = FlexibleDecimalModelBinder.TryParseFlexibleDecimal(priceText, out price);
+                bool hasLocalPrice = decimal.TryParse(priceText, NumberStyles.Number, CultureInfo.GetCultureInfo("vi-VN"), out localPrice);
+                query = query.Where(p => (hasId && p.id == id) || (hasPrice && p.price == price) ||
+                                         (hasLocalPrice && p.price == localPrice) || p.name.ToLower().Contains(kw) ||
+                                         (p.categories != null && p.categories.name.ToLower().Contains(kw)) ||
                                          (p.description != null && p.description.ToLower().Contains(kw)));
             }
 

@@ -1,0 +1,894 @@
+@model WebApplication4.Models.VoucherPageViewModel
+@using System
+@using System.Collections.Generic
+@using System.Globalization
+@using System.Linq
+@using WebApplication4.Models
+@using WebApplication4.Services
+
+@{
+    ViewBag.Title = "Kho Voucher";
+    Layout = "~/Views/Shared/LayoutPage.cshtml";
+
+    var vi = CultureInfo.GetCultureInfo("vi-VN");
+    var nowUtc = DateTime.UtcNow;
+    var today = nowUtc.AddHours(7).Date;
+    var offer = Model.CurrentOffer;
+    var success = TempData["VoucherSuccess"] as string;
+    var error = TempData["VoucherError"] as string;
+
+    var walletUrl = Url.Action("Index", "Voucher", new { tab = "da-luu" });
+    var allUrl = Url.Action("Index", "Voucher");
+    // ==================== KIỂM TRA ĐĂNG NHẬP ====================
+    int? currentUserId = CartService.GetCurrentUserId(Session);
+
+    bool isLoggedIn = currentUserId.HasValue &&
+                      currentUserId.Value > 0;
+
+    bool isCustomer = isLoggedIn &&
+        string.Equals(
+            Convert.ToString(Session["UserRole"]),
+            "customer",
+            StringComparison.OrdinalIgnoreCase);
+
+    var loginUrl = Url.Action(
+        "DangNhap",
+        "NguoiDung",
+        new { returnUrl = Url.Action("Index", "Voucher") });
+
+    // ==================== LỌC VOUCHER CỬA HÀNG ====================
+    // Kiểm tra null trước khi lọc danh sách
+    var promotions = (Model.Promotions == null
+? new List<promotions>()
+: Model.Promotions.ToList())
+.Where(p =>
+    p.status &&
+    p.start_date.Date <= today &&
+    p.end_date.Date >= today)
+.OrderBy(p =>
+    p.usage_limit.HasValue &&
+    p.used_count >= p.usage_limit.Value)
+.ThenBy(p => p.end_date)
+.ToList();
+
+    // ==================== LỌC VOUCHER ĐÃ LƯU ====================
+    var savedVouchers = EmptyIfNull(Model.SavedVouchers).Where(v => isCustomer).Where(v =>
+    v.ExpiresAt > nowUtc &&
+    (!v.PromotionEndDate.HasValue ||
+     v.PromotionEndDate.Value.Date >= today))
+.Where(v =>
+    !v.PromotionId.HasValue ||
+    Model.Promotions == null ||
+    promotions.Any(p => p.id == v.PromotionId.Value))
+.OrderBy(v => v.ExpiresAt)
+.ToList();
+
+    bool hasCurrentOffer =
+        offer != null &&
+        offer.IsAvailable &&
+        offer.ExpiresAt > nowUtc;
+
+    int totalCount = promotions.Count + (hasCurrentOffer ? 1 : 0);
+    int savedCount = savedVouchers.Count;
+}
+
+@functions {
+    private IEnumerable<T> EmptyIfNull<T>(IEnumerable<T> source)
+    {
+        return source ?? Enumerable.Empty<T>();
+    }
+}
+@section styles {
+    <link rel="stylesheet" href="@Url.Content("~/Content/Voucher.css")" />
+}
+
+<div class="voucher-page" id="voucherPage" aria-labelledby="voucherTitle">
+
+    <!-- ==================== TIÊU ĐỀ TRANG ==================== -->
+    <header class="voucher-page-header">
+        <div class="voucher-heading-content">
+            <div class="voucher-header-icon" aria-hidden="true">
+                <i class="fas fa-ticket-alt"></i>
+            </div>
+            <div>
+                <h1 id="voucherTitle">Kho voucher</h1>
+                <p>Khám phá ưu đãi và tiết kiệm hơn cho mỗi đơn hàng.</p>
+            </div>
+        </div>
+        <a href="@Url.Action("Index", "TrangChu")"
+           class="voucher-back-home">
+            <i class="fas fa-arrow-left"></i>
+            <span>Về trang chủ</span>
+        </a>
+    </header>
+
+    <!-- ==================== THÔNG BÁO ==================== -->
+    @if (!string.IsNullOrWhiteSpace(success))
+    {
+        <div class="voucher-alert voucher-alert-success" role="status">
+            <i class="fas fa-check-circle"></i>
+            <span>@success</span>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(error))
+    {
+        <div class="voucher-alert voucher-alert-error" role="alert">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>@error</span>
+        </div>
+    }
+
+    @if (Model.WalletUnavailable)
+    {
+        <div class="voucher-alert voucher-alert-warning" role="status">
+            <i class="fas fa-info-circle"></i>
+            <span>
+                Tính năng lưu voucher hiện chưa khả dụng.
+                Bạn vẫn có thể xem các ưu đãi của cửa hàng.
+            </span>
+        </div>
+    }
+
+    <!-- ==================== THANH TAB ==================== -->
+    <nav class="voucher-tabs" aria-label="Danh sách voucher">
+        <a href="@allUrl"
+           class="voucher-tab @(!Model.ShowSaved ? "active" : "")"
+           aria-current="@(!Model.ShowSaved ? "page" : null)">
+            <i class="fas fa-ticket-alt"></i>
+            <span>Tất cả voucher</span>
+            <span class="voucher-tab-count" id="allVoucherCount">
+                @totalCount
+            </span>
+        </a>
+        <a href="@walletUrl"
+           class="voucher-tab @(Model.ShowSaved ? "active" : "")"
+           aria-current="@(Model.ShowSaved ? "page" : null)">
+            <i class="fas fa-bookmark"></i>
+            <span>Voucher đã lưu</span>
+            <span class="voucher-tab-count" id="savedVoucherCount">
+                @savedCount
+            </span>
+        </a>
+    </nav>
+
+    @if (Model.ShowSaved)
+    {
+        <!-- ==================== VOUCHER ĐÃ LƯU ==================== -->
+        <section class="voucher-section">
+            <div class="voucher-section-heading">
+                <h2>
+                    <i class="fas fa-wallet"></i>
+                    Voucher của bạn
+                </h2>
+                <span id="savedVoucherSummary">
+                    @savedCount voucher
+                </span>
+            </div>
+
+            <div class="voucher-grid" id="savedVoucherGrid">
+                @foreach (var voucher in savedVouchers)
+                {
+                    // Đối chiếu voucher đã lưu với trạng thái hiện tại của Admin
+                    var currentPromotion = voucher.PromotionId.HasValue
+                        ? promotions.FirstOrDefault(p =>
+                            p.id == voucher.PromotionId.Value)
+                        : null;
+
+                    bool isOutOfStock = currentPromotion != null &&
+                        currentPromotion.usage_limit.HasValue &&
+                        currentPromotion.used_count >=
+                            currentPromotion.usage_limit.Value;
+
+                    bool isDynamic = string.Equals(
+                        voucher.Source,
+                        "dynamic",
+                        StringComparison.OrdinalIgnoreCase);
+
+                    DateTime expiryUtc = voucher.PromotionEndDate.HasValue
+                        ? DateTime.SpecifyKind(
+                            voucher.PromotionEndDate.Value.Date
+                                .AddDays(1)
+                                .AddHours(-7),
+                            DateTimeKind.Utc)
+                        : DateTime.SpecifyKind(voucher.ExpiresAt, DateTimeKind.Utc);
+
+                    <article class="voucher-card @(isDynamic ? "voucher-card-automatic" : "") @(isOutOfStock ? "voucher-card-out" : "")"
+                             data-voucher-expiry="@expiryUtc.ToString("o", CultureInfo.InvariantCulture)">
+
+                        <!-- ==================== PHẦN MỨC GIẢM ==================== -->
+                        <div class="voucher-card-side">
+                            <div class="voucher-card-icon" aria-hidden="true">
+                                <i class="fas @(voucher.IsShipping ? "fa-truck" : isDynamic ? "fa-bolt" : "fa-ticket-alt")"></i>
+                            </div>
+                            <strong class="voucher-discount-value">
+                                @voucher.DiscountLabel
+                            </strong>
+                            <span class="voucher-side-caption">
+                                ƯU ĐÃI
+                            </span>
+                        </div>
+
+                        <!-- ==================== THÔNG TIN VOUCHER ==================== -->
+                        <div class="voucher-card-body">
+                            <div class="voucher-source">
+                                <i class="fas @(isDynamic ? "fa-bolt" : "fa-store")"></i>
+                                @voucher.SourceLabel
+                            </div>
+
+                            <h3 class="voucher-code">@voucher.Code</h3>
+
+                            <div class="voucher-condition">
+                                Đơn tối thiểu
+                                @voucher.MinOrderAmount.ToString("N0", vi) ₫
+                            </div>
+
+                            @if (!voucher.IsShipping &&
+                                voucher.MaxDiscountAmount.HasValue)
+                            {
+                                <div class="voucher-meta">
+                                    Giảm tối đa
+                                    @voucher.MaxDiscountAmount.Value.ToString("N0", vi) ₫
+                                </div>
+                            }
+
+                            <div class="voucher-meta">
+                                <i class="far fa-calendar-alt"></i>
+                                <span>
+                                    HSD:
+                                    @(voucher.PromotionEndDate.HasValue
+                                        ? voucher.PromotionEndDate.Value.ToString("dd/MM/yyyy", vi)
+                                        : expiryUtc.AddHours(7).ToString("HH:mm dd/MM/yyyy", vi))
+                                </span>
+                            </div>
+
+                            @if (isDynamic)
+                            {
+                                <div class="voucher-meta voucher-countdown-line">
+                                    <i class="far fa-clock"></i>
+                                    <span>
+                                        Còn
+                                        <strong class="voucher-saved-countdown"
+                                                data-countdown-expiry="@expiryUtc.ToString("o", CultureInfo.InvariantCulture)">
+                                            --:--
+                                        </strong>
+                                    </span>
+                                </div>
+                            }
+
+                            <!-- ==================== TRẠNG THÁI ==================== -->
+                            @if (isOutOfStock)
+                            {
+                                <div class="voucher-remaining voucher-remaining-out">
+                                    <i class="fas fa-exclamation-circle"></i>
+                                    Đã hết lượt sử dụng
+                                </div>
+                            }
+                            else if (currentPromotion != null &&
+                                     currentPromotion.usage_limit.HasValue)
+                            {
+                                <div class="voucher-remaining">
+                                    <i class="fas fa-check-circle"></i>
+                                    Còn @(Math.Max(0,
+                                        currentPromotion.usage_limit.Value -
+                                        currentPromotion.used_count)) lượt
+                                </div>
+                            }
+
+                            <!-- ==================== NÚT CHỨC NĂNG ==================== -->
+                            <div class="voucher-card-actions">
+                                @if (isOutOfStock)
+                                {
+                                    <button type="button" class="voucher-btn voucher-btn-disabled" disabled>
+                                        <i class="fas fa-ban"></i> Hết lượt
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="voucher-btn voucher-btn-saved" disabled><i class="fas fa-check"></i> Đã lưu</button>
+                                    <button type="button" class="voucher-copy-btn" data-copy-code="@voucher.Code" title="Sao chép mã" aria-label="Sao chép mã voucher"><i class="far fa-copy"></i></button>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+
+            <!-- ==================== VÍ VOUCHER TRỐNG ==================== -->
+            <div id="savedVoucherEmpty"
+                 class="voucher-empty"
+                 hidden="@(savedVouchers.Any() ? "hidden" : null)">
+                <div class="voucher-empty-icon">
+                    <i class="fas fa-wallet"></i>
+                </div>
+                <h3>@(!isLoggedIn ? "Vui lòng đăng nhập để xem voucher đã lưu" : !isCustomer ? "Tính năng dành cho khách hàng" : "Bạn chưa có voucher còn hiệu lực")</h3>
+                <p>Khám phá và lưu các ưu đãi phù hợp với bạn.</p>
+                @if (!isLoggedIn)
+                {
+                    <a class="voucher-btn voucher-empty-btn" href="@loginUrl">Đăng nhập</a>
+                }
+                else
+                {
+                    <a class="voucher-btn voucher-empty-btn" href="@allUrl">Xem tất cả voucher</a>
+                }
+            </div>
+        </section>
+    }
+    else
+    {
+        <!-- ==================== VOUCHER TỰ SINH ==================== -->
+        if (hasCurrentOffer)
+        {
+            bool saved = savedVouchers.Any(v =>
+                v.DynamicOfferId == offer.Id ||
+                (v.Source == "dynamic" && v.Code == offer.Code));
+
+            <section class="voucher-section" id="automaticVoucherSection">
+                <div class="voucher-section-heading">
+                    <h2>
+                        <i class="fas fa-bolt voucher-lightning-icon"></i>
+                        Ưu đãi giới hạn
+                    </h2>
+                    <span>Voucher tự động từ hệ thống</span>
+                </div>
+
+                <div class="voucher-grid">
+                    <article class="voucher-card voucher-card-automatic"
+                             data-current-offer="@DateTime.SpecifyKind(offer.ExpiresAt, DateTimeKind.Utc).ToString("o", CultureInfo.InvariantCulture)">
+
+                        <!-- ==================== PHẦN MỨC GIẢM ==================== -->
+                        <div class="voucher-card-side">
+                            <div class="voucher-card-icon">
+                                <i class="fas fa-bolt"></i>
+                            </div>
+                            <strong class="voucher-discount-value">
+                                @offer.DisplayValue
+                            </strong>
+                            <span class="voucher-side-caption">
+                                GIẢM GIÁ
+                            </span>
+                        </div>
+
+                        <!-- ==================== THÔNG TIN VOUCHER ==================== -->
+                        <div class="voucher-card-body">
+                            <div class="voucher-source">
+                                <i class="fas fa-bolt"></i>
+                                Voucher tự sinh
+                            </div>
+
+                            <h3 class="voucher-code">@offer.Code</h3>
+
+                            <div class="voucher-condition">
+                                Đơn tối thiểu
+                                @offer.MinOrderAmount.ToString("N0", vi) ₫
+                            </div>
+
+                            <div class="voucher-meta">
+                                <i class="far fa-clock"></i>
+                                Hiệu lực @VoucherService.SAVED_VALID_MINUTES phút sau khi lưu
+                            </div>
+
+                            <div class="voucher-offer-countdown">
+                                <i class="fas fa-hourglass-half"></i>
+                                <span>Còn</span>
+                                <strong id="voucherOfferCountdown">
+                                    @TimeSpan.FromSeconds(Math.Max(0,
+                                                       offer.SecondsRemaining)).ToString(@"mm\:ss")
+                                </strong>
+                                <span>để lưu</span>
+                            </div>
+
+                            <!-- ==================== NÚT LƯU ==================== -->
+                            <div class="voucher-card-actions">
+                                @if (!isLoggedIn)
+                                {
+                                    <a href="@loginUrl" class="voucher-btn">
+                                        <i class="fas fa-sign-in-alt"></i> Đăng nhập để lưu
+                                    </a>
+                                }
+                                else if (!isCustomer)
+                                {
+                                    <button type="button" class="voucher-btn voucher-btn-disabled" disabled>Dành cho khách hàng</button>
+                                }
+                                else if (saved)
+                                {
+                                    <button type="button" class="voucher-btn voucher-btn-saved" disabled>
+                                        <i class="fas fa-check"></i> Đã lưu
+                                    </button>
+                                    <button type="button" class="voucher-copy-btn" data-copy-code="@offer.Code" title="Sao chép mã" aria-label="Sao chép mã voucher">
+                                        <i class="far fa-copy"></i>
+                                    </button>
+                                }
+                                else
+                                {
+                                    using (Html.BeginForm("Save", "Voucher", FormMethod.Post, new { @class = "voucher-save-form" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="code" value="@offer.Code" />
+                                        <input type="hidden" name="offerId" value="@offer.Id" />
+                                        <button class="voucher-btn" type="submit" disabled="@(Model.WalletUnavailable ? "disabled" : null)">
+                                            <i class="far fa-bookmark"></i> Lưu voucher
+                                        </button>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </section>
+        }
+
+        <!-- ==================== VOUCHER DO ADMIN TẠO ==================== -->
+        <section class="voucher-section">
+            <div class="voucher-section-heading">
+                <h2>
+                    <i class="fas fa-store"></i>
+                    Voucher cửa hàng
+                </h2>
+                <span id="storeVoucherCount">
+                    @promotions.Count voucher
+                </span>
+            </div>
+
+            <div class="voucher-grid" id="storeVoucherGrid">
+                @foreach (var promotion in promotions)
+                {
+                    bool saved = savedVouchers.Any(v =>
+                        v.PromotionId == promotion.id);
+
+                    bool isShipping = PromotionService
+                        .IsShippingDiscountType(promotion.discount_type);
+
+                    bool isPercent = string.Equals(
+                        promotion.discount_type,
+                        "percent",
+                        StringComparison.OrdinalIgnoreCase);
+
+                    bool isOutOfStock =
+                        promotion.usage_limit.HasValue &&
+                        promotion.used_count >=
+                            promotion.usage_limit.Value;
+
+                    int? remainingUses = promotion.usage_limit.HasValue
+                        ? (int?)Math.Max(
+                            0,
+                            promotion.usage_limit.Value -
+                            promotion.used_count)
+                        : null;
+
+                    string discount = isShipping
+                        ? "FREESHIP"
+                        : isPercent
+                            ? promotion.discount_value.ToString("0.##", vi) + "%"
+                            : promotion.discount_value.ToString("N0", vi) + " ₫";
+
+                    DateTime expiryUtc = DateTime.SpecifyKind(
+                        promotion.end_date.Date
+                            .AddDays(1)
+                            .AddHours(-7),
+                        DateTimeKind.Utc);
+
+                    <article class="voucher-card @(isOutOfStock ? "voucher-card-out" : "")"
+                             data-voucher-expiry="@expiryUtc.ToString("o", CultureInfo.InvariantCulture)">
+
+                        <!-- ==================== MỨC GIẢM ==================== -->
+                        <div class="voucher-card-side">
+                            <div class="voucher-card-icon">
+                                <i class="fas @(isShipping ? "fa-truck" : "fa-ticket-alt")"></i>
+                            </div>
+
+                            <strong class="voucher-discount-value @(isShipping ? "voucher-discount-shipping" : "")">
+                                @discount
+                            </strong>
+
+                            <span class="voucher-side-caption">
+                                @(isShipping ? "VẬN CHUYỂN" : "GIẢM GIÁ")
+                            </span>
+                        </div>
+
+                        <!-- ==================== THÔNG TIN ==================== -->
+                        <div class="voucher-card-body">
+                            <div class="voucher-source">
+                                <i class="fas fa-store"></i>
+                                Mã cửa hàng
+                            </div>
+
+                            <h3 class="voucher-code">@promotion.code</h3>
+
+                            @if (!string.IsNullOrWhiteSpace(promotion.description))
+                            {
+                                <p class="voucher-description">
+                                    @promotion.description
+                                </p>
+                            }
+
+                            <div class="voucher-condition">
+                                Đơn tối thiểu
+                                @promotion.min_order_amount.ToString("N0", vi) ₫
+                            </div>
+
+                            @if (promotion.max_discount_amount.HasValue)
+                            {
+                                <div class="voucher-meta">
+                                    Giảm tối đa
+                                    @promotion.max_discount_amount.Value.ToString("N0", vi) ₫
+                                </div>
+                            }
+
+                            <div class="voucher-meta">
+                                <i class="far fa-calendar-alt"></i>
+                                <span>
+                                    HSD: @promotion.end_date.ToString("dd/MM/yyyy", vi)
+                                </span>
+                            </div>
+
+                            <!-- ==================== SỐ LƯỢT CÒN LẠI ==================== -->
+                            @if (isOutOfStock)
+                            {
+                                <div class="voucher-remaining voucher-remaining-out">
+                                    <i class="fas fa-exclamation-circle"></i>
+                                    Đã hết lượt sử dụng
+                                </div>
+                            }
+                            else if (remainingUses.HasValue)
+                            {
+                                <div class="voucher-remaining">
+                                    <i class="fas fa-check-circle"></i>
+                                    Còn @remainingUses.Value lượt
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="voucher-remaining">
+                                    <i class="fas fa-check-circle"></i>
+                                    Không giới hạn lượt
+                                </div>
+                            }
+
+                            <!-- ==================== NÚT LƯU VOUCHER ==================== -->
+                            <div class="voucher-card-actions">
+                                @if (isOutOfStock)
+                                {
+                                    <button type="button" class="voucher-btn voucher-btn-disabled" disabled>
+                                        <i class="fas fa-ban"></i> Hết lượt
+                                    </button>
+                                }
+                                else if (!isLoggedIn)
+                                {
+                                    <a href="@loginUrl" class="voucher-btn">
+                                        <i class="fas fa-sign-in-alt"></i> Đăng nhập để lưu
+                                    </a>
+                                }
+                                else if (!isCustomer)
+                                {
+                                    <button type="button" class="voucher-btn voucher-btn-disabled" disabled>Dành cho khách hàng</button>
+                                }
+                                else if (saved)
+                                {
+                                    <button type="button" class="voucher-btn voucher-btn-saved" disabled>
+                                        <i class="fas fa-check"></i> Đã lưu
+                                    </button>
+                                    <button type="button" class="voucher-copy-btn" data-copy-code="@promotion.code" title="Sao chép mã" aria-label="Sao chép mã voucher">
+                                        <i class="far fa-copy"></i>
+                                    </button>
+                                }
+                                else
+                                {
+                                    using (Html.BeginForm("Save", "Voucher", FormMethod.Post, new { @class = "voucher-save-form" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="promotionId" value="@promotion.id" />
+                                        <button class="voucher-btn" type="submit" disabled="@(Model.WalletUnavailable ? "disabled" : null)">
+                                            <i class="far fa-bookmark"></i> Lưu voucher
+                                        </button>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+
+            <!-- ==================== DANH SÁCH TRỐNG ==================== -->
+            <div class="voucher-empty"
+                 id="storeVoucherEmpty"
+                 hidden="@(promotions.Any() ? "hidden" : null)">
+                <div class="voucher-empty-icon">
+                    <i class="fas fa-ticket-alt"></i>
+                </div>
+                <h3>Chưa có voucher cửa hàng</h3>
+                <p>Các chương trình ưu đãi mới sẽ được cập nhật tại đây.</p>
+            </div>
+        </section>
+    }
+
+    <!-- ==================== HƯỚNG DẪN ==================== -->
+    <div class="voucher-guide">
+        <div class="voucher-guide-icon">
+            <i class="fas fa-info-circle"></i>
+        </div>
+        <div>
+            <strong>Hướng dẫn sử dụng voucher</strong>
+            <p>
+                Lưu voucher vào ví, sau đó chọn mã phù hợp tại giỏ hàng
+                hoặc trang thanh toán. Voucher chỉ được sử dụng khi đơn
+                hàng đáp ứng đủ điều kiện, còn thời hạn và còn lượt sử dụng.
+            </p>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST THÔNG BÁO ==================== -->
+    <div class="voucher-toast" id="voucherToast" role="status">
+        <i class="fas fa-check-circle"></i>
+        <span id="voucherToastMessage">
+            Đã sao chép mã voucher.
+        </span>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        (function () {
+            "use strict";
+
+            var page = document.getElementById("voucherPage");
+
+            if (!page) {
+                return;
+            }
+
+            var serverTime = Date.parse(
+                '@nowUtc.ToString("o", CultureInfo.InvariantCulture)'
+            );
+
+            var openedAt = Date.now();
+            var offer = page.querySelector("[data-current-offer]");
+            var offerCountdown = document.getElementById("voucherOfferCountdown");
+            var savedGrid = document.getElementById("savedVoucherGrid");
+            var savedEmpty = document.getElementById("savedVoucherEmpty");
+            var storeGrid = document.getElementById("storeVoucherGrid");
+            var storeEmpty = document.getElementById("storeVoucherEmpty");
+
+            var toast = document.getElementById("voucherToast");
+            var toastMessage = document.getElementById("voucherToastMessage");
+            var toastTimer = null;
+            var refreshing = false;
+
+            // ==================== ĐỒNG HỒ MÁY CHỦ ====================
+            function getCurrentTime() {
+                return serverTime + Date.now() - openedAt;
+            }
+
+            function formatCountdown(seconds) {
+                seconds = Math.max(0, seconds);
+
+                var minutes = Math.floor(seconds / 60);
+                var remainder = seconds % 60;
+
+                return String(minutes).padStart(2, "0") +
+                    ":" +
+                    String(remainder).padStart(2, "0");
+            }
+
+            // ==================== CẬP NHẬT SỐ LƯỢNG VOUCHER ====================
+            function updateVoucherCounts() {
+                if (savedGrid) {
+                    var savedCount = savedGrid.children.length;
+                    var savedBadge = document.getElementById("savedVoucherCount");
+                    var savedSummary = document.getElementById("savedVoucherSummary");
+
+                    if (savedBadge) {
+                        savedBadge.textContent = savedCount;
+                    }
+
+                    if (savedSummary) {
+                        savedSummary.textContent = savedCount + " voucher";
+                    }
+
+                    if (savedEmpty) {
+                        savedEmpty.hidden = savedCount > 0;
+                    }
+                }
+
+                if (storeGrid) {
+                    var storeCount = storeGrid.children.length;
+                    var storeSummary = document.getElementById("storeVoucherCount");
+                    var allCount = document.getElementById("allVoucherCount");
+
+                    if (storeSummary) {
+                        storeSummary.textContent = storeCount + " voucher";
+                    }
+
+                    if (allCount) {
+                        allCount.textContent = storeCount +
+                            (offer && page.contains(offer) ? 1 : 0);
+                    }
+
+                    if (storeEmpty) {
+                        storeEmpty.hidden = storeCount > 0;
+                    }
+                }
+            }
+
+            // ==================== KIỂM TRA HẾT HẠN ====================
+            function refreshExpiry() {
+                var currentTime = getCurrentTime();
+
+                // Đếm ngược voucher tự sinh
+                if (offer && offerCountdown) {
+                    var offerExpiry = Date.parse(
+                        offer.getAttribute("data-current-offer")
+                    );
+
+                    var remaining = Math.max(
+                        0,
+                        Math.ceil((offerExpiry - currentTime) / 1000)
+                    );
+
+                    offerCountdown.textContent =
+                        formatCountdown(remaining);
+
+                    if (remaining === 0 && !refreshing) {
+                        refreshing = true;
+
+                        // Ẩn voucher đã hết thời gian phát hành
+                        var automaticSection = document.getElementById(
+                            "automaticVoucherSection"
+                        );
+
+                        if (automaticSection) {
+                            automaticSection.hidden = true;
+                        }
+
+                        // Tải lại để nhận voucher tự sinh mới
+                        window.location.reload();
+                        return;
+                    }
+                }
+
+                // Xóa voucher hết hạn khỏi cả hai danh sách
+                var expiredCards = page.querySelectorAll(
+                    "[data-voucher-expiry]"
+                );
+
+                Array.prototype.forEach.call(
+                    expiredCards,
+                    function (card) {
+                        var expiry = Date.parse(
+                            card.getAttribute("data-voucher-expiry")
+                        );
+
+                        if (!isNaN(expiry) && expiry <= currentTime) {
+                            card.remove();
+                        }
+                    }
+                );
+
+                // Đếm ngược voucher đã lưu
+                Array.prototype.forEach.call(
+                    page.querySelectorAll("[data-countdown-expiry]"),
+                    function (element) {
+                        var expiry = Date.parse(
+                            element.getAttribute("data-countdown-expiry")
+                        );
+
+                        if (!isNaN(expiry)) {
+                            var seconds = Math.max(
+                                0,
+                                Math.ceil((expiry - currentTime) / 1000)
+                            );
+
+                            element.textContent =
+                                formatCountdown(seconds);
+                        }
+                    }
+                );
+
+                updateVoucherCounts();
+            }
+
+            // ==================== THÔNG BÁO ====================
+            function showToast(message) {
+                if (!toast || !toastMessage) {
+                    return;
+                }
+
+                toastMessage.textContent = message;
+                toast.classList.add("show");
+
+                if (toastTimer) {
+                    clearTimeout(toastTimer);
+                }
+
+                toastTimer = setTimeout(function () {
+                    toast.classList.remove("show");
+                }, 2500);
+            }
+
+            // ==================== SAO CHÉP MÃ ====================
+            function fallbackCopy(code) {
+                var input = document.createElement("textarea");
+
+                input.value = code;
+                input.style.position = "fixed";
+                input.style.left = "-9999px";
+
+                document.body.appendChild(input);
+                input.select();
+
+                try {
+                    if (document.execCommand("copy")) {
+                        showToast("Đã sao chép mã " + code);
+                    } else {
+                        showToast("Không thể sao chép mã.");
+                    }
+                } catch (error) {
+                    showToast("Không thể sao chép mã.");
+                }
+
+                document.body.removeChild(input);
+            }
+
+            page.querySelectorAll("[data-copy-code]").forEach(
+                function (button) {
+                    button.addEventListener("click", function () {
+                        var code = button.getAttribute("data-copy-code");
+
+                        if (!code) {
+                            return;
+                        }
+
+                        if (navigator.clipboard && window.isSecureContext) {
+                            navigator.clipboard.writeText(code)
+                                .then(function () {
+                                    showToast("Đã sao chép mã " + code);
+                                })
+                                .catch(function () {
+                                    fallbackCopy(code);
+                                });
+                        } else {
+                            fallbackCopy(code);
+                        }
+                    });
+                }
+            );
+
+            // ==================== CHỐNG LƯU NHIỀU LẦN ====================
+            page.querySelectorAll(".voucher-save-form").forEach(
+                function (form) {
+                    form.addEventListener("submit", function (event) {
+                        var button = form.querySelector(
+                            'button[type="submit"]'
+                        );
+
+                        if (!button || button.disabled) {
+                            event.preventDefault();
+                            return;
+                        }
+
+                        button.disabled = true;
+                        button.innerHTML =
+                            '<i class="fas fa-spinner fa-spin"></i> Đang lưu...';
+                    });
+                }
+            );
+
+            // ==================== TỰ ĐỘNG CẬP NHẬT THỜI GIAN ====================
+            refreshExpiry();
+
+            window.setInterval(refreshExpiry, 1000);
+
+            document.addEventListener(
+                "visibilitychange",
+                refreshExpiry
+            );
+
+            // Tải lại khi quay về trang từ bộ nhớ trình duyệt
+            window.addEventListener("pageshow", function (event) {
+                if (event.persisted) {
+                    window.location.reload();
+                }
+            });
+        })();
+    </script>
+}

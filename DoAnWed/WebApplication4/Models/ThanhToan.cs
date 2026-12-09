@@ -6,6 +6,8 @@ namespace WebApplication4.Models
 {
     public class ThanhToan
     {
+        public const decimal StandardShippingFee = 15000m;
+
         [Required(ErrorMessage = "Vui lòng nhập tên người nhận")]
         [StringLength(100, ErrorMessage = "Tên người nhận tối đa 100 ký tự")]
         public string ReceiverName { get; set; }
@@ -28,7 +30,7 @@ namespace WebApplication4.Models
         public string VoucherType { get; set; }
 
         public decimal Subtotal { get; set; }
-        public decimal ShippingFee { get; set; } = 15000m;
+        public decimal ShippingFee { get; set; } = StandardShippingFee;
         public decimal ShippingDiscount { get; set; }
         public decimal ItemDiscount { get; set; }
 

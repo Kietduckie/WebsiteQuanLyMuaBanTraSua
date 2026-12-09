@@ -1,0 +1,33 @@
+@model IEnumerable<WebApplication4.Services.WalletVoucherDto>
+@using System.Globalization
+@using System.Linq
+@{
+    var vi = CultureInfo.GetCultureInfo("vi-VN");
+}
+
+@if (ViewBag.WalletUnavailable == true)
+{
+    <p class="text-muted small mb-0">Ví voucher hiện chưa khả dụng.</p>
+}
+else
+{
+    foreach (var voucher in Model)
+    {
+        <div class="d-flex justify-content-between align-items-center p-2 mb-2 rounded border bg-white"
+             data-wallet-expiry="@voucher.ExpiresAt.ToString("o", CultureInfo.InvariantCulture)">
+            <div class="mr-3">
+                <strong>@voucher.Code</strong>
+                <small class="d-block font-weight-bold">@voucher.DiscountLabel</small>
+                <small class="d-block text-muted">
+                    Đơn từ @voucher.MinOrderAmount.ToString("N0", vi) ₫ ·
+                    Hạn dùng @(voucher.PromotionEndDate.HasValue ? voucher.PromotionEndDate.Value.ToString("dd/MM/yyyy", vi) : voucher.ExpiresAt.ToLocalTime().ToString("HH:mm dd/MM/yyyy", vi))
+                </small>
+            </div>
+            <button type="button" class="btn btn-ts btn-sm" data-wallet-code="@voucher.Code" aria-label="Chọn voucher @voucher.Code">Chọn</button>
+        </div>
+    }
+    <div class="text-center py-2" data-wallet-empty hidden="@(Model.Any() ? "hidden" : null)">
+        <p class="small text-muted mb-2">Bạn chưa có voucher đã lưu còn hiệu lực.</p>
+        <a href="@Url.Action("Index", "Voucher")" class="btn btn-ts btn-sm">Tìm voucher</a>
+    </div>
+}

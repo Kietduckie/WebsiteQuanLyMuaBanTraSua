@@ -1,54 +1,699 @@
 ﻿@{
     ViewBag.Title = "Đăng nhập";
-    Layout = "~/Views/Shared/LayoutPage.cshtml";
-    ViewBag.HideBanner = true;
+    Layout = null;
 }
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đăng nhập | Milk Tea</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
 
-<div class="row justify-content-center my-3 text-left">
-    <div class="col-md-8 col-lg-7">
-        <div class="card border-0">
-            <div class="card-header font-weight-bold text-center">
-                🧋 Đăng Nhập Hệ Thống
-            </div>
-            <div class="card-body p-4">
-                @if (TempData["Success"] != null)
-                {
-                    <div class="alert alert-success">@TempData["Success"]</div>
+    <style>
+        :root {
+            --primary: #795238;
+            --primary-dark: #573725;
+            --text: #3e3028;
+            --muted: #85756a;
+            --border: #e5dcd4;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            min-height: 100%;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #f8f2eb, #eaddcf);
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px;
+            color: var(--text);
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        button, input {
+            font-family: inherit;
+        }
+
+        /* KHUNG ĐĂNG NHẬP */
+        .login-container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            margin: auto;
+            background: #ffffff;
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: 0 18px 55px rgba(91, 56, 35, 0.13);
+        }
+
+        /* HÌNH ẢNH BÊN TRÁI */
+        .login-banner {
+            width: 44%;
+            min-width: 0;
+            position: relative;
+            overflow: hidden;
+            background: #795238;
+        }
+
+        .banner-image {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+        }
+
+        .login-banner::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient( 180deg, transparent 40%, rgba(40, 23, 13, 0.1) 60%, rgba(40, 23, 13, 0.78) 100% );
+            pointer-events: none;
+        }
+
+        .banner-content {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1;
+            padding: 28px;
+            text-align: center;
+            color: #ffffff;
+        }
+
+        .brand-logo {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 5px;
+            margin-bottom: 9px;
+        }
+
+        .banner-content h1 {
+            font-size: 26px;
+            font-weight: 700;
+            line-height: 1.3;
+            letter-spacing: -0.5px;
+        }
+
+        /* PHẦN FORM ĐĂNG NHẬP */
+        .login-content {
+            width: 56%;
+            min-width: 0;
+            padding: 32px 42px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .back-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            width: fit-content;
+            color: var(--primary);
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 23px;
+            transition: color 0.2s;
+        }
+
+            .back-home:hover {
+                color: var(--primary-dark);
+            }
+
+        .login-heading {
+            margin-bottom: 24px;
+        }
+
+            .login-heading h2 {
+                font-size: 28px;
+                font-weight: 700;
+                line-height: 1.3;
+                color: var(--primary-dark);
+                letter-spacing: -0.5px;
+                margin-bottom: 7px;
+            }
+
+            .login-heading p {
+                font-size: 13px;
+                line-height: 1.6;
+                color: var(--muted);
+            }
+
+        /* Ô NHẬP LIỆU */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+            .form-group label {
+                display: block;
+                font-size: 14px;
+                font-weight: 600;
+                margin-bottom: 8px;
+            }
+
+        .input-group {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #a78c77;
+            font-size: 15px;
+            pointer-events: none;
+        }
+
+        .form-control {
+            width: 100%;
+            min-width: 0;
+            height: 46px;
+            padding: 0 43px;
+            background: #fcfaf8;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            font-size: 14px;
+            color: var(--text);
+            outline: none;
+            transition: 0.2s;
+        }
+
+            .form-control::placeholder {
+                color: #a99b90;
+            }
+
+            .form-control:hover {
+                border-color: #cbb7a5;
+            }
+
+            .form-control:focus {
+                border-color: #a77b59;
+                background: #ffffff;
+                box-shadow: 0 0 0 3px rgba(167, 123, 89, 0.1);
+            }
+
+        .toggle-password {
+            position: absolute;
+            right: 2px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: transparent;
+            color: #a78c77;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+            .toggle-password:hover {
+                color: var(--primary);
+            }
+
+        /* QUÊN MẬT KHẨU */
+        .forgot-password {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: -5px;
+            margin-bottom: 18px;
+        }
+
+            .forgot-password a {
+                font-size: 13px;
+                font-weight: 600;
+                color: var(--primary);
+                padding: 4px 0;
+            }
+
+                .forgot-password a:hover {
+                    text-decoration: underline;
                 }
-                @if (TempData["Error"] != null)
-                {
-                    <div class="alert alert-danger">@TempData["Error"]</div>
+
+        /* NÚT ĐĂNG NHẬP */
+        .btn-login {
+            width: 100%;
+            min-height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            border: none;
+            border-radius: 9px;
+            background: var(--primary);
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+            .btn-login:hover {
+                background: var(--primary-dark);
+                box-shadow: 0 5px 15px rgba(121, 82, 56, 0.18);
+            }
+
+            .btn-login:active {
+                transform: scale(0.99);
+            }
+
+        /* ĐĂNG KÝ TÀI KHOẢN */
+        .register-section {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border-top: 1px solid #eee5dc;
+            padding-top: 18px;
+            margin-top: 21px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: var(--muted);
+        }
+
+            .register-section a {
+                color: var(--primary);
+                font-weight: 700;
+            }
+
+                .register-section a:hover {
+                    text-decoration: underline;
                 }
-                @if (ViewBag.Error != null)
-                {
-                    <div class="alert alert-danger">@ViewBag.Error</div>
+
+        /* FOOTER */
+        .login-footer {
+            text-align: center;
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 20px;
+            line-height: 1.6;
+        }
+
+        /* THÔNG BÁO */
+        .alert {
+            padding: 11px 13px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 15px;
+            overflow-wrap: anywhere;
+        }
+
+            .alert i {
+                margin-right: 5px;
+            }
+
+        .alert-success {
+            background: #eaf6ed;
+            border: 1px solid #b9dfc4;
+            color: #287541;
+        }
+
+        .alert-danger {
+            background: #fff0ee;
+            border: 1px solid #f3c4bd;
+            color: #b83e30;
+        }
+
+        a:focus-visible,
+        button:focus-visible {
+            outline: 2px solid #a77b59;
+            outline-offset: 3px;
+        }
+
+        /* LAPTOP CÓ CHIỀU CAO MÀN HÌNH THẤP */
+        @@media (min-width: 769px) and (max-height: 700px) {
+            body {
+                padding: 16px 24px;
+            }
+
+            .login-container {
+                max-width: 860px;
+            }
+
+            .login-content {
+                padding: 24px 36px;
+            }
+
+            .back-home {
+                margin-bottom: 17px;
+            }
+
+            .login-heading {
+                margin-bottom: 18px;
+            }
+
+                .login-heading h2 {
+                    font-size: 26px;
                 }
 
-                @using (Html.BeginForm("DangNhap", "NguoiDung", FormMethod.Post))
-                {
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+            .form-group {
+                margin-bottom: 14px;
+            }
 
-                    <div class="form-group">
-                        <label class="font-weight-bold">Email</label>
-                        <input type="email" name="email" class="form-control" placeholder="Nhập email đã đăng ký" required />
-                    </div>
+            .form-control {
+                height: 44px;
+            }
 
-                    <div class="form-group">
-                        <label class="font-weight-bold">Mật khẩu</label>
-                        <input type="password" name="password" class="form-control" placeholder="Nhập mật khẩu" required />
-                    </div>
+            .forgot-password {
+                margin-bottom: 15px;
+            }
 
-                    <button type="submit" class="btn btn-ts btn-block py-2 mt-3">
-                        Đăng nhập
-                    </button>
+            .register-section {
+                margin-top: 17px;
+                padding-top: 15px;
+            }
+
+            .login-footer {
+                margin-top: 15px;
+            }
+        }
+
+        /* TABLET */
+        @@media (min-width: 769px) and (max-width: 1024px) {
+            .login-content {
+                padding-left: 30px;
+                padding-right: 30px;
+            }
+
+            .banner-content {
+                padding: 22px;
+            }
+
+                .banner-content h1 {
+                    font-size: 23px;
+                }
+        }
+
+        /* ĐIỆN THOẠI VÀ TABLET NHỎ */
+        @@media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+
+            .login-container {
+                max-width: 440px;
+                flex-direction: column;
+                border-radius: 18px;
+            }
+
+            .login-banner {
+                width: 100%;
+                height: 170px;
+                flex-shrink: 0;
+            }
+
+            .banner-image {
+                object-position: center;
+            }
+
+            .banner-content {
+                padding: 16px;
+            }
+
+            .brand-logo {
+                font-size: 11px;
+                letter-spacing: 4px;
+                margin-bottom: 5px;
+            }
+
+            .banner-content h1 {
+                font-size: 21px;
+            }
+
+            .login-content {
+                width: 100%;
+                padding: 24px;
+            }
+
+            .back-home {
+                margin-bottom: 17px;
+                font-size: 13px;
+            }
+
+            .login-heading {
+                margin-bottom: 20px;
+            }
+
+                .login-heading h2 {
+                    font-size: 24px;
                 }
 
-                <div class="text-center mt-3">
-                    <span class="text-muted">Chưa có tài khoản?</span>
-                    <a href="@Url.Action("DangKy", "NguoiDung")" class="font-weight-bold">Đăng ký tài khoản mới</a>
-                </div>
+                .login-heading p {
+                    font-size: 13px;
+                }
+
+            .form-control {
+                height: 48px;
+                font-size: 16px;
+            }
+
+            .toggle-password {
+                width: 44px;
+                height: 44px;
+            }
+
+            .form-group {
+                margin-bottom: 16px;
+            }
+
+            .btn-login {
+                min-height: 48px;
+            }
+
+            .forgot-password {
+                margin-bottom: 16px;
+            }
+
+            .register-section {
+                margin-top: 18px;
+                padding-top: 16px;
+            }
+
+            .login-footer {
+                margin-top: 16px;
+                font-size: 11px;
+            }
+        }
+
+        /* ĐIỆN THOẠI CÓ MÀN HÌNH THẤP */
+        @@media (max-width: 768px) and (max-height: 740px) {
+            body {
+                padding: 12px;
+            }
+
+            .login-banner {
+                height: 130px;
+            }
+
+            .login-content {
+                padding-top: 20px;
+                padding-bottom: 20px;
+            }
+
+            .login-heading {
+                margin-bottom: 16px;
+            }
+
+            .back-home {
+                margin-bottom: 14px;
+            }
+
+            .login-footer {
+                margin-top: 12px;
+            }
+        }
+
+        /* ĐIỆN THOẠI MÀN HÌNH NHỎ */
+        @@media (max-width: 360px) {
+            body {
+                padding: 10px;
+            }
+
+            .login-banner {
+                height: 125px;
+            }
+
+            .banner-content h1 {
+                font-size: 18px;
+            }
+
+            .login-content {
+                padding: 20px 17px;
+            }
+
+            .login-heading h2 {
+                font-size: 22px;
+            }
+
+            .register-section {
+                flex-direction: column;
+                gap: 3px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="login-container">
+
+        <!-- HÌNH ẢNH BÊN TRÁI -->
+        <div class="login-banner">
+            <img class="banner-image"
+                 src="https://product.hstatic.net/200000937459/product/upload_fb6a5e7179f24475af4dca3d06334145_master.jpg"
+                 alt="Trà sữa Milk Tea" />
+            <div class="banner-content">
+                <div class="brand-logo">MILK TEA</div>
             </div>
         </div>
-    </div>
-</div>
+
+        <!-- PHẦN ĐĂNG NHẬP -->
+        <div class="login-content">
+            <a href="@Url.Action("Index", "TrangChu")"
+               class="back-home">
+                <i class="fa-solid fa-arrow-left"></i>
+                Quay về trang chủ
+            </a>
+
+            <div class="login-heading">
+                <h2>Chào mừng trở lại!</h2>
+                <p>Đăng nhập để tiếp tục trải nghiệm mua sắm.</p>
+            </div>
+
+            <!-- THÔNG BÁO -->
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success" role="status">
+                    <i class="fa-solid fa-circle-check"></i>
+                    @TempData["Success"]
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger" role="alert">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    @TempData["Error"]
+                </div>
+            }
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger" role="alert">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    @ViewBag.Error
+                </div>
+            }
+
+            <!-- FORM ĐĂNG NHẬP -->
+            @using (Html.BeginForm("DangNhap", "NguoiDung", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+
+                <div class="form-group">
+                    <label for="email">Địa chỉ email</label>
+                    <div class="input-group">
+                        <i class="fa-regular fa-envelope input-icon"></i>
+                        <input type="email"
+                               id="email"
+                               name="email"
+                               class="form-control"
+                               placeholder="Nhập email của bạn"
+                               autocomplete="email"
+                               required />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Mật khẩu</label>
+                    <div class="input-group">
+                        <i class="fa-solid fa-lock input-icon"></i>
+                        <input type="password"
+                               id="password"
+                               name="password"
+                               class="form-control"
+                               placeholder="Nhập mật khẩu của bạn"
+                               autocomplete="current-password"
+                               required />
+                        <button type="button"
+                                class="toggle-password"
+                                id="togglePassword"
+                                aria-label="Hiện mật khẩu"
+                                aria-pressed="false">
+                            <i class="fa-regular fa-eye"
+                               id="passwordIcon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="forgot-password">
+                    <a href="@Url.Action("QuenMatKhau", "NguoiDung")">
+                        Quên mật khẩu?
+                    </a>
+                </div>
+
+                <button type="submit" class="btn-login">
+                    Đăng nhập
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            }
+
+            <!-- ĐĂNG KÝ TÀI KHOẢN -->
+            <div class="register-section">
+                <span>Bạn chưa có tài khoản?</span>
+                <a href="@Url.Action("DangKy", "NguoiDung")">
+                    Đăng ký ngay
+                </a>
+            </div>
+
+            <!-- FOOTER -->
+            <div class="login-footer">
+                &copy; @DateTime.Now.Year Milk Tea Store.
+                All rights reserved.
+            </div>
+        </div>
+    </main>
+
+    <!-- HIỆN / ẨN MẬT KHẨU -->
+    <script>
+        const password = document.getElementById("password");
+        const togglePassword = document.getElementById("togglePassword");
+        const passwordIcon = document.getElementById("passwordIcon");
+
+        togglePassword.addEventListener("click", function () {
+            const isHidden = password.type === "password";
+            password.type = isHidden ? "text" : "password";
+            passwordIcon.classList.toggle("fa-eye", !isHidden);
+            passwordIcon.classList.toggle("fa-eye-slash", isHidden);
+            togglePassword.setAttribute(
+                "aria-label",
+                isHidden ? "Ẩn mật khẩu" : "Hiện mật khẩu"
+            );
+            togglePassword.setAttribute(
+                "aria-pressed",
+                isHidden ? "true" : "false"
+            );
+        });
+    </script>
+</body>
+</html>

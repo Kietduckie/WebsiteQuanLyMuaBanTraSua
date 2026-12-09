@@ -117,6 +117,7 @@
     <Compile Include="Controllers\GioHangController.cs" />
     <Compile Include="Controllers\KhuyenMaiController.cs" />
     <Compile Include="Controllers\NguoiDungController.cs" />
+    <Compile Include="Controllers\NhanVienAdminController.cs" />
     <Compile Include="Controllers\SanPhamAdminController.cs" />
     <Compile Include="Controllers\ThanhToanController.cs" />
     <Compile Include="Controllers\TrangChuController.cs" />
@@ -129,7 +130,9 @@
     <Compile Include="Controllers\DonHangController.cs" />
     <Compile Include="Helpers\DateInputHelper.cs" />
     <Compile Include="Helpers\FlexibleDecimalModelBinder.cs" />
+    <Compile Include="Helpers\OrderPaymentHelper.cs" />
     <Compile Include="Helpers\ProductImageHelper.cs" />
+    <Compile Include="Models\AdminAccountViewModel.cs" />
     <Compile Include="Services\CartService.cs" />
     <Compile Include="Services\PromotionService.cs" />
     <Compile Include="Services\RewardWheelService.cs" />
@@ -260,22 +263,33 @@
     <Content Include="Images\TraVaiThanhMat.jpg" />
     <Content Include="Images\TraXoai.jpg" />
     <Content Include="Views\Shared\LayoutPage.cshtml" />
+    <Content Include="Views\Shared\_ProductCard.cshtml" />
+    <Content Include="Views\Shared\_ProductCategoryIcon.cshtml" />
     <Content Include="Views\Shared\_SidebarPartial.cshtml" />
     <Content Include="Views\TrangChu\Index.cshtml" />
     <Content Include="Views\SanPham\Index.cshtml" />
     <Content Include="Views\SanPham\Details.cshtml" />
     <Content Include="Views\Shared\_AdminLayout.cshtml" />
+    <Content Include="Content\AdminManagement.css" />
+    <Content Include="Content\ProductList.css" />
+    <Content Include="Scripts\AdminManagement.js" />
     <Content Include="Views\DanhMuc\Index.cshtml" />
     <Content Include="Views\DanhMuc\Create.cshtml" />
     <Content Include="Views\DanhMuc\Edit.cshtml" />
     <Content Include="Views\NguoiDung\DangKy.cshtml" />
     <Content Include="Views\NguoiDung\DangNhap.cshtml" />
+    <Content Include="Views\NguoiDung\QuenMatKhau.cshtml" />
     <Content Include="Views\SanPhamAdmin\Index.cshtml" />
     <Content Include="Views\SanPhamAdmin\Create.cshtml" />
     <Content Include="Views\SanPhamAdmin\Edit.cshtml" />
     <Content Include="Views\KhuyenMai\Index.cshtml" />
     <Content Include="Views\KhuyenMai\Create.cshtml" />
     <Content Include="Views\KhuyenMai\Edit.cshtml" />
+    <Content Include="Views\KhuyenMai\_Form.cshtml" />
+    <Content Include="Views\KhuyenMai\EditDynamic.cshtml" />
+    <Content Include="Views\Voucher\Index.cshtml" />
+    <Content Include="Views\Shared\_WalletVoucherOptions.cshtml" />
+    <Content Include="Content\Voucher.css" />
     <Content Include="Views\ThongKe\Index.cshtml" />
     <Content Include="Views\GioHang\Index.cshtml" />
     <Content Include="Views\ThanhToan\Checkout.cshtml" />
@@ -283,11 +297,15 @@
     <Content Include="Views\ToppingAdmin\Index.cshtml" />
     <Content Include="Views\ToppingAdmin\Create.cshtml" />
     <Content Include="Views\ToppingAdmin\Edit.cshtml" />
+    <Content Include="Views\ToppingAdmin\_Form.cshtml" />
     <Content Include="Views\DonHangAdmin\Index.cshtml" />
     <Content Include="Views\DonHangAdmin\Details.cshtml" />
     <Content Include="Views\TaiKhoanAdmin\Index.cshtml" />
     <Content Include="Views\DonHang\LichSuDonHang.cshtml" />
     <Content Include="App_Data\Migration_VoucherWallet_RewardWheel.sql" />
+    <Content Include="Views\NhanVienAdmin\Index.cshtml" />
+    <Content Include="Views\NhanVienAdmin\Create.cshtml" />
+    <Content Include="Views\NhanVienAdmin\Edit.cshtml" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
     </None>
@@ -296,7 +314,6 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="App_Data\" />
     <Folder Include="Views\Admin\" />
   </ItemGroup>
   <ItemGroup>

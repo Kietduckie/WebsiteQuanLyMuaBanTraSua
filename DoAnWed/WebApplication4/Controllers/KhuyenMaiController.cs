@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Data;
 using System.Data.Entity.Infrastructure;
 using System.Data.SqlClient;
 using System.Globalization;
@@ -13,8 +15,14 @@ namespace WebApplication4.Controllers
 {
     public class KhuyenMaiController : AdminBaseController
     {
+        private const string DynamicVoucherSelect = @"SELECT o.id AS Id, o.code AS Code,
+            o.discount_type AS DiscountType, o.discount_value AS DiscountValue,
+            o.min_order_amount AS MinOrderAmount, o.created_at AS CreatedAt, o.expires_at AS ExpiresAt,
+            (SELECT COUNT(*) FROM user_vouchers w WHERE w.dynamic_offer_id = o.id AND w.used_at IS NOT NULL) AS UsedCount
+            FROM dynamic_voucher_offers o";
+
         // GET: KhuyenMai
-        public ActionResult Index(string tuKhoa, string trangThai)
+        public ActionResult Index(string tuKhoa, string trangThai, string nguon)
         {
             var query = db.promotions.AsQueryable();
 
@@ -25,23 +33,213 @@ namespace WebApplication4.Controllers
                                          (p.description != null && p.description.ToLower().Contains(kw)));
             }
 
-            if (trangThai == "dang-bat")
+            // Phân loại theo ngày và lượt dùng giống điều kiện áp dụng của PromotionService.
+            // Giữ các giá trị dang-bat và dang-tat cho những liên kết lọc hiện có.
+            DateTime today = DateTime.Today;
+            DateTime tomorrow = today.AddDays(1);
+            switch (trangThai)
             {
-                query = query.Where(p => p.status);
+                case "dang-bat":
+                    query = query.Where(p => p.status);
+                    break;
+                case "dang-tat":
+                    query = query.Where(p => !p.status);
+                    break;
+                case "dang-ap-dung":
+                    query = query.Where(p => p.status && p.start_date < tomorrow && p.end_date >= today &&
+                                             (!p.usage_limit.HasValue || p.used_count < p.usage_limit.Value));
+                    break;
+                case "chua-bat-dau":
+                    query = query.Where(p => p.status && p.end_date >= today && p.start_date >= tomorrow);
+                    break;
+                case "het-han":
+                    query = query.Where(p => p.status && p.end_date < today);
+                    break;
+                case "het-luot":
+                    query = query.Where(p => p.status && p.start_date < tomorrow && p.end_date >= today &&
+                                             p.usage_limit.HasValue && p.used_count >= p.usage_limit.Value);
+                    break;
             }
-            else if (trangThai == "dang-tat")
+
+            nguon = nguon == "admin" || nguon == "tu-sinh" ? nguon : null;
+            var automatic = new List<DynamicVoucherAdminViewModel>();
+            if (nguon != "admin" && VoucherService.HasVoucherSchema(db))
             {
-                query = query.Where(p => !p.status);
+                bool showActive = string.IsNullOrEmpty(trangThai) || trangThai == "dang-ap-dung" || trangThai == "dang-bat";
+                bool showExpired = string.IsNullOrEmpty(trangThai) || trangThai == "het-han";
+                if (showActive || showExpired)
+                {
+                    string keyword = string.IsNullOrWhiteSpace(tuKhoa) ? null : tuKhoa.Trim().ToUpperInvariant();
+                    automatic = db.Database.SqlQuery<DynamicVoucherAdminViewModel>(DynamicVoucherSelect + @"
+                        WHERE (@keyword IS NULL OR CHARINDEX(@keyword, UPPER(o.code)) > 0)
+                          AND ((@showActive = 1 AND o.expires_at > @nowUtc)
+                            OR (@showExpired = 1 AND o.expires_at <= @nowUtc))
+                        ORDER BY o.id DESC",
+                        new SqlParameter("@keyword", SqlDbType.NVarChar, -1) { Value = (object)keyword ?? DBNull.Value },
+                        new SqlParameter("@showActive", showActive), new SqlParameter("@showExpired", showExpired),
+                        new SqlParameter("@nowUtc", DateTime.UtcNow)).ToList();
+                }
             }
 
             var vm = new KhuyenMaiIndexViewModel
             {
-                DanhSachKhuyenMai = query.OrderByDescending(p => p.id).ToList(),
+                DanhSachKhuyenMai = nguon == "tu-sinh" ? new List<promotions>() : query.OrderByDescending(p => p.id).ToList(),
+                VoucherTuSinh = automatic,
                 TuKhoa = tuKhoa,
-                TrangThai = trangThai
+                TrangThai = trangThai,
+                Nguon = nguon
             };
 
             return View(vm);
+        }
+
+        // ==================== HIỂN THỊ CHỈNH SỬA VOUCHER TỰ SINH ====================
+        [HttpGet]
+        public ActionResult EditDynamic(int id)
+        {
+            var voucher = FindDynamicVoucher(id);
+
+            if (voucher == null)
+            {
+                return HttpNotFound();
+            }
+
+            return View(voucher);
+        }
+
+        // ==================== LƯU CHỈNH SỬA VOUCHER TỰ SINH ====================
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult EditDynamic(DynamicVoucherAdminViewModel model)
+        {
+            var voucher = FindDynamicVoucher(model.Id);
+
+            if (voucher == null)
+            {
+                return HttpNotFound();
+            }
+
+            // Chuẩn hóa loại giảm giá
+            model.DiscountType = (model.DiscountType ?? "")
+                .Trim()
+                .ToLowerInvariant();
+
+            // Kiểm tra loại giảm giá
+            if (model.DiscountType != "percent" &&
+                model.DiscountType != "amount")
+            {
+                ModelState.AddModelError(
+                    "DiscountType",
+                    "Chọn giảm theo phần trăm hoặc số tiền.");
+            }
+
+            // Kiểm tra mức giảm
+            if (model.DiscountValue <= 0m)
+            {
+                ModelState.AddModelError(
+                    "DiscountValue",
+                    "Mức giảm phải lớn hơn 0.");
+            }
+            else if (model.DiscountType == "percent" &&
+                     model.DiscountValue > 100m)
+            {
+                ModelState.AddModelError(
+                    "DiscountValue",
+                    "Mức giảm phần trăm không được vượt quá 100%.");
+            }
+            else if (model.DiscountValue > 9999999999.99m)
+            {
+                ModelState.AddModelError(
+                    "DiscountValue",
+                    "Mức giảm vượt quá giới hạn cho phép.");
+            }
+
+            // Kiểm tra giá trị đơn tối thiểu
+            if (model.MinOrderAmount < 0m)
+            {
+                ModelState.AddModelError(
+                    "MinOrderAmount",
+                    "Giá trị đơn tối thiểu không được âm.");
+            }
+            else if (model.MinOrderAmount > 9999999999.99m)
+            {
+                ModelState.AddModelError(
+                    "MinOrderAmount",
+                    "Giá trị đơn tối thiểu vượt quá giới hạn.");
+            }
+
+            // Khôi phục các thông tin do hệ thống quản lý
+            model.Code = voucher.Code;
+            model.CreatedAt = voucher.CreatedAt;
+            model.ExpiresAt = voucher.ExpiresAt;
+            model.UsedCount = voucher.UsedCount;
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            // Chỉ chỉnh sửa voucher còn thời gian phát hành
+            if (voucher.ExpiresAt <= DateTime.UtcNow)
+            {
+                TempData["ErrorMessage"] =
+                    "Voucher tự sinh đã hết thời gian phát hành.";
+
+                return RedirectToAction(
+                    "Index", new { nguon = "tu-sinh" });
+            }
+
+            try
+            {
+                int updated = db.Database.ExecuteSqlCommand(
+                    @"UPDATE dbo.dynamic_voucher_offers
+              SET discount_type = @p0,
+                  discount_value = @p1,
+                  min_order_amount = @p2,
+                  tier_label = @p3
+              WHERE id = @p4
+                AND expires_at > @p5",
+                    model.DiscountType,
+                    model.DiscountValue,
+                    model.MinOrderAmount,
+                    model.DiscountType == "percent"
+                        ? "silver"
+                        : "bronze",
+                    voucher.Id,
+                    DateTime.UtcNow);
+
+                if (updated == 0)
+                {
+                    ModelState.AddModelError(
+                        "",
+                        "Voucher không còn khả dụng để chỉnh sửa.");
+
+                    return View(model);
+                }
+
+                TempData["SuccessMessage"] =
+                    $"Đã cập nhật voucher tự sinh \"{voucher.Code}\".";
+
+                return RedirectToAction(
+                    "Index", new { nguon = "tu-sinh" });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(ex.ToString());
+
+                ModelState.AddModelError(
+                    "",
+                    "Không thể cập nhật voucher. Vui lòng thử lại.");
+
+                return View(model);
+            }
+        }
+
+        private DynamicVoucherAdminViewModel FindDynamicVoucher(int id)
+        {
+            if (!VoucherService.HasVoucherSchema(db)) return null;
+            return db.Database.SqlQuery<DynamicVoucherAdminViewModel>(DynamicVoucherSelect + " WHERE o.id = @p0", id)
+                .SingleOrDefault();
         }
 
         // GET: KhuyenMai/Create

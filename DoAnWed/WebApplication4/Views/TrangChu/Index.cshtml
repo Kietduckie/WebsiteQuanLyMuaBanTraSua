@@ -1,7 +1,11 @@
 ﻿@model WebApplication4.Models.TrangChuViewModel
+@using System
+@using System.Linq
+@using System.Collections.Generic
+@using WebApplication4.Models
 
 @{
-    ViewBag.Title = "Trang Chủ";
+    ViewBag.Title = "Trang Chủ - Tiệm Trà Sữa Thơm Ngon";
     Layout = "~/Views/Shared/LayoutPage.cshtml";
 }
 
@@ -9,546 +13,711 @@
     @Html.Partial("_SidebarPartial")
 }
 
-@functions {
-    public string ResolveProductImage(string imgPath)
-    {
-        return WebApplication4.Helpers.ProductImageHelper.ResolveUrl(Url, imgPath);
-    }
-
-    public string GetCategoryIcon(string catName)
-    {
-        if (string.IsNullOrEmpty(catName)) return "🧋";
-        var lower = catName.ToLower();
-        if (lower.Contains("trái cây") || lower.Contains("hoa quả")) return "🍊";
-        if (lower.Contains("cà phê") || lower.Contains("cafe")) return "☕";
-        if (lower.Contains("đá xay")) return "🍧";
-        if (lower.Contains("topping")) return "🍮";
-        return "🧋";
-    }
+@section styles {
+    <link rel="stylesheet" href="@Url.Content("~/Content/ProductList.css")" />
 }
 
 <style>
-    /* Dual Banner Styling */
-    .dual-banner-wrapper {
-        position: relative;
-        overflow: hidden;
-        border-radius: 14px;
-    }
-
-    .dual-banner-track {
-        display: flex;
-        transition: transform 0.45s ease-in-out;
-    }
-
-    .dual-banner-slide {
-        flex: 0 0 50%;
-        max-width: 50%;
-        padding: 0 8px;
-        box-sizing: border-box;
-    }
-
-    @@media (max-width: 767.98px) {
-        .dual-banner-slide {
-            flex: 0 0 100%;
-            max-width: 100%;
-        }
-    }
-
-    .dual-banner-img-card {
-        display: block;
-        height: 260px;
-        border-radius: 14px;
-        box-shadow: 0 3px 12px var(--shadow);
-        border: 1px solid var(--border);
-        overflow: hidden;
-        background-color: #FFFDF8;
-        position: relative;
-    }
-
-        .dual-banner-img-card img {
+        /* ==================== BANNER TRANG CHỦ ==================== */
+        #milkTeaHome .mt-carousel {
+            position: relative;
             width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-            transition: transform 0.35s ease;
+            min-width: 0;
+            overflow: hidden;
+            border-radius: 16px;
+            background: #F0E6DC;
         }
 
-        .dual-banner-img-card:hover img {
-            transform: scale(1.03);
-        }
-
-    .dual-banner-btn {
-        position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 38px;
-        height: 38px;
-        border-radius: 50%;
-        background: rgba(255, 253, 248, 0.9);
-        border: 1px solid var(--border);
-        color: var(--heading);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        z-index: 5;
-        box-shadow: 0 3px 8px rgba(0,0,0,0.2);
-        transition: all .2s;
-    }
-
-        .dual-banner-btn:hover {
-            background: #FFFFFF;
-            transform: translateY(-50%) scale(1.08);
-        }
-
-    .dual-banner-prev {
-        left: 16px;
-    }
-
-    .dual-banner-next {
-        right: 16px;
-    }
-
-    /* Store Intro Hero (Nền ảnh trong repo) */
-    .store-intro-hero {
-        position: relative;
-        border-radius: 16px;
-        overflow: hidden;
-        background-image: url('@Url.Content("~/Images/banner-matcha.jpg")');
-        background-size: cover;
-        background-position: center;
-        box-shadow: 0 4px 16px var(--shadow);
-        border: 1px solid var(--border);
-        margin-bottom: 1.75rem;
-    }
-
-    .store-intro-overlay {
-        background: linear-gradient(135deg, rgba(44, 34, 30, 0.78), rgba(74, 58, 48, 0.68));
-        backdrop-filter: blur(3.5px);
-        -webkit-backdrop-filter: blur(3.5px);
-        padding: 2.2rem 1.75rem;
-        text-align: center;
-        color: #FFFDF8;
-    }
-
-        .store-intro-overlay h3 {
-            color: #F6D87B;
-            font-weight: 700;
-            letter-spacing: 0.4px;
-            text-shadow: 0 2px 6px rgba(0,0,0,0.35);
-        }
-
-        .store-intro-overlay p {
-            color: #F7F2E6;
-            max-width: 720px;
-            margin: 0 auto 1.1rem auto;
-            line-height: 1.65;
-            font-size: 0.98rem;
-        }
-
-    /* Category pills */
-    .cat-pill {
-        background: rgba(255, 253, 248, 0.95);
-        border: 1px solid var(--border);
-        border-radius: 25px;
-        padding: 7px 16px;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        color: var(--text);
-        font-weight: 600;
-        font-size: 0.9rem;
-        transition: all 0.2s ease;
-        margin: 4px;
-        text-decoration: none !important;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.18);
-    }
-
-        .cat-pill:hover {
-            background: var(--accent);
-            color: var(--on-accent);
-            border-color: var(--accent);
-            transform: translateY(-2px);
-        }
-
-    /* Section Headings */
-    .section-title-wrap {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        border-bottom: 2px solid var(--border);
-        padding-bottom: 10px;
-        margin-bottom: 22px;
-        margin-top: 10px;
-    }
-
-        .section-title-wrap h3 {
-            font-size: 1.45rem;
-            font-weight: 700;
-            margin: 0;
-            color: var(--heading);
+        #milkTeaHome .mt-track {
             display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .section-title-wrap a {
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: var(--link);
-        }
-
-    /* Product Cards */
-    .ts-card {
-        background: #FFFFFF;
-        border: 1px solid var(--border);
-        border-radius: 14px;
-        overflow: hidden;
-        transition: transform 0.25s ease, box-shadow 0.25s ease;
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        position: relative;
-    }
-
-        .ts-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 20px rgba(87, 76, 80, 0.12);
-            border-color: var(--accent-2);
-        }
-
-    .ts-card-img-wrap {
-        position: relative;
-        width: 100%;
-        height: 190px;
-        background: #FAF7F0;
-        overflow: hidden;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-        .ts-card-img-wrap img {
             width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform 0.3s ease;
+            transition: transform .45s ease;
+            will-change: transform;
         }
 
-    .ts-card:hover .ts-card-img-wrap img {
-        transform: scale(1.05);
-    }
-
-    .ts-badge {
-        position: absolute;
-        top: 10px;
-        left: 10px;
-        font-size: 0.75rem;
-        font-weight: 700;
-        padding: 4px 10px;
-        border-radius: 20px;
-        z-index: 2;
-    }
-
-    .ts-badge-hot {
-        background: #E53935;
-        color: #FFFFFF;
-        box-shadow: 0 2px 6px rgba(229, 57, 53, 0.4);
-    }
-
-    .ts-card-body {
-        padding: 14px;
-        display: flex;
-        flex-direction: column;
-        flex-grow: 1;
-        text-align: left;
-    }
-
-    .ts-category-tag {
-        font-size: 0.78rem;
-        color: var(--muted);
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        margin-bottom: 4px;
-        font-weight: 600;
-    }
-
-    .ts-product-name {
-        font-size: 1.05rem;
-        font-weight: 700;
-        margin-bottom: 6px;
-        line-height: 1.35;
-        color: var(--heading);
-        height: 2.7em;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-    }
-
-        .ts-product-name a {
-            color: var(--heading);
+        #milkTeaHome .mt-slide {
+            flex: 0 0 50%;
+            min-width: 0;
+            padding: 4px;
         }
 
-            .ts-product-name a:hover {
-                color: var(--link);
+            #milkTeaHome .mt-slide img {
+                display: block;
+                width: 100%;
+                aspect-ratio: 2.1 / 1;
+                object-fit: cover;
+                border-radius: 12px;
             }
 
-    .ts-product-desc {
-        font-size: 0.82rem;
-        color: var(--muted);
-        line-height: 1.4;
-        margin-bottom: 12px;
-        height: 2.8em;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-    }
-
-    .ts-price-box {
-        margin-top: auto;
-        padding-top: 8px;
-        border-top: 1px dashed var(--border);
-        display: flex;
-        align-items: baseline;
-        gap: 8px;
-    }
-
-    .ts-current-price {
-        font-size: 1.15rem;
-        font-weight: 800;
-        color: var(--brand);
-    }
-
-    .ts-card-actions {
-        margin-top: 12px;
-        display: flex;
-        gap: 6px;
-    }
-
-        .ts-card-actions .btn {
-            font-size: 0.85rem;
-            padding: 6px 10px;
-            border-radius: 8px;
+        #milkTeaHome .mt-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border: 1px solid var(--mt-border);
+            background: rgba(255,255,255,.95);
+            color: var(--mt-dark);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 3px 12px rgba(87,55,37,.15);
+            z-index: 2;
+            transition: background .2s, color .2s;
         }
+
+            #milkTeaHome .mt-arrow:hover {
+                background: var(--mt-brown);
+                color: #FFFFFF;
+            }
+
+        #milkTeaHome .mt-prev {
+            left: 12px;
+        }
+
+        #milkTeaHome .mt-next {
+            right: 12px;
+        }
+
+        #milkTeaHome .mt-arrow:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+
+        /* ==================== GIỚI THIỆU CỬA HÀNG ==================== */
+        #milkTeaHome .mt-hero {
+            width: 100%;
+            margin: 16px 0 24px;
+            border: 1px solid var(--mt-border);
+            border-radius: 16px;
+            overflow: hidden;
+            background: #344B2D url('https://hacoocha.com/wp-content/uploads/tra-la-gi.jpg') center/cover no-repeat;
+        }
+
+        #milkTeaHome .mt-hero-overlay {
+            padding: 30px 24px;
+            background: linear-gradient( 135deg, rgba(24,44,22,.76), rgba(35,54,27,.65) );
+            text-align: center;
+            color: #FFFDF8;
+        }
+
+        #milkTeaHome .mt-hero-title {
+            font-size: clamp(20px,2.4vw,28px);
+            font-weight: 750;
+            line-height: 1.3;
+            color: #F6D87B;
+            margin: 0 0 10px;
+        }
+
+        #milkTeaHome .mt-hero p {
+            max-width: 760px;
+            font-size: 14px;
+            color: #FFFDF8;
+            margin: 0 auto;
+            line-height: 1.7;
+        }
+
+        /* ==================== KHU VỰC DANH MỤC ==================== */
+        #milkTeaHome .mt-section {
+            width: 100%;
+            min-width: 0;
+            margin: 24px 0;
+            scroll-margin-top: 110px;
+        }
+
+    /* ==================== ĐIỆN THOẠI ==================== */
+    @@media (max-width:767.98px) {
+        #milkTeaHome .mt-slide {
+            flex-basis: 100%;
+        }
+
+        #milkTeaHome .mt-arrow {
+            width: 32px;
+            height: 32px;
+        }
+
+        #milkTeaHome .mt-prev {
+            left: 8px;
+        }
+
+        #milkTeaHome .mt-next {
+            right: 8px;
+        }
+
+        #milkTeaHome .mt-hero-overlay {
+            padding: 20px 16px;
+        }
+
+        #milkTeaHome .mt-hero p {
+            font-size: 13px;
+        }
+
+        #milkTeaHome .mt-section {
+            margin: 18px 0;
+        }
+    }
+
+    /* ==================== GIẢM HIỆU ỨNG CHUYỂN ĐỘNG ==================== */
+    @@media (prefers-reduced-motion:reduce) {
+        #milkTeaHome .mt-track {
+            transition: none;
+        }
+    }
 </style>
 
-<!-- BANNER ĐÔI -->
-<div class="dual-banner-wrapper mb-3" style="margin-left: -8px; margin-right: -8px;">
-    <button type="button" class="dual-banner-btn dual-banner-prev" id="btnBannerPrev" aria-label="Banner trước">
-        <i class="fas fa-chevron-left"></i>
-    </button>
-    <div class="dual-banner-track" id="dualBannerTrack">
-        <div class="dual-banner-slide">
-            <div class="dual-banner-img-card">
-                <img src="@Url.Content("~/Images/banner-matcha.jpg")" alt="Khuyến mãi Trà Sữa Matcha" />
+<div class="mt-home mt-product-list" id="milkTeaHome">
+    @if (TempData["CartError"] != null)
+    {
+        <div class="alert alert-warning" role="alert">@TempData["CartError"]</div>
+    }
+
+    <!-- ==================== BANNER TRANG CHỦ ==================== -->
+    <div class="mt-carousel"
+         id="mtCarousel"
+         aria-label="Banner cửa hàng">
+
+        <div class="mt-track" id="mtTrack">
+            <div class="mt-slide">
+                <img src="@Url.Content("~/Images/banner-matcha.jpg")"
+                     alt="Trà sữa Matcha" />
+            </div>
+            <div class="mt-slide">
+                <img src="@Url.Content("~/Images/banner-coffee.jpg")"
+                     alt="Cà phê đặc biệt" />
+            </div>
+            <div class="mt-slide">
+                <img src="@Url.Content("~/Images/Banner1.png")"
+                     alt="MilkTea Store" />
+            </div>
+            <div class="mt-slide">
+                <img src="@Url.Content("~/Images/Banner2.png")"
+                     alt="Ưu đãi MilkTea Store" />
             </div>
         </div>
-        <div class="dual-banner-slide">
-            <div class="dual-banner-img-card">
-                <img src="@Url.Content("~/Images/banner-coffee.jpg")" alt="Khuyến mãi Cà Phê Đặc Biệt" />
-            </div>
-        </div>
-        <div class="dual-banner-slide">
-            <div class="dual-banner-img-card">
-                <img src="@Url.Content("~/Images/Banner1.png")" alt="Khuyến mãi MilkTea Store 1" />
-            </div>
-        </div>
-        <div class="dual-banner-slide">
-            <div class="dual-banner-img-card">
-                <img src="@Url.Content("~/Images/Banner2.png")" alt="Khuyến mãi MilkTea Store 2" />
-            </div>
+
+        <button type="button"
+                class="mt-arrow mt-prev"
+                id="mtPrev"
+                aria-label="Banner trước">
+            <i class="fa-solid fa-chevron-left"></i>
+        </button>
+
+        <button type="button"
+                class="mt-arrow mt-next"
+                id="mtNext"
+                aria-label="Banner tiếp theo">
+            <i class="fa-solid fa-chevron-right"></i>
+        </button>
+    </div>
+
+    <!-- ==================== GIỚI THIỆU CỬA HÀNG ==================== -->
+    <div class="mt-hero">
+        <div class="mt-hero-overlay">
+            <h2 class="mt-hero-title">
+                <i class="fa-solid fa-leaf" aria-hidden="true"></i>
+                Chào Mừng Đến Với MILKTEA STORE
+            </h2>
+            <p>
+                Hành trình đánh thức vị giác từ những búp trà nguyên lá
+                tuyển chọn vùng cao nguyên, kết hợp cùng sữa tươi thanh
+                khiết và trân châu thủ công nấu mới mỗi ngày.
+                Mỗi ly trà tại MILKTEA STORE đều được pha chế tỉ mỉ
+                theo khẩu vị riêng của bạn — đậm đà, trọn hương và sảng khoái.
+            </p>
         </div>
     </div>
-    <button type="button" class="dual-banner-btn dual-banner-next" id="btnBannerNext" aria-label="Banner tiếp">
-        <i class="fas fa-chevron-right"></i>
-    </button>
-</div>
 
-<div class="store-intro-hero">
-    <div class="store-intro-overlay">
-        <h3 class="mb-2">CHÀO MỪNG ĐẾN VỚI MILKTEA STORE</h3>
-        <p>
-            Hành trình đánh thức vị giác từ những búp trà nguyên lá tuyển chọn vùng cao nguyên, kết hợp cùng sữa tươi thanh khiết và trân châu thủ công nấu mới mỗi ngày. Mỗi ly trà tại MILKTEA STORE đều được pha chế tỉ mỉ theo khẩu vị riêng của bạn — đậm đà, trọn hương và sảng khoái.
-        </p>
-        @if (Model != null && Model.DanhMucNoiBat != null && Model.DanhMucNoiBat.Any())
+    <!-- ==================== SẢN PHẨM BÁN CHẠY ==================== -->
+    <section class="mt-section" id="best-seller">
+        <div class="mt-heading">
+            <h3>
+                <i class="fa-solid fa-fire" aria-hidden="true"></i>
+                Món bán chạy / Nổi bật
+            </h3>
+
+            <a href="@Url.Action("Index", "SanPham",
+                new { sort = "banchay" })">
+                Xem tất cả
+                <i class="fa-solid fa-arrow-right"></i>
+            </a>
+        </div>
+
+        @if (Model != null &&
+             Model.SanPhamBanChay != null &&
+             Model.SanPhamBanChay.Any())
         {
-            <div class="mt-2">
-                @foreach (var cat in Model.DanhMucNoiBat)
+            <div class="mt-grid">
+                @foreach (var item in Model.SanPhamBanChay)
                 {
-                    <a href="@Url.Action("Index", "SanPham", new { maLoai = cat.id })" class="cat-pill">
-                        <span>@GetCategoryIcon(cat.name)</span>
-                        <span>@cat.name</span>
-                    </a>
+                    @Html.Partial("_ProductCard", item)
                 }
             </div>
         }
-    </div>
-</div>
-
-<!-- ============================================== -->
-<!-- 1. MÓN BÁN CHẠY NHẤT (BEST SELLER) -->
-<!-- ============================================== -->
-<div class="section-title-wrap">
-    <h3>🔥 Món Bán Chạy / Nổi Bật</h3>
-    <a href="@Url.Action("Index", "SanPham", new { sort = "banchay" })">Xem tất cả &rarr;</a>
-</div>
-
-<div class="row">
-    @if (Model != null && Model.SanPhamBanChay != null && Model.SanPhamBanChay.Any())
-    {
-        foreach (var item in Model.SanPhamBanChay)
+        else
         {
-            <div class="col-12 col-sm-6 col-lg-3 mb-4">
-                <div class="ts-card">
-                    @if (item.is_featured)
-                    {
-                        <span class="ts-badge ts-badge-hot">BEST SELLER</span>
-                    }
-                    <div class="ts-card-img-wrap">
-                        @if (WebApplication4.Helpers.ProductImageHelper.HasValidImage(item.image)) {
-                            <img src="@ResolveProductImage(item.image)"
-                                 alt="@item.name" />
-                        } else {
-                            @WebApplication4.Helpers.ProductImageHelper.RenderPlaceholder(item.name, item.categories != null ? item.categories.name : null, false)
+            <div class="mt-empty">
+                <i class="fa-solid fa-mug-hot"></i>
+                Chưa có món nổi bật.
+            </div>
+        }
+    </section>
+
+    <!-- ==================== SẢN PHẨM MỚI ==================== -->
+    @if (Model != null &&
+         Model.SanPhamMoi != null &&
+         Model.SanPhamMoi.Any())
+    {
+        <section class="mt-section" id="new-products">
+            <div class="mt-heading">
+                <h3>
+                    <i class="fa-solid fa-star" aria-hidden="true"></i>
+                    Sản phẩm mới
+                </h3>
+
+                <a href="@Url.Action("Index", "SanPham",
+                    new { sort = "moi-nhat" })">
+                    Xem tất cả
+                    <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="mt-grid">
+                @foreach (var item in Model.SanPhamMoi)
+                {
+                    @Html.Partial("_ProductCard", item)
+                }
+            </div>
+        </section>
+    }
+
+    <!-- ==================== SẢN PHẨM THEO DANH MỤC ==================== -->
+    @if (Model != null && Model.DanhMucNoiBat != null)
+    {
+        foreach (var cat in Model.DanhMucNoiBat
+            .Where(c => c.status)
+            .OrderBy(c => c.id))
+        {
+            // Lấy tất cả sản phẩm đang bán thuộc danh mục hiện tại
+            var prodsInCat = Model.TatCaSanPham != null
+                ? Model.TatCaSanPham
+                    .Where(p =>
+                        p.category_id == cat.id &&
+                        p.status)
+                    .OrderBy(p => p.id)
+                    .ToList()
+                : new List<products>();
+
+            // Chỉ hiển thị danh mục có sản phẩm
+            if (prodsInCat.Any())
+            {
+                <section class="mt-section"
+                         id="cat-sec-@cat.id"
+                         data-category-id="@cat.id"
+                         data-category-name="@cat.name">
+
+                    <!-- Tiêu đề danh mục -->
+                    <div class="mt-heading">
+                        <h3>
+                            @Html.Partial("_ProductCategoryIcon", cat.name)
+                            @cat.name
+                        </h3>
+
+                        <a href="@Url.Action("Index", "SanPham",
+                            new { maLoai = cat.id })">
+                            Xem tất cả
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <!--
+                        Sử dụng lưới cố định cho tất cả danh mục.
+                        Dù chỉ có một sản phẩm thì vẫn chiếm một cột,
+                        không tự giãn thành toàn bộ chiều ngang.
+                    -->
+                    <div class="mt-grid">
+                        @foreach (var item in prodsInCat)
+                        {
+                            @Html.Partial("_ProductCard", item, new ViewDataDictionary
+                            {
+                                { "CategoryName", cat.name },
+                                { "BadgeText", "HOT" }
+                            })
                         }
                     </div>
-                    <div class="ts-card-body">
-                        <span class="ts-category-tag">@(item.categories != null ? item.categories.name : "Trà sữa")</span>
-                        <div class="ts-product-name">
-                            <a href="@Url.Action("Details", "SanPham", new { id = item.id })" title="@item.name">
-                                @item.name
-                            </a>
-                        </div>
-                        <p class="ts-product-desc" title="@item.description">
-                            @(string.IsNullOrEmpty(item.description) ? "Thức uống thơm ngon pha chế từ trà tươi mỗi ngày." : item.description)
-                        </p>
-                        <div class="ts-price-box">
-                            <span class="ts-current-price">@item.price.ToString("N0") đ</span>
-                        </div>
-                        <div class="ts-card-actions">
-                            <a href="@Url.Action("Details", "SanPham", new { id = item.id })" class="btn btn-outline-primary flex-fill">
-                                Chi tiết
-                            </a>
-                            <a href="@Url.Action("Details", "SanPham", new { id = item.id })" class="btn btn-ts flex-fill">
-                                Chọn món
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                </section>
+            }
         }
     }
-</div>
 
-<!-- ============================================== -->
-<!-- 2. THỰC ĐƠN ĐA DẠNG DÀNH CHO BẠN -->
-<!-- ============================================== -->
-<div class="section-title-wrap mt-2">
-    <h3>✨ Món Mới & Đa Dạng Hương Vị</h3>
-    <a href="@Url.Action("Index", "SanPham")">Xem thực đơn đầy đủ &rarr;</a>
-</div>
-
-<div class="row">
-    @if (Model != null && Model.SanPhamMoi != null && Model.SanPhamMoi.Any())
+    <!-- ==================== KHÔNG CÓ SẢN PHẨM ==================== -->
+    @if (Model == null ||
+         Model.TatCaSanPham == null ||
+         !Model.TatCaSanPham.Any(p => p.status))
     {
-        foreach (var item in Model.SanPhamMoi)
-        {
-            <div class="col-12 col-sm-6 col-lg-3 mb-4">
-                <div class="ts-card">
-                    @if (item.is_featured)
-                    {
-                        <span class="ts-badge ts-badge-hot">HOT</span>
-                    }
-                    <div class="ts-card-img-wrap">
-                        @if (WebApplication4.Helpers.ProductImageHelper.HasValidImage(item.image)) {
-                            <img src="@ResolveProductImage(item.image)"
-                                 alt="@item.name" />
-                        } else {
-                            @WebApplication4.Helpers.ProductImageHelper.RenderPlaceholder(item.name, item.categories != null ? item.categories.name : null, false)
-                        }
-                    </div>
-                    <div class="ts-card-body">
-                        <span class="ts-category-tag">@(item.categories != null ? item.categories.name : "Trà sữa")</span>
-                        <div class="ts-product-name">
-                            <a href="@Url.Action("Details", "SanPham", new { id = item.id })" title="@item.name">
-                                @item.name
-                            </a>
-                        </div>
-                        <p class="ts-product-desc" title="@item.description">
-                            @(string.IsNullOrEmpty(item.description) ? "Thức uống thơm ngon pha chế từ trà tươi mỗi ngày." : item.description)
-                        </p>
-                        <div class="ts-price-box">
-                            <span class="ts-current-price">@item.price.ToString("N0") đ</span>
-                        </div>
-                        <div class="ts-card-actions">
-                            <a href="@Url.Action("Details", "SanPham", new { id = item.id })" class="btn btn-outline-primary flex-fill">
-                                Chi tiết
-                            </a>
-                            <a href="@Url.Action("Details", "SanPham", new { id = item.id })" class="btn btn-ts flex-fill">
-                                Chọn món
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        }
+        <div class="mt-empty">
+            <i class="fa-solid fa-mug-hot"></i>
+            Cửa hàng chưa có sản phẩm đang bán.
+        </div>
     }
 </div>
 
 @section scripts {
     <script>
-        $(document).ready(function () {
-            var currentIndex = 0;
-            var $track = $('#dualBannerTrack');
-            var $slides = $('.dual-banner-slide');
-            var totalSlides = $slides.length;
+        (function () {
+            "use strict";
 
-            function updateBannerPosition() {
-                var visibleCount = window.innerWidth < 768 ? 1 : 2;
-                var maxIndex = Math.max(0, totalSlides - visibleCount);
-                if (currentIndex > maxIndex) currentIndex = 0;
-                if (currentIndex < 0) currentIndex = maxIndex;
+            function initializeHome() {
+                var home = document.getElementById("milkTeaHome");
+                var track = document.getElementById("mtTrack");
+                var carousel = document.getElementById("mtCarousel");
+                var sidebar = document.getElementById("sidebarCol");
+                var mainContent = document.getElementById("mainContentCol");
 
-                var stepPercent = 100 / visibleCount;
-                $track.css('transform', 'translateX(-' + (currentIndex * stepPercent) + '%)');
+                if (!home) {
+                    return;
+                }
+
+                /* ==================== CẬP NHẬT SỐ CỘT SẢN PHẨM ==================== */
+                function updateProductColumns() {
+                    var sidebarHidden = !sidebar;
+
+                    if (sidebar) {
+                        var sidebarStyle = window.getComputedStyle(sidebar);
+
+                        sidebarHidden =
+                            sidebarStyle.display === "none" ||
+                            sidebar.classList.contains("d-none") ||
+                            sidebar.hidden;
+                    }
+
+                    var fullWidth = mainContent &&
+                        mainContent.classList.contains("col-lg-12");
+
+                    home.classList.toggle(
+                        "sidebar-collapsed",
+                        Boolean(sidebarHidden || fullWidth)
+                    );
+                }
+
+                // Cập nhật ngay khi tải trang
+                updateProductColumns();
+
+                // Theo dõi trạng thái đóng mở Sidebar
+                if (typeof MutationObserver !== "undefined") {
+                    var sidebarObserver = new MutationObserver(function () {
+                        updateProductColumns();
+                    });
+
+                    if (sidebar) {
+                        sidebarObserver.observe(sidebar, {
+                            attributes: true,
+                            attributeFilter: ["class", "style", "hidden"]
+                        });
+                    }
+
+                    if (mainContent) {
+                        sidebarObserver.observe(mainContent, {
+                            attributes: true,
+                            attributeFilter: ["class", "style"]
+                        });
+                    }
+                }
+
+                window.addEventListener("resize", updateProductColumns);
+
+                /* ==================== XỬ LÝ BANNER ==================== */
+                if (track && carousel) {
+                    var currentIndex = 0;
+                    var timer = null;
+                    var slides = track.querySelectorAll(".mt-slide");
+                    var prevButton = document.getElementById("mtPrev");
+                    var nextButton = document.getElementById("mtNext");
+
+                    function visibleSlides() {
+                        return window.matchMedia(
+                            "(max-width:767.98px)"
+                        ).matches ? 1 : 2;
+                    }
+
+                    function maxIndex() {
+                        return Math.max(
+                            0,
+                            slides.length - visibleSlides()
+                        );
+                    }
+
+                    function updateBanner() {
+                        var max = maxIndex();
+
+                        if (currentIndex > max) {
+                            currentIndex = max;
+                        }
+
+                        if (currentIndex < 0) {
+                            currentIndex = 0;
+                        }
+
+                        var distance =
+                            currentIndex * 100 / visibleSlides();
+
+                        track.style.transform =
+                            "translateX(-" + distance + "%)";
+
+                        if (prevButton) {
+                            prevButton.disabled = max === 0;
+                        }
+
+                        if (nextButton) {
+                            nextButton.disabled = max === 0;
+                        }
+                    }
+
+                    function moveBanner(delta) {
+                        var max = maxIndex();
+
+                        currentIndex += delta;
+
+                        if (currentIndex > max) {
+                            currentIndex = 0;
+                        }
+
+                        if (currentIndex < 0) {
+                            currentIndex = max;
+                        }
+
+                        updateBanner();
+                    }
+
+                    function stopBanner() {
+                        if (timer !== null) {
+                            clearInterval(timer);
+                            timer = null;
+                        }
+                    }
+
+                    function startBanner() {
+                        stopBanner();
+
+                        var reducedMotion = window.matchMedia(
+                            "(prefers-reduced-motion:reduce)"
+                        ).matches;
+
+                        if (!reducedMotion &&
+                            maxIndex() > 0 &&
+                            !document.hidden) {
+                            timer = setInterval(function () {
+                                moveBanner(1);
+                            }, 5000);
+                        }
+                    }
+
+                    // Nút chuyển banner sang trái
+                    if (prevButton) {
+                        prevButton.addEventListener("click", function () {
+                            moveBanner(-1);
+                        });
+                    }
+
+                    // Nút chuyển banner sang phải
+                    if (nextButton) {
+                        nextButton.addEventListener("click", function () {
+                            moveBanner(1);
+                        });
+                    }
+
+                    // Tạm dừng khi người dùng đưa chuột vào banner
+                    carousel.addEventListener("mouseenter", stopBanner);
+                    carousel.addEventListener("mouseleave", startBanner);
+                    carousel.addEventListener("focusin", stopBanner);
+
+                    carousel.addEventListener("focusout", function (event) {
+                        if (!carousel.contains(event.relatedTarget)) {
+                            startBanner();
+                        }
+                    });
+
+                    // Cập nhật khi thay đổi kích thước màn hình
+                    window.addEventListener("resize", function () {
+                        updateBanner();
+                        startBanner();
+                    });
+
+                    // Tạm dừng banner khi chuyển sang tab khác
+                    document.addEventListener("visibilitychange", function () {
+                        if (document.hidden) {
+                            stopBanner();
+                        } else {
+                            startBanner();
+                        }
+                    });
+
+                    updateBanner();
+                    startBanner();
+                }
+
+                /* ==================== CUỘN ĐẾN DANH MỤC ==================== */
+                function scrollToSection(section) {
+                    if (!section) {
+                        return;
+                    }
+
+                    var navbar = document.querySelector(".ts-navbar");
+                    var offset = 20;
+
+                    if (navbar) {
+                        var navbarStyle = window.getComputedStyle(navbar);
+
+                        if (navbarStyle.position === "sticky" ||
+                            navbarStyle.position === "fixed") {
+                            offset += navbar.getBoundingClientRect().height;
+                        }
+                    }
+
+                    var top = section.getBoundingClientRect().top +
+                        window.pageYOffset - offset;
+
+                    var reducedMotion = window.matchMedia(
+                        "(prefers-reduced-motion:reduce)"
+                    ).matches;
+
+                    window.scrollTo({
+                        top: Math.max(0, top),
+                        behavior: reducedMotion ? "auto" : "smooth"
+                    });
+                }
+
+                /* ==================== XỬ LÝ SIDEBAR ==================== */
+                var sidebarMenu = document.getElementById(
+                    "sidebarStaticMenu"
+                );
+
+                if (sidebarMenu) {
+                    sidebarMenu.addEventListener("click", function (event) {
+                        var link = event.target.closest("a");
+
+                        if (!link || !sidebarMenu.contains(link)) {
+                            return;
+                        }
+
+                        // Giữ chức năng mở liên kết ở tab mới
+                        if (event.ctrlKey ||
+                            event.metaKey ||
+                            event.shiftKey ||
+                            event.altKey ||
+                            event.button !== 0) {
+                            return;
+                        }
+
+                        var href = link.getAttribute("href");
+
+                        if (!href) {
+                            return;
+                        }
+
+                        var targetUrl = new URL(
+                            href,
+                            window.location.href
+                        );
+
+                        if (targetUrl.origin !== window.location.origin) {
+                            return;
+                        }
+
+                        var categoryId =
+                            targetUrl.searchParams.get("maLoai");
+
+                        var section = null;
+
+                        // Hỗ trợ liên kết danh mục theo mã
+                        if (categoryId &&
+                            /^[0-9]+$/.test(categoryId) &&
+                            categoryId !== "0") {
+                            section = document.getElementById(
+                                "cat-sec-" + categoryId
+                            );
+                        }
+
+                        // Hỗ trợ liên kết trỏ trực tiếp đến danh mục
+                        if (!section && targetUrl.hash) {
+                            var sectionId = targetUrl.hash.substring(1);
+                            var candidate = document.getElementById(sectionId);
+
+                            if (candidate && home.contains(candidate)) {
+                                section = candidate;
+                            }
+                        }
+
+                        if (!section) {
+                            return;
+                        }
+
+                        event.preventDefault();
+                        event.stopImmediatePropagation();
+
+                        sidebarMenu.querySelectorAll("a")
+                            .forEach(function (item) {
+                                item.classList.remove("active");
+                                item.removeAttribute("aria-current");
+                            });
+
+                        link.classList.add("active");
+                        link.setAttribute("aria-current", "location");
+
+                        scrollToSection(section);
+                    }, true);
+                }
+
+                /* ==================== XỬ LÝ ẢNH BỊ LỖI ==================== */
+                var fallbackImage =
+                    '@Url.Content("~/Images/default-tea.png")';
+
+                function handleImageError(img) {
+                    if (!img || img.tagName !== "IMG") {
+                        return;
+                    }
+
+                    if (img.getAttribute("data-fallback-applied") === "true") {
+                        img.style.visibility = "hidden";
+                        return;
+                    }
+
+                    img.setAttribute("data-fallback-applied", "true");
+                    img.src = fallbackImage;
+                }
+
+                home.addEventListener("error", function (event) {
+                    handleImageError(event.target);
+                }, true);
+
+                // Kiểm tra những ảnh bị lỗi trước khi JavaScript chạy
+                home.querySelectorAll("img").forEach(function (img) {
+                    if (img.complete && img.naturalWidth === 0) {
+                        handleImageError(img);
+                    }
+                });
+
+                /* ==================== CUỘN ĐẾN DANH MỤC TỪ URL ==================== */
+                if (window.location.hash) {
+                    var targetId = window.location.hash.substring(1);
+                    var targetSection = document.getElementById(targetId);
+
+                    if (targetSection && home.contains(targetSection)) {
+                        scrollToSection(targetSection);
+                    }
+                }
             }
 
-            $('#btnBannerNext').click(function () {
-                var visibleCount = window.innerWidth < 768 ? 1 : 2;
-                var maxIndex = Math.max(0, totalSlides - visibleCount);
-                currentIndex = (currentIndex >= maxIndex) ? 0 : currentIndex + 1;
-                updateBannerPosition();
-            });
-
-            $('#btnBannerPrev').click(function () {
-                var visibleCount = window.innerWidth < 768 ? 1 : 2;
-                var maxIndex = Math.max(0, totalSlides - visibleCount);
-                currentIndex = (currentIndex <= 0) ? maxIndex : currentIndex - 1;
-                updateBannerPosition();
-            });
-
-            $(window).on('resize', updateBannerPosition);
-
-            var bannerInterval = setInterval(function () {
-                var visibleCount = window.innerWidth < 768 ? 1 : 2;
-                var maxIndex = Math.max(0, totalSlides - visibleCount);
-                currentIndex = (currentIndex >= maxIndex) ? 0 : currentIndex + 1;
-                updateBannerPosition();
-            }, 5000);
-
-            $('.dual-banner-wrapper').hover(
-                function () { clearInterval(bannerInterval); },
-                function () {
-                    bannerInterval = setInterval(function () {
-                        var visibleCount = window.innerWidth < 768 ? 1 : 2;
-                        var maxIndex = Math.max(0, totalSlides - visibleCount);
-                        currentIndex = (currentIndex >= maxIndex) ? 0 : currentIndex + 1;
-                        updateBannerPosition();
-                    }, 5000);
-                }
-            );
-        });
+            /* ==================== KHỞI TẠO TRANG CHỦ ==================== */
+            if (document.readyState === "loading") {
+                document.addEventListener(
+                    "DOMContentLoaded",
+                    initializeHome
+                );
+            } else {
+                initializeHome();
+            }
+        })();
     </script>
 }

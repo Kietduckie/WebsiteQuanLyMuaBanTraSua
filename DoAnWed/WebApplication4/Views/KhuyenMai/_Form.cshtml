@@ -1,0 +1,117 @@
+@model WebApplication4.Models.KhuyenMaiFormViewModel
+@using System.Globalization
+@{
+    bool isEdit = ViewData["IsEdit"] is bool && (bool)ViewData["IsEdit"];
+    string action = isEdit ? "Edit" : "Create";
+    var types = new[]
+    {
+        new SelectListItem { Value = "percent", Text = "Phần trăm (%)", Selected = Model.discount_type == "percent" },
+        new SelectListItem { Value = "amount", Text = "Số tiền cố định (VNĐ)", Selected = Model.discount_type == "amount" }
+    };
+    // Định dạng số cho ô nhập khi mở trang. MVC ưu tiên giá trị đã nhập nếu POST có lỗi.
+    var invariant = CultureInfo.InvariantCulture;
+    var formState = ViewData.ModelState[string.Empty];
+}
+
+<div class="mt-admin">
+    <header class="mt-admin-head">
+        <div class="mt-admin-heading">
+            <span class="mt-admin-head-icon"><i class="fa-solid fa-ticket" aria-hidden="true"></i></span>
+            <div>
+                <h1>@(isEdit ? "Cập nhật mã khuyến mãi" : "Thêm mã khuyến mãi")</h1>
+                <p>Thiết lập mức giảm, thời gian áp dụng và giới hạn lượt dùng.</p>
+            </div>
+        </div>
+    </header>
+    <section class="mt-admin-panel" aria-labelledby="promotionFormTitle">
+        <div class="mt-admin-panel-head">
+            <h2 id="promotionFormTitle"><i class="fa-solid fa-pen-to-square"></i>Thông tin mã khuyến mãi</h2>
+            @if (isEdit)
+            {
+                <span class="mt-admin-badge">#@Model.id</span>
+            }
+        </div>
+        @using (Html.BeginForm(action, "KhuyenMai", FormMethod.Post, new { data_admin_save = "true" }))
+        {
+            @Html.AntiForgeryToken()
+            if (isEdit)
+            {
+                @Html.HiddenFor(m => m.id)
+            }
+            <div class="mt-admin-body">
+                @if (formState != null && formState.Errors.Count > 0)
+                {
+                    @Html.ValidationSummary(true, "", new { @class = "alert alert-danger" })
+                }
+                <div class="mt-admin-grid">
+                    <div>
+                        <label for="code" class="form-label">Mã khuyến mãi <span class="mt-admin-required">*</span></label>
+                        @Html.TextBoxFor(m => m.code, new { @class = "form-control text-uppercase", maxlength = "30", placeholder = "Ví dụ: SALE20", required = "required" })
+                        @Html.ValidationMessageFor(m => m.code)
+                    </div>
+                    <div>
+                        <label for="discount_type" class="form-label">Loại giảm giá <span class="mt-admin-required">*</span></label>
+                        @Html.DropDownListFor(m => m.discount_type, types, new { @class = "form-select", required = "required" })
+                        @Html.ValidationMessageFor(m => m.discount_type)
+                    </div>
+                    <div>
+                        <label for="discount_value" class="form-label">Giá trị giảm <span class="mt-admin-required">*</span></label>
+                        @Html.TextBox("discount_value", Model.discount_value.ToString("0.##", invariant), new { @class = "form-control", inputmode = "decimal", required = "required" })
+                        @Html.ValidationMessageFor(m => m.discount_value)
+                    </div>
+                    <div>
+                        <label for="min_order_amount" class="form-label">Đơn tối thiểu (VNĐ) <span class="mt-admin-required">*</span></label>
+                        @Html.TextBox("min_order_amount", Model.min_order_amount.ToString("0.##", invariant), new { @class = "form-control", inputmode = "decimal", required = "required" })
+                        @Html.ValidationMessageFor(m => m.min_order_amount)
+                    </div>
+                    <div>
+                        <label for="max_discount_amount" class="form-label">Giảm tối đa (VNĐ)</label>
+                        @Html.TextBox("max_discount_amount", Model.max_discount_amount.HasValue ? Model.max_discount_amount.Value.ToString("0.##", invariant) : "", new { @class = "form-control", inputmode = "decimal", placeholder = "Không giới hạn" })
+                        @Html.ValidationMessageFor(m => m.max_discount_amount)
+                    </div>
+                    <div>
+                        <label for="usage_limit" class="form-label">Giới hạn lượt dùng</label>
+                        @Html.TextBoxFor(m => m.usage_limit, new { @class = "form-control", inputmode = "numeric", placeholder = "Không giới hạn" })
+                        @Html.ValidationMessageFor(m => m.usage_limit)
+                    </div>
+                    <div>
+                        <label for="start_date_input" class="form-label">Ngày bắt đầu <span class="mt-admin-required">*</span></label>
+                        @Html.TextBoxFor(m => m.start_date_input, new { @class = "form-control", type = "date", required = "required" })
+                        @Html.ValidationMessageFor(m => m.start_date_input)
+                    </div>
+                    <div>
+                        <label for="end_date_input" class="form-label">Ngày kết thúc <span class="mt-admin-required">*</span></label>
+                        @Html.TextBoxFor(m => m.end_date_input, new { @class = "form-control", type = "date", required = "required" })
+                        @Html.ValidationMessageFor(m => m.end_date_input)
+                    </div>
+                    @if (isEdit)
+                    {
+                        <div>
+                            <label for="promoUsedCount" class="form-label">Số lượt đã dùng</label>
+                            <input id="promoUsedCount" class="form-control" value="@Model.used_count" readonly />
+                        </div>
+                    }
+                    <div class="mt-admin-span-two">
+                        <label for="description" class="form-label">Mô tả</label>
+                        @Html.TextAreaFor(m => m.description, 2, 0, new { @class = "form-control", maxlength = "255", placeholder = "Mô tả ưu đãi và điều kiện áp dụng" })
+                        @Html.ValidationMessageFor(m => m.description)
+                    </div>
+                    <div class="mt-admin-switch">
+                        <div class="form-check form-switch">
+                            @Html.CheckBoxFor(m => m.status, new { @class = "form-check-input", role = "switch" })
+                            <label for="status" class="form-check-label fw-semibold">Bật mã khuyến mãi</label>
+                        </div>
+                        <div class="form-text">Áp dụng trong thời hạn đã chọn.</div>
+                        @Html.ValidationMessageFor(m => m.status)
+                    </div>
+                </div>
+            </div>
+            <div class="mt-admin-foot mt-admin-form-actions">
+                <a href="@Url.Action("Index", "KhuyenMai")" class="mt-admin-btn"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại</a>
+                <button type="submit" class="mt-admin-btn mt-admin-primary">
+                    <i class="fa-solid fa-check" aria-hidden="true"></i> @(isEdit ? "Cập nhật mã" : "Lưu mã khuyến mãi")
+                </button>
+            </div>
+        }
+    </section>
+</div>

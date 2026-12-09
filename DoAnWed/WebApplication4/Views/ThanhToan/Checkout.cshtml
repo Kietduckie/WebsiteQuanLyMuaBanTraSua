@@ -8,10 +8,7 @@
     ViewBag.Title = "Xác nhận thanh toán";
     Layout = "~/Views/Shared/LayoutPage.cshtml";
     var viCulture = CultureInfo.GetCultureInfo("vi-VN");
-    var walletVouchers = ViewBag.WalletVouchers as List<WalletVoucherDto> ?? new List<WalletVoucherDto>();
-    var availablePromos = ViewBag.AvailablePromotions as List<promotions> ?? new List<promotions>();
-    bool bankQrAvailable = ViewBag.BankQrAvailable is bool && (bool)ViewBag.BankQrAvailable;
-    bool cardAvailable = ViewBag.CardAvailable is bool && (bool)ViewBag.CardAvailable;
+    var qrImageUrl = Url.Content("~/Images/QR.jpg");
 }
 
 @section styles {
@@ -228,6 +225,94 @@
                 transform: translateY(-1px);
                 box-shadow: 0 6px 16px rgba(143,74,55,.42);
             }
+
+        /* ==================== KHUNG THANH TOÁN QR ==================== */
+        #bankQrPanel[hidden] {
+            display: none !important;
+        }
+
+        #bankQrPanel {
+            background: #FAF5E6;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+
+        .bank-qr-image {
+            display: block;
+            width: 240px;
+            max-width: 100%;
+            height: auto;
+            margin: 12px auto;
+            padding: 8px;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+
+        .bank-qr-title {
+            color: var(--accent-2);
+            font-size: 1rem;
+            font-weight: 750;
+        }
+
+        .bank-qr-total {
+            color: var(--accent-2);
+            font-size: 1.5rem;
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+        .bank-qr-note {
+            font-size: .84rem;
+            line-height: 1.6;
+            color: var(--muted);
+            margin: 10px 0 0;
+        }
+
+        .payment-option-card input[type="radio"] {
+            flex-shrink: 0;
+        }
+
+        @@media (max-width: 575.98px) {
+            .checkout-banner-header {
+                padding: 14px;
+                gap: 8px;
+            }
+
+            .checkout-wrapper #checkoutForm > .p-4 {
+                padding: 14px !important;
+            }
+
+            .shipping-row {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 5px;
+            }
+
+            .shipping-input {
+                text-align: left;
+            }
+
+            .payment-option-card {
+                padding: 12px;
+            }
+
+            #bankQrPanel {
+                padding: 12px;
+            }
+
+            .bank-qr-image {
+                width: 220px;
+            }
+
+            .btn-confirm-order {
+                padding: 12px;
+                font-size: .9rem;
+            }
+        }
     </style>
 }
 
@@ -325,11 +410,14 @@
                                 <div class="order-item-line">
                                     <div class="row align-items-center text-center">
                                         <div class="col-12 col-sm-6 text-left d-flex align-items-center mb-2 mb-sm-0">
-                                            @if (ProductImageHelper.HasValidImage(item.ProductImage)) {
+                                            @if (ProductImageHelper.HasValidImage(item.ProductImage))
+                                            {
                                                 <img src="@ProductImageHelper.ResolveUrl(Url, item.ProductImage)"
                                                      alt="@item.ProductName"
                                                      class="order-item-thumb mr-3 flex-shrink-0" />
-                                            } else {
+                                            }
+                                            else
+                                            {
                                                 <div class="order-item-thumb mr-3 flex-shrink-0 border border-light d-flex flex-column align-items-center justify-content-center text-center bg-white"
                                                      style="width:52px;height:52px;min-width:52px;"
                                                      title="@item.ProductName — cần ảnh vuông 1:1, sản phẩm giữa, nền sáng"
@@ -396,7 +484,7 @@
                             </div>
 
                             <div class="summary-line">
-                                <span class="text-muted">Giảm giá khuyến mãi:</span>
+                                <span class="text-muted" id="lblDiscountLabel">@(Model.ShippingDiscount > 0 ? "Giảm phí vận chuyển:" : "Giảm giá khuyến mãi:")</span>
                                 <span class="font-weight-bold text-success" id="lblDiscount">-@Model.TotalDiscount.ToString("N0", viCulture) ₫</span>
                             </div>
 
@@ -415,48 +503,53 @@
                             Chọn hình thức thanh toán
                         </div>
 
+                        <!-- ==================== PHƯƠNG THỨC THANH TOÁN ==================== -->
                         <div id="paymentMethodsGroup" class="mb-4">
+
+                            <!-- Thanh toán tiền mặt khi nhận hàng -->
                             <label class="payment-option-card @(Model.PaymentMethod == "COD" ? "active" : "")">
-                                @Html.RadioButtonFor(m => m.PaymentMethod, "COD")
+                                @Html.RadioButtonFor(m => m.PaymentMethod, "COD", new { id = "paymentCOD" })
                                 <div>
                                     <div class="font-weight-bold" style="color: var(--heading);">
-                                        <i class="fas fa-money-bill-wave mr-1" style="color: var(--accent-2);"></i> Thanh toán tiền mặt khi nhận hàng (COD)
+                                        <i class="fas fa-money-bill-wave mr-1" style="color: var(--accent-2);"></i>
+                                        Thanh toán tiền mặt khi nhận hàng (COD)
                                     </div>
-                                    <small class="text-muted">Thanh toán bằng tiền mặt trực tiếp cho nhân viên giao hàng (trạng thái chưa thanh toán cho tới khi giao xong).</small>
+                                    <small class="text-muted">
+                                        Thanh toán trực tiếp cho nhân viên giao hàng khi nhận được sản phẩm.
+                                    </small>
                                 </div>
                             </label>
 
-                            <label class="payment-option-card @(Model.PaymentMethod == "BANK_QR" ? "active" : "") @(!bankQrAvailable ? "text-muted" : "")" style="@(!bankQrAvailable ? "opacity: .65; cursor: not-allowed;" : "")">
-                                @Html.RadioButtonFor(m => m.PaymentMethod, "BANK_QR", bankQrAvailable ? (object)new { } : new { disabled = "disabled" })
+                            <!-- Thanh toán chuyển khoản ngân hàng -->
+                            <label class="payment-option-card @(Model.PaymentMethod == "BANK_QR" ? "active" : "")">
+                                @Html.RadioButtonFor(m => m.PaymentMethod, "BANK_QR", new { id = "paymentBankQR" })
                                 <div>
                                     <div class="font-weight-bold" style="color: var(--heading);">
-                                        <i class="fas fa-qrcode mr-1" style="color: var(--accent-2);"></i> Chuyển khoản ngân hàng (QR Code)
-                                        @if (!bankQrAvailable)
-                                        {
-                                            <span class="badge badge-secondary ml-1">Chưa khả dụng</span>
-                                        }
+                                        <i class="fas fa-qrcode mr-1" style="color: var(--accent-2);"></i>
+                                        Chuyển khoản ngân hàng (QR Code)
                                     </div>
-                                    <small class="text-muted">@(bankQrAvailable ? "Quét mã QR qua ứng dụng ngân hàng." : "Cổng thanh toán QR ngân hàng chưa được cấu hình. Vui lòng chọn COD.")</small>
+                                    <small class="text-muted">
+                                        Quét mã QR bằng ứng dụng ngân hàng để chuyển khoản đúng số tiền đơn hàng.
+                                    </small>
                                 </div>
                             </label>
 
-                            <label class="payment-option-card @(Model.PaymentMethod == "CARD" ? "active" : "") @(!cardAvailable ? "text-muted" : "")" style="@(!cardAvailable ? "opacity: .65; cursor: not-allowed;" : "")">
-                                @Html.RadioButtonFor(m => m.PaymentMethod, "CARD", cardAvailable ? (object)new { } : new { disabled = "disabled" })
-                                <div>
-                                    <div class="font-weight-bold" style="color: var(--heading);">
-                                        <i class="fas fa-credit-card mr-1" style="color: var(--accent-2);"></i> Thẻ ngân hàng (Credit/Debit Card)
-                                        @if (!cardAvailable)
-                                        {
-                                            <span class="badge badge-secondary ml-1">Chưa khả dụng</span>
-                                        }
-                                    </div>
-                                    <small class="text-muted">@(cardAvailable ? "Thanh toán trực tuyến qua thẻ." : "Cổng thanh toán thẻ chưa được cấu hình. Vui lòng chọn COD.")</small>
+                            <!-- ==================== MÃ QR NGÂN HÀNG ==================== -->
+                            <div id="bankQrPanel" hidden aria-live="polite">
+                                <div class="bank-qr-title">
+                                    <i class="fas fa-qrcode mr-1"></i> Quét mã QR để chuyển khoản
                                 </div>
-                            </label>
+                                <img id="bankQrImage" src="@qrImageUrl" class="bank-qr-image"
+                                     alt="Mã QR chuyển khoản của MILKTEA STORE" />
+                                <p id="bankQrImageError" class="text-danger small" hidden>Không tải được ảnh QR. Vui lòng chọn COD hoặc liên hệ cửa hàng.</p>
+                                <div class="small text-muted">Số tiền cần chuyển khoản</div>
+                                <div id="lblBankQrTotal" class="bank-qr-total">@Model.FinalTotal.ToString("N0", viCulture) ₫</div>
+                                <p class="bank-qr-note">Vui lòng chuyển khoản trước khi đặt đơn. Cửa hàng sẽ đối soát và xác nhận đã nhận tiền.</p>
+                            </div>
                         </div>
 
                         <button type="submit" class="btn-confirm-order">
-                            <i class="fas fa-check-circle mr-2"></i> XÁC NHẬN THANH TOÁN &amp; ĐẶT HÀNG
+                            <i class="fas fa-check-circle mr-2"></i> <span id="confirmOrderText">XÁC NHẬN ĐẶT HÀNG</span>
                         </button>
                     </div>
                 </div>
@@ -478,51 +571,10 @@
                 </button>
             </div>
             <div class="modal-body">
-                <div class="input-group mb-2">
-                    <input type="text" id="txtCheckoutVoucher" class="form-control text-uppercase" placeholder="Nhập mã khuyến mãi..." value="@Model.AppliedVoucherCode" />
-                    <div class="input-group-append ml-2">
-                        <button type="button" class="btn btn-ts" id="btnApplyCheckoutVoucher">Áp dụng</button>
-                    </div>
+                <small id="lblModalVoucherErr" class="font-weight-bold d-block mb-3 text-danger" role="alert"></small>
+                <div id="checkoutWalletOptions" data-wallet-options="@Url.Action("WalletOptions", "Voucher")">
+                    <p class="text-muted small mb-0">Đang tải voucher đã lưu…</p>
                 </div>
-                <small id="lblModalVoucherErr" class="font-weight-bold d-block mb-3 text-danger"></small>
-
-                @if (walletVouchers.Any())
-                {
-                    <div class="small font-weight-bold text-uppercase mb-2" style="color: var(--heading);">Ví voucher của bạn</div>
-                    foreach (var w in walletVouchers)
-                    {
-                        <div class="d-flex justify-content-between align-items-center p-2 mb-2 rounded border bg-white">
-                            <div>
-                                <span class="font-weight-bold text-danger">@w.Code</span>
-                                <small class="d-block text-muted">
-                                    Giảm @w.DisplayValue
-                                    | @(w.Source == "wheel" ? "Thưởng vòng quay" : "Ưu đãi đã lưu")
-                                    (HSD: @w.ExpiresAt.ToLocalTime().ToString("dd/MM HH:mm"))
-                                </small>
-                            </div>
-                            <button type="button" class="btn btn-ts btn-sm quick-voucher" data-code="@w.Code">Chọn</button>
-                        </div>
-                    }
-                    <hr class="my-2" />
-                }
-
-                @if (availablePromos.Any())
-                {
-                    foreach (var p in availablePromos)
-                    {
-                        bool isPercent = string.Equals(p.discount_type, "percent", StringComparison.OrdinalIgnoreCase);
-                        <div class="d-flex justify-content-between align-items-center p-2 mb-2 rounded border bg-white">
-                            <div>
-                                <span class="font-weight-bold text-danger">@p.code</span>
-                                <small class="d-block text-muted">
-                                    @(isPercent ? ("Giảm " + p.discount_value.ToString("0.##", viCulture) + "%") : ("Giảm " + p.discount_value.ToString("N0", viCulture) + " ₫"))
-                                    | Đơn tối thiểu @p.min_order_amount.ToString("N0", viCulture) ₫
-                                </small>
-                            </div>
-                            <button type="button" class="btn btn-ts btn-sm quick-voucher" data-code="@p.code">Chọn</button>
-                        </div>
-                    }
-                }
             </div>
             <div class="modal-footer border-0 pt-0">
                 <button type="button" class="btn btn-light btn-sm rounded-pill" id="btnClearCheckoutVoucher">Bỏ chọn mã</button>
@@ -539,9 +591,44 @@
                 return Math.max(0, Math.round(num)).toLocaleString('vi-VN') + ' ₫';
             }
 
-            $('#paymentMethodsGroup input[type="radio"]').on('change', function () {
-                $('.payment-option-card').removeClass('active');
-                $(this).closest('.payment-option-card').addClass('active');
+            // ==================== HIỂN THỊ PHƯƠNG THỨC THANH TOÁN ====================
+            function syncQrTotal() {
+                $('#lblBankQrTotal').text($('#lblFinalTotal').text().trim());
+            }
+
+            function updatePaymentMethod() {
+                var selected = $('#paymentMethodsGroup input[type="radio"]:checked');
+                if (!selected.length) {
+                    $('#paymentCOD').prop('checked', true);
+                    selected = $('#paymentCOD');
+                }
+                $('#paymentMethodsGroup .payment-option-card').removeClass('active');
+                selected.closest('.payment-option-card').addClass('active');
+                var isBankQr = selected.val() === 'BANK_QR';
+                $('#bankQrPanel').prop('hidden', !isBankQr);
+                $('#confirmOrderText').text(isBankQr
+                    ? 'XÁC NHẬN ĐẶT HÀNG CHUYỂN KHOẢN'
+                    : 'XÁC NHẬN ĐẶT HÀNG');
+                syncQrTotal();
+            }
+
+            var qrImage = document.getElementById('bankQrImage');
+            function showQrError() {
+                $('#bankQrImage').prop('hidden', true).hide();
+                $('#bankQrImageError').prop('hidden', false);
+            }
+            $(qrImage).on('error', showQrError);
+            if (qrImage.complete && qrImage.naturalWidth === 0) {
+                showQrError();
+            }
+            $('#paymentMethodsGroup input[type="radio"]').on('change', updatePaymentMethod);
+            updatePaymentMethod();
+            $(window).on('pageshow', updatePaymentMethod);
+            $('#checkoutForm').on('submit', function (event) {
+                if ($('#paymentBankQR').is(':checked') && (!qrImage.complete || qrImage.naturalWidth === 0)) {
+                    event.preventDefault();
+                    alert('Mã QR chưa tải được. Vui lòng thử lại hoặc chọn COD.');
+                }
             });
 
             function updateCheckoutVoucher(code) {
@@ -552,39 +639,37 @@
                 }, function (res) {
                     if (!res.success) {
                         $('#lblModalVoucherErr').text(res.message);
+                        $('#checkoutWalletOptions').trigger('wallet:refresh');
                         if (res.cleared) {
                             $('#hdnAppliedVoucherCode').val('');
                             $('#lblCheckoutVoucher').text('Không sử dụng');
+                            $('#lblDiscountLabel').text('Giảm giá khuyến mãi:');
                             $('#lblDiscount').text('-' + formatVND(0));
                             if (typeof res.shippingFee === 'number') $('#lblShipping').text(formatVND(res.shippingFee));
                             if (typeof res.finalTotal === 'number') $('#lblFinalTotal').text(formatVND(res.finalTotal));
+                            syncQrTotal();
                         }
                         return;
                     }
                     $('#lblModalVoucherErr').text('');
                     $('#hdnAppliedVoucherCode').val(res.code);
                     $('#lblCheckoutVoucher').text(res.code ? res.code : 'Không sử dụng');
+                    $('#lblDiscountLabel').text(res.voucherType === 'SHIP' ? 'Giảm phí vận chuyển:' : 'Giảm giá khuyến mãi:');
                     $('#lblDiscount').text('-' + formatVND(res.discount));
                     $('#lblShipping').text(formatVND(res.shippingFee));
                     $('#lblFinalTotal').text(formatVND(res.finalTotal));
+                    syncQrTotal();
                     $('#modalCheckoutVoucher').modal('hide');
                 }).fail(function () {
                     $('#lblModalVoucherErr').text('Không thể kiểm tra mã khuyến mãi lúc này. Vui lòng thử lại.');
                 });
             }
 
-            $('#btnApplyCheckoutVoucher').on('click', function () {
-                updateCheckoutVoucher($('#txtCheckoutVoucher').val());
-            });
-
-            $('.quick-voucher').on('click', function () {
-                var code = $(this).data('code');
-                $('#txtCheckoutVoucher').val(code);
-                updateCheckoutVoucher(code);
+            $('#checkoutWalletOptions').on('click', '[data-wallet-code]', function () {
+                updateCheckoutVoucher(this.dataset.walletCode);
             });
 
             $('#btnClearCheckoutVoucher').on('click', function () {
-                $('#txtCheckoutVoucher').val('');
                 updateCheckoutVoucher('');
             });
         });
