@@ -3,6 +3,7 @@ using System.Data.Entity;
 using System.Linq;
 using System.Net;
 using System.Web.Mvc;
+using WebApplication4.Helpers;
 using WebApplication4.Models;
 using WebApplication4.Services;
 
@@ -39,6 +40,119 @@ namespace WebApplication4.Controllers
 
             var dsDonHang = query.OrderByDescending(o => o.created_at).ToList();
             return View(dsDonHang);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult CancelOrder(int id, string trangThai = null)
+        {
+            int? userId = CartService.GetCurrentUserId(Session);
+            if (!userId.HasValue)
+            {
+                return RedirectToAction("DangNhap", "NguoiDung", new
+                {
+                    returnUrl = Url.Action("LichSuDonHang", new { trangThai })
+                });
+            }
+
+            try
+            {
+                using (var transaction = db.Database.BeginTransaction())
+                {
+                    var order = OrderPaymentHelper.LockOrder(db, id);
+                    if (order == null || order.user_id != userId.Value) return HttpNotFound();
+
+                    if (!OrderPaymentHelper.CanCustomerCancel(order))
+                    {
+                        TempData["CancelError"] = OrderPaymentHelper.IsCancelled(order)
+                            ? $"Đơn hàng #DH{id} đã được hủy."
+                            : "Bạn chỉ có thể hủy đơn khi đơn còn ở trạng thái Chờ xác nhận.";
+                        return RedirectToAction("LichSuDonHang", new { trangThai });
+                    }
+
+                    bool isPaid = OrderPaymentHelper.HasPaymentConfirmation(order);
+                    db.order_status_histories.Add(new order_status_histories
+                    {
+                        order_id = order.id,
+                        old_status = order.status,
+                        new_status = "cancelled",
+                        changed_by = userId.Value,
+                        changed_at = DateTime.Now,
+                        note = isPaid
+                            ? "Khách hàng hủy đơn. Đơn đã thanh toán, cần kiểm tra hoàn tiền."
+                            : "Khách hàng hủy đơn trước khi cửa hàng chuẩn bị món."
+                    });
+                    order.status = "cancelled";
+                    db.SaveChanges();
+                    transaction.Commit();
+
+                    TempData["CancelSuccess"] = $"Đã hủy đơn hàng #DH{id}." +
+                        (isPaid ? " Vui lòng liên hệ cửa hàng để kiểm tra việc hoàn tiền." : "");
+                    if (string.Equals(trangThai?.Trim(), "new", StringComparison.OrdinalIgnoreCase))
+                    {
+                        trangThai = "cancelled";
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(ex.ToString());
+                TempData["CancelError"] = "Chưa thể hủy đơn hàng. Vui lòng thử lại.";
+            }
+
+            return RedirectToAction("LichSuDonHang", new { trangThai });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult ConfirmReceipt(int id, bool fromHistory = false, string trangThai = null)
+        {
+            int? userId = CartService.GetCurrentUserId(Session);
+            if (!userId.HasValue)
+            {
+                return RedirectToAction("DangNhap", "NguoiDung", new { returnUrl = Url.Action("ChiTiet", new { id }) });
+            }
+
+            try
+            {
+                using (var transaction = db.Database.BeginTransaction())
+                {
+                    var order = OrderPaymentHelper.LockOrder(db, id);
+                    if (order == null || order.user_id != userId.Value) return HttpNotFound();
+
+                    if (!OrderPaymentHelper.IsDelivered(order))
+                    {
+                        TempData["ReceiptError"] = "Bạn chỉ có thể xác nhận nhận món khi đơn đã giao.";
+                    }
+                    else
+                    {
+                        db.Entry(order).Collection(o => o.order_status_histories).Load();
+                        if (!OrderPaymentHelper.HasCustomerReceipt(order))
+                        {
+                            db.order_status_histories.Add(new order_status_histories
+                            {
+                                order_id = order.id,
+                                old_status = "completed",
+                                new_status = "completed",
+                                changed_by = userId.Value,
+                                changed_at = DateTime.Now,
+                                note = OrderPaymentHelper.ReceiptNote
+                            });
+                            db.SaveChanges();
+                        }
+                        transaction.Commit();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(ex.ToString());
+                TempData["ReceiptError"] = "Chưa thể xác nhận đã nhận món. Vui lòng thử lại.";
+            }
+
+            return fromHistory
+                ? RedirectToAction("LichSuDonHang", new { trangThai })
+                : RedirectToAction("Success", "ThanhToan", new { id });
         }
 
         // GET: /DonHang/ChiTiet/5

@@ -1,0 +1,327 @@
+@model WebApplication4.Models.ThongKeDoanhThuViewModel
+@using System.Globalization
+@using System.Linq
+@using System.Collections.Generic
+@{
+    Layout = null;
+    ViewBag.Title = "Báo cáo chi tiết doanh thu";
+    var vi = CultureInfo.GetCultureInfo("vi-VN");
+    var nhom = Model.Nhom == "tuan" ? "tuần" : Model.Nhom == "thang" ? "tháng" : "ngày";
+    string tuNgay = Model.TuNgay.HasValue ? Model.TuNgay.Value.ToString("dd/MM/yyyy") : "";
+    string denNgay = Model.DenNgay.HasValue ? Model.DenNgay.Value.ToString("dd/MM/yyyy") : "";
+    var ngayLap = DateTime.Now;
+    string nguoiLap = Convert.ToString(Session["UserName"]);
+    var chiTiet = ViewBag.ChiTietDoanhThu as List<Tuple<int, string, DateTime?, string, decimal>>;
+    int stt = 1;
+    int sttDon = 1;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Báo cáo chi tiết doanh thu - MilkTea Store</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px 12px 40px;
+            background: #efefe9;
+            color: #111;
+            font: 13pt/1.4 "Times New Roman", serif;
+        }
+
+        .toolbar {
+            max-width: 210mm;
+            margin: 0 auto 15px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+            .toolbar a, .toolbar button {
+                padding: 9px 14px;
+                border: 1px solid #aaa;
+                background: white;
+                color: #222;
+                text-decoration: none;
+                font: 14px Arial, sans-serif;
+                cursor: pointer;
+            }
+
+            .toolbar button {
+                background: #E7C669;
+            }
+
+        .paper {
+            width: 210mm;
+            max-width: 100%;
+            min-height: 297mm;
+            margin: auto;
+            padding: 18mm 16mm;
+            background: white;
+        }
+
+        .report-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 12pt;
+        }
+
+            .report-head p {
+                margin: 0;
+            }
+
+        .right {
+            text-align: right;
+        }
+
+        .center {
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 19pt;
+            text-align: center;
+            margin: 24px 0 6px;
+            line-height: 1.25;
+        }
+
+        .period {
+            text-align: center;
+            margin: 0 0 20px;
+        }
+
+            .period p {
+                margin: 3px 0;
+            }
+
+        h2 {
+            font-size: 13pt;
+            margin: 20px 0 8px;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+
+        .summary p {
+            margin: 4px 0;
+        }
+
+        .unit {
+            text-align: right;
+            font-size: 11pt;
+            font-style: italic;
+            margin: 4px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11pt;
+            table-layout: fixed;
+        }
+
+        th, td {
+            border: 1px solid #333;
+            padding: 6px 5px;
+            vertical-align: middle;
+            overflow-wrap: break-word;
+        }
+
+        th {
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        thead {
+            display: table-header-group;
+        }
+
+        tr {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .total td {
+            font-weight: bold;
+        }
+
+        .note {
+            font-size: 11pt;
+            margin: 12px 0;
+        }
+
+        .sign {
+            margin-top: 24px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .sign-row {
+            display: flex;
+            justify-content: space-around;
+            gap: 20px;
+            text-align: center;
+        }
+
+            .sign-row > div {
+                flex: 1;
+            }
+
+        .sign-space {
+            height: 65px;
+        }
+
+        .sign p {
+            margin: 3px 0;
+        }
+
+        @@media screen and (max-width: 650px) {
+            .paper {
+                padding: 16px 12px;
+                min-height: auto;
+            }
+
+            .table-wrap {
+                overflow-x: auto;
+            }
+
+            .detail {
+                min-width: 590px;
+            }
+
+            h1 {
+                font-size: 16pt;
+            }
+        }
+
+        @@page {
+            size: A4 portrait;
+            margin: 16mm;
+        }
+
+        @@media print {
+            body {
+                padding: 0;
+                margin: 0;
+                background: white;
+            }
+
+            .toolbar {
+                display: none;
+            }
+
+            .paper {
+                width: auto;
+                max-width: none;
+                min-height: 0;
+                padding: 0;
+                margin: 0;
+            }
+
+            .table-wrap {
+                overflow: visible;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <a href="@Url.Action("Index", "ThongKe", new { tuNgay = tuNgay, denNgay = denNgay, nhom = Model.Nhom })">Quay lại thống kê</a>
+        <button type="button" onclick="window.print()">In báo cáo / Lưu PDF</button>
+    </div>
+    <main class="paper">
+        <header class="report-head">
+            <div><strong>MILKTEA STORE</strong><p>Bộ phận quản lý cửa hàng</p></div>
+            <div class="right"><strong>BÁO CÁO NỘI BỘ</strong><p>Ngày lập: @ngayLap.ToString("dd/MM/yyyy")</p></div>
+        </header>
+        <h1>BÁO CÁO CHI TIẾT DOANH THU CỬA HÀNG</h1>
+        <div class="period">
+            <p>Từ ngày @tuNgay đến ngày @denNgay</p>
+        </div>
+        <section class="summary">
+            <h2>I. Tổng quan doanh thu</h2>
+            <p>Tổng số đơn ghi nhận doanh thu: <strong>@Model.SoDonGhiNhan.ToString("N0", vi) đơn</strong></p>
+            <p>Tổng doanh thu trong kỳ: <strong>@Model.TongDoanhThu.ToString("N0", vi) đồng</strong></p>
+        </section>
+        <section>
+            <h2>II. Tổng hợp doanh thu theo @nhom</h2>
+            <p class="unit">Đơn vị tính: VNĐ</p>
+            <table>
+                <thead><tr><th style="width:8%">STT</th><th style="width:48%">Kỳ ghi nhận</th><th style="width:16%">Số đơn</th><th>Doanh thu</th></tr></thead>
+                <tbody>
+                    @if (Model.CacKy != null && Model.CacKy.Any())
+                    {
+                        foreach (var row in Model.CacKy)
+                        {
+                            <tr><td class="center">@(stt++)</td><td>@row.Ky</td><td class="num">@row.SoDon.ToString("N0", vi)</td><td class="num">@row.DoanhThu.ToString("N0", vi)</td></tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr><td colspan="4" class="center">Không có doanh thu trong kỳ.</td></tr>
+                    }
+                    <tr class="total"><td colspan="2">Tổng cộng</td><td class="num">@Model.SoDonGhiNhan.ToString("N0", vi)</td><td class="num">@Model.TongDoanhThu.ToString("N0", vi)</td></tr>
+                </tbody>
+            </table>
+        </section>
+        <section>
+            <h2>III. Chi tiết đơn hàng ghi nhận doanh thu</h2>
+            <p class="unit">Đơn vị tính: VNĐ</p>
+            <div class="table-wrap">
+                <table class="detail">
+                    <thead><tr><th style="width:7%">STT</th><th style="width:12%">Mã đơn</th><th style="width:26%">Khách hàng</th><th style="width:22%">Thời gian ghi nhận</th><th style="width:16%">Thanh toán</th><th style="width:17%">Doanh thu</th></tr></thead>
+                    <tbody>
+                        @if (chiTiet == null)
+                        {
+                            <tr><td colspan="6">Chưa có dữ liệu chi tiết từ Controller. Vui lòng cập nhật Controller đi kèm.</td></tr>
+                        }
+                        else if (!chiTiet.Any())
+                        {
+                            <tr><td colspan="6" class="center">Không có đơn hàng ghi nhận doanh thu trong kỳ.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var don in chiTiet)
+                            {
+                                string method = (don.Item4 ?? "").Trim().ToUpperInvariant();
+                                string tenMethod = method == "COD" ? "COD" : method == "BANK_QR" ? "Chuyển khoản QR" : method == "CARD" ? "Thẻ" : method;
+                                <tr>
+                                    <td class="center">@(sttDon++)</td>
+                                    <td>#DH@(don.Item1)</td>
+                                    <td>@don.Item2</td>
+                                    <td class="center">@(don.Item3.HasValue ? don.Item3.Value.ToString("dd/MM/yyyy HH:mm") : "")</td>
+                                    <td>@tenMethod</td>
+                                    <td class="num">@don.Item5.ToString("N0", vi)</td>
+                                </tr>
+                            }
+                        }
+                        @if (chiTiet != null)
+                        {
+                            <tr class="total"><td colspan="5">Tổng cộng (@chiTiet.Count đơn)</td><td class="num">@chiTiet.Sum(x => x.Item5).ToString("N0", vi)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <p class="note"><strong>Ghi chú:</strong> Báo cáo sử dụng cùng tập đơn hàng đủ điều kiện ghi nhận doanh thu với trang thống kê; thời gian ghi nhận được xác định theo nghiệp vụ hiện hành của hệ thống.</p>
+        <section class="sign">
+            <p class="right"><em>Ngày @ngayLap.Day tháng @ngayLap.Month năm @ngayLap.Year</em></p>
+            <div class="sign-row">
+                <div><strong>Người lập báo cáo</strong><p><em>(Ký, ghi rõ họ tên)</em></p><div class="sign-space"></div><strong>@nguoiLap</strong></div>
+                <div><strong>Quản lý cửa hàng</strong><p><em>(Ký, ghi rõ họ tên)</em></p><div class="sign-space"></div></div>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data.Entity;
 using System.Globalization;
 using System.Linq;
@@ -12,75 +13,267 @@ namespace WebApplication4.Controllers
 {
     public class DonHangAdminController : AdminBaseController
     {
-        // GET: /DonHangAdmin
-        public ActionResult Index(string tuKhoa, string trangThai, string paymentStatus, string tuNgay, string denNgay)
+        // ==================== DANH SÁCH TRẠNG THÁI ====================
+        private static readonly string[] OrderStatuses =
         {
+            "new",
+            "processing",
+            "shipping",
+            "completed",
+            "cancelled"
+        };
+
+        private static readonly string[] PaymentStatuses =
+        {
+            "unpaid",
+            "paid",
+            "refunded",
+            SePayService.RefundReviewStatus,
+            "cancelled"
+        };
+
+        private static readonly string[] PaymentMethods =
+        {
+            "COD",
+            "BANK_QR",
+            "CARD"
+        };
+
+        // ==================== DANH SÁCH ĐƠN HÀNG ====================
+        [HttpGet]
+        public ActionResult Index(
+            string tuKhoa,
+            string trangThai,
+            string paymentStatus,
+            string tuNgay,
+            string denNgay,
+            string paymentMethod = null,
+            bool doiSoat = false)
+        {
+            tuKhoa = (tuKhoa ?? "").Trim();
+            trangThai = (trangThai ?? "").Trim().ToLowerInvariant();
+            paymentStatus = (paymentStatus ?? "").Trim().ToLowerInvariant();
+            paymentMethod = (paymentMethod ?? "").Trim().ToUpperInvariant();
+            tuNgay = (tuNgay ?? "").Trim();
+            denNgay = (denNgay ?? "").Trim();
+
+            // Giữ lại các giá trị bộ lọc
+            ViewBag.TuKhoa = tuKhoa;
+            ViewBag.TrangThai = trangThai;
+            ViewBag.PaymentStatus = paymentStatus;
+            ViewBag.PaymentMethod = paymentMethod;
+            ViewBag.DoiSoat = doiSoat;
+            ViewBag.TuNgay = tuNgay;
+            ViewBag.DenNgay = denNgay;
+            ViewBag.DateError = null;
+            ViewBag.FilterError = null;
+
+            // ==================== KIỂM TRA BỘ LỌC ====================
+            if (!string.IsNullOrEmpty(trangThai) &&
+                !OrderStatuses.Contains(trangThai))
+            {
+                ViewBag.FilterError = "Trạng thái đơn hàng không hợp lệ.";
+                return View(new List<orders>());
+            }
+
+            if (!string.IsNullOrEmpty(paymentStatus) &&
+                !PaymentStatuses.Contains(paymentStatus))
+            {
+                ViewBag.FilterError = "Trạng thái thanh toán không hợp lệ.";
+                return View(new List<orders>());
+            }
+
+            if (!string.IsNullOrEmpty(paymentMethod) &&
+                !PaymentMethods.Contains(paymentMethod))
+            {
+                ViewBag.FilterError = "Phương thức thanh toán không hợp lệ.";
+                return View(new List<orders>());
+            }
+
+            // ==================== RÀNG BUỘC NGÀY ====================
+            DateTime startDate = DateTime.MinValue;
+            DateTime endDate = DateTime.MinValue;
+            DateTime today = DateTime.Today;
+
+            bool hasStartDate = !string.IsNullOrWhiteSpace(tuNgay);
+            bool hasEndDate = !string.IsNullOrWhiteSpace(denNgay);
+
+            bool validStart = !hasStartDate ||
+                DateInputHelper.TryParseDate(tuNgay, out startDate);
+
+            bool validEnd = !hasEndDate ||
+                DateInputHelper.TryParseDate(denNgay, out endDate);
+
+            string dateError = null;
+
+            if (!validStart)
+            {
+                dateError = "Ngày bắt đầu không hợp lệ.";
+            }
+            else if (!validEnd)
+            {
+                dateError = "Ngày kết thúc không hợp lệ.";
+            }
+            else if (hasStartDate && startDate.Date > today)
+            {
+                dateError = "Ngày bắt đầu không được lớn hơn ngày hiện tại.";
+            }
+            else if (hasEndDate && endDate.Date > today)
+            {
+                dateError = "Ngày kết thúc không được lớn hơn ngày hiện tại.";
+            }
+            else if (hasStartDate && hasEndDate &&
+                     startDate.Date > endDate.Date)
+            {
+                dateError = "Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.";
+            }
+
+            // Chuẩn hóa ngày để hiển thị trên giao diện
+            if (hasStartDate && validStart)
+            {
+                ViewBag.TuNgay = startDate.ToString(
+                    DateInputHelper.DinhDangNgay, CultureInfo.InvariantCulture);
+            }
+
+            if (hasEndDate && validEnd)
+            {
+                ViewBag.DenNgay = endDate.ToString(
+                    DateInputHelper.DinhDangNgay, CultureInfo.InvariantCulture);
+            }
+
+            // Không thực hiện lọc nếu ngày không hợp lệ
+            if (!string.IsNullOrWhiteSpace(dateError))
+            {
+                ViewBag.DateError = dateError;
+                return View(new List<orders>());
+            }
+
+            // ==================== LẤY DỮ LIỆU ĐƠN HÀNG ====================
             var query = db.orders
+                .AsNoTracking()
                 .Include(o => o.users)
                 .Include(o => o.promotions)
+                .Include(o => o.order_status_histories)
                 .AsQueryable();
 
+            // ==================== TÌM KIẾM ====================
             if (!string.IsNullOrWhiteSpace(tuKhoa))
             {
-                string kw = tuKhoa.Trim();
+                string kw = tuKhoa.ToLowerInvariant();
+                string idKeyword = kw.TrimStart('#');
+
+                if (idKeyword.StartsWith("dh"))
+                {
+                    idKeyword = idKeyword.Substring(2);
+                }
+
                 int parsedId;
-                if (int.TryParse(kw, out parsedId))
-                {
-                    query = query.Where(o => o.id == parsedId || o.receiver_name.Contains(kw) || o.phone.Contains(kw) || o.delivery_address.Contains(kw));
-                }
-                else
-                {
-                    query = query.Where(o => o.receiver_name.Contains(kw) || o.phone.Contains(kw) || o.delivery_address.Contains(kw));
-                }
+                bool hasId = int.TryParse(idKeyword, out parsedId);
+
+                query = query.Where(o =>
+                    (hasId && o.id == parsedId) ||
+                    (o.receiver_name != null &&
+                     o.receiver_name.ToLower().Contains(kw)) ||
+                    (o.phone != null &&
+                     o.phone.Contains(kw)) ||
+                    (o.delivery_address != null &&
+                     o.delivery_address.ToLower().Contains(kw)) ||
+                    (o.users != null &&
+                        ((o.users.name != null &&
+                          o.users.name.ToLower().Contains(kw)) ||
+                         (o.users.phone != null &&
+                          o.users.phone.Contains(kw)) ||
+                         (o.users.email != null &&
+                          o.users.email.ToLower().Contains(kw))))
+                );
             }
 
+            // ==================== LỌC TRẠNG THÁI ĐƠN ====================
             if (!string.IsNullOrWhiteSpace(trangThai))
             {
-                string st = trangThai.Trim().ToLowerInvariant();
-                query = query.Where(o => o.status.ToLower() == st);
+                query = query.Where(o =>
+                    o.status != null &&
+                    o.status.ToLower() == trangThai);
             }
 
-            if (!string.IsNullOrWhiteSpace(paymentStatus))
+            // ==================== LỌC TRẠNG THÁI THANH TOÁN ====================
+            bool filterRefundStatus = paymentStatus == "refunded" || paymentStatus == SePayService.RefundReviewStatus;
+            if (filterRefundStatus)
             {
-                string ps = paymentStatus.Trim().ToLowerInvariant();
-                query = query.Where(o => o.payment_status.ToLower() == ps);
+                query = query.Where(o => o.payment_status.Trim().ToLower() == "refunded");
+            }
+            else if (!string.IsNullOrWhiteSpace(paymentStatus))
+            {
+                query = query.Where(o => o.payment_status.Trim().ToLower() == paymentStatus);
             }
 
-            if (!string.IsNullOrWhiteSpace(tuNgay) && DateInputHelper.TryParseDate(tuNgay, out DateTime startDate))
+            if (doiSoat)
+            {
+                query = query.Where(o => o.payment_method == "BANK_QR" &&
+                    (o.payment_status == "refunded" ||
+                    ((o.status == "cancelled" || o.status == "canceled") && o.payment_status == "paid") ||
+                    o.order_status_histories.Any(h =>
+                        (h.note.StartsWith(SePayService.ReviewPrefix) ||
+                         (h.note.StartsWith(SePayService.CreditPrefix) && h.note.EndsWith(SePayService.ReviewSuffix))) &&
+                        !o.order_status_histories.Any(close => close.id > h.id &&
+                            close.note.StartsWith(SePayService.ClosePrefix)))));
+            }
+
+            // ==================== LỌC PHƯƠNG THỨC THANH TOÁN ====================
+            if (!string.IsNullOrWhiteSpace(paymentMethod))
+            {
+                query = query.Where(o =>
+                    o.payment_method != null &&
+                    o.payment_method.ToUpper() == paymentMethod);
+            }
+
+            // ==================== LỌC TỪ NGÀY ====================
+            if (hasStartDate)
             {
                 DateTime start = startDate.Date;
                 query = query.Where(o => o.created_at >= start);
             }
 
-            if (!string.IsNullOrWhiteSpace(denNgay) && DateInputHelper.TryParseDate(denNgay, out DateTime endDate))
+            // ==================== LỌC ĐẾN HẾT NGÀY ====================
+            if (hasEndDate)
             {
                 DateTime endExclusive = endDate.Date.AddDays(1);
                 query = query.Where(o => o.created_at < endExclusive);
             }
 
-            ViewBag.TuKhoa = tuKhoa;
-            ViewBag.TrangThai = trangThai;
-            ViewBag.PaymentStatus = paymentStatus;
-            ViewBag.TuNgay = tuNgay;
-            ViewBag.DenNgay = denNgay;
+            // Đơn hàng mới nhất hiển thị trước
+            var dsDonHang = query
+                .OrderByDescending(o => o.created_at)
+                .ThenByDescending(o => o.id)
+                .ToList();
+            if (filterRefundStatus)
+                dsDonHang = dsDonHang.Where(o => SePayService.GetPaymentDisplayStatus(o) == paymentStatus).ToList();
+            if (doiSoat)
+                dsDonHang = dsDonHang.Where(o => OrderPaymentHelper.PaymentStatus(o) != "refunded" ||
+                    SePayService.HasOpenReview(o) || SePayService.GetCredits(o).Any(c => c.HasUnverifiedRefund)).ToList();
 
-            var dsDonHang = query.OrderByDescending(o => o.created_at).ToList();
             return View(dsDonHang);
         }
 
-        // GET: /DonHangAdmin/Details/5
+        // ==================== CHI TIẾT ĐƠN HÀNG ====================
+        [HttpGet]
         public ActionResult Details(int? id)
         {
             if (!id.HasValue)
             {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+                return new HttpStatusCodeResult(
+                    HttpStatusCode.BadRequest);
             }
 
             var order = db.orders
                 .Include(o => o.users)
                 .Include(o => o.promotions)
-                .Include(o => o.order_items.Select(oi => oi.order_item_toppings))
-                .Include(o => o.order_status_histories.Select(h => h.users))
+                .Include(o => o.order_items.Select(
+                    oi => oi.order_item_toppings))
+                .Include(o => o.order_items.Select(
+                    oi => oi.products))
+                .Include(o => o.order_status_histories.Select(
+                    h => h.users))
                 .FirstOrDefault(o => o.id == id.Value);
 
             if (order == null)
@@ -91,185 +284,355 @@ namespace WebApplication4.Controllers
             return View(order);
         }
 
-        // GET: /DonHangAdmin/ChiTiet/5 (Alias)
+        // ==================== IN HÓA ĐƠN BÁN HÀNG ====================
+        [HttpGet]
+        public ActionResult InHoaDon(int? id)
+        {
+            if (!id.HasValue || id.Value <= 0)
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+
+            var order = db.orders.AsNoTracking()
+                .Include(o => o.promotions)
+                .Include(o => o.order_items.Select(i => i.order_item_toppings))
+                .Include(o => o.order_status_histories)
+                .FirstOrDefault(o => o.id == id.Value);
+            if (order == null) return HttpNotFound();
+
+            Response.Cache.SetNoStore();
+            return View("InHoaDon", order);
+        }
+
+        // ==================== ĐƯỜNG DẪN CHI TIẾT PHỤ ====================
+        [HttpGet]
         public ActionResult ChiTiet(int? id)
         {
             return RedirectToAction("Details", new { id });
         }
 
-        // POST: /DonHangAdmin/UpdateStatus
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult UpdateStatus(int id, string newStatus, string note, bool confirmPayment = false)
+        public ActionResult UpdateStatus(int id, string newStatus, string note)
         {
             const int NoteMaxLength = 255;
-
-            var order = db.orders.Find(id);
-            if (order == null)
-            {
-                return HttpNotFound();
-            }
-
-            // Validate note length before any mutation
             string trimmedNote = (note ?? "").Trim();
-            if (trimmedNote.Length > NoteMaxLength)
-            {
-                TempData["ErrorMessage"] = $"Ghi chú quá dài ({trimmedNote.Length} ký tự). Vui lòng rút ngắn xuống tối đa {NoteMaxLength} ký tự.";
-                return RedirectToAction("Details", new { id });
-            }
-
-            string current = (order.status ?? "").Trim().ToLowerInvariant();
             string target = (newStatus ?? "").Trim().ToLowerInvariant();
 
-            bool isValidTransition = false;
-
-            if (current == "new")
+            if (trimmedNote.StartsWith(SePayService.JournalPrefix, StringComparison.OrdinalIgnoreCase))
             {
-                if (target == "processing" || target == "cancelled")
-                {
-                    isValidTransition = true;
-                }
-            }
-            else if (current == "processing")
-            {
-                if (target == "completed" || target == "cancelled")
-                {
-                    isValidTransition = true;
-                }
-            }
-
-            if (!isValidTransition)
-            {
-                TempData["ErrorMessage"] = $"Chuyển đổi trạng thái từ '{GetStatusDisplayName(current)}' sang '{GetStatusDisplayName(target)}' không hợp lệ. Đơn hàng 'Mới' chỉ có thể chuyển sang 'Đang xử lý' hoặc 'Đã hủy'. Đơn hàng 'Đang xử lý' chỉ có thể chuyển sang 'Hoàn thành' hoặc 'Đã hủy'.";
+                TempData["ErrorMessage"] = "Ghi chú sử dụng tiền tố dành riêng cho lịch sử thanh toán.";
                 return RedirectToAction("Details", new { id });
             }
 
-            int officerId = GetOfficerUserId(order.user_id);
-            string oldStatus = order.status;
-
-            // Build historyNote: use user note when provided; otherwise generate a default
-            string historyNote = string.IsNullOrWhiteSpace(trimmedNote)
-                ? $"Quản trị viên cập nhật trạng thái sang '{GetStatusDisplayName(target)}'"
-                : trimmedNote;
-
-            // Completing with confirmPayment: append suffix only when it still fits the column
-            if (target == "completed" && confirmPayment)
+            if (trimmedNote.Length > NoteMaxLength)
             {
-                order.payment_status = "paid";
-                // payment_status column records the change; suffix is informational only
-                const string suffix = " [Xác nhận đã nhận đủ tiền thanh toán]";
-                if (historyNote.Length + suffix.Length <= NoteMaxLength)
-                {
-                    historyNote += suffix;
-                }
-                // else omit suffix — the payment_status column already records the change
+                TempData["ErrorMessage"] = "Ghi chú không được vượt quá 255 ký tự.";
+                return RedirectToAction("Details", new { id });
             }
 
-            order.status = target;
-
-            db.order_status_histories.Add(new order_status_histories
+            if (!OrderStatuses.Contains(target))
             {
-                order_id = order.id,
-                old_status = oldStatus,
-                new_status = target,
-                changed_by = officerId,
-                changed_at = DateTime.Now,
-                note = historyNote
-            });
+                TempData["ErrorMessage"] = "Trạng thái đơn hàng không hợp lệ.";
+                return RedirectToAction("Details", new { id });
+            }
 
-            db.SaveChanges();
+            try
+            {
+                using (var transaction = db.Database.BeginTransaction())
+                {
+                    var order = OrderPaymentHelper.LockOrder(db, id);
+                    if (order == null) return HttpNotFound();
 
-            TempData["SuccessMessage"] = $"Đã cập nhật trạng thái đơn hàng #{order.id} sang '{GetStatusDisplayName(target)}' thành công!";
+                    string current = (order.status ?? "").Trim().ToLowerInvariant();
+                    if (!IsValidOrderTransition(current, target))
+                    {
+                        TempData["ErrorMessage"] = $"Không thể chuyển đơn hàng từ " +
+                            $"'{GetStatusDisplayName(current)}' sang '{GetStatusDisplayName(target)}'.";
+                        return RedirectToAction("Details", new { id });
+                    }
+
+                    if (target != "cancelled" && OrderPaymentHelper.IsBankTransfer(order) &&
+                        !OrderPaymentHelper.HasPaymentConfirmation(order))
+                    {
+                        TempData["ErrorMessage"] = "Đơn chuyển khoản cần được xác nhận nhận tiền trước khi chuẩn bị hoặc giao hàng.";
+                        return RedirectToAction("Details", new { id });
+                    }
+
+                    int officerId = GetOfficerUserId();
+                    bool paidCancellation = target == "cancelled" && OrderPaymentHelper.HasPaymentConfirmation(order);
+                    string historyNote = string.IsNullOrWhiteSpace(trimmedNote)
+                        ? $"Quản trị viên cập nhật trạng thái sang '{GetStatusDisplayName(target)}'"
+                        : trimmedNote;
+
+                    const string refundNote = " [Đơn đã thanh toán, cần kiểm tra hoàn tiền]";
+                    if (paidCancellation && historyNote.Length + refundNote.Length <= NoteMaxLength)
+                        historyNote += refundNote;
+
+                    db.order_status_histories.Add(new order_status_histories
+                    {
+                        order_id = order.id,
+                        old_status = order.status,
+                        new_status = target,
+                        changed_by = officerId,
+                        changed_at = DateTime.Now,
+                        note = historyNote
+                    });
+                    order.status = target;
+                    db.SaveChanges();
+                    transaction.Commit();
+
+                    TempData["SuccessMessage"] =
+                        $"Đã cập nhật đơn hàng #{order.id} sang trạng thái '{GetStatusDisplayName(target)}' thành công!";
+                    if (paidCancellation)
+                        TempData["SuccessMessage"] += " Đơn đã thanh toán, cần xử lý hoàn tiền riêng.";
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(ex.ToString());
+                TempData["ErrorMessage"] = "Không thể cập nhật trạng thái đơn hàng. " +
+                    "Vui lòng kiểm tra lại dữ liệu và ràng buộc trong Database.";
+            }
+
             return RedirectToAction("Details", new { id });
         }
 
-        // POST: /DonHangAdmin/ConfirmPayment
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult ConfirmPayment(int id, string note = null)
         {
-            const int NoteMaxLength = 255;
-
-            var order = db.orders.Find(id);
-            if (order == null)
-            {
-                return HttpNotFound();
-            }
-
-            // Validate note length before any mutation
             string trimmedNote = (note ?? "").Trim();
-            if (trimmedNote.Length > NoteMaxLength)
+            if (trimmedNote.StartsWith(SePayService.JournalPrefix, StringComparison.OrdinalIgnoreCase))
             {
-                TempData["ErrorMessage"] = $"Ghi chú quá dài ({trimmedNote.Length} ký tự). Vui lòng rút ngắn xuống tối đa {NoteMaxLength} ký tự.";
+                TempData["ErrorMessage"] = "Ghi chú sử dụng tiền tố dành riêng cho lịch sử thanh toán.";
                 return RedirectToAction("Details", new { id });
             }
 
-            if (string.Equals(order.payment_status, "paid", StringComparison.OrdinalIgnoreCase))
+            if (trimmedNote.Length > 255)
             {
-                TempData["ErrorMessage"] = $"Đơn hàng #{order.id} đã được ghi nhận thanh toán trước đó.";
+                TempData["ErrorMessage"] = "Ghi chú không được vượt quá 255 ký tự.";
                 return RedirectToAction("Details", new { id });
             }
 
-            if (string.Equals(order.status, "cancelled", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(order.payment_status, "cancelled", StringComparison.OrdinalIgnoreCase))
+            try
             {
-                TempData["ErrorMessage"] = $"Không thể xác nhận thanh toán cho đơn hàng đã bị hủy (#{order.id}).";
-                return RedirectToAction("Details", new { id });
+                using (var transaction = db.Database.BeginTransaction())
+                {
+                    var order = OrderPaymentHelper.LockOrder(db, id);
+                    if (order == null) return HttpNotFound();
+
+                    db.Entry(order).Collection(o => o.order_status_histories).Load();
+                    if (!OrderPaymentHelper.CanConfirmPayment(order))
+                    {
+                        TempData["ErrorMessage"] = OrderPaymentHelper.HasPaymentConfirmation(order)
+                            ? "Cửa hàng đã xác nhận nhận tiền cho đơn này."
+                            : OrderPaymentHelper.IsCashOnDelivery(order) && OrderPaymentHelper.PaymentStatus(order) == "unpaid" &&
+                              !string.Equals(order.status, "cancelled", StringComparison.OrdinalIgnoreCase)
+                                ? "Khách cần xác nhận đã nhận món trước khi cửa hàng xác nhận tiền COD."
+                                : "Đơn hàng này không thể xác nhận thanh toán.";
+                        return RedirectToAction("Details", new { id });
+                    }
+
+                    int officerId = GetOfficerUserId();
+                    order.payment_status = "paid";
+                    db.order_status_histories.Add(new order_status_histories
+                    {
+                        order_id = order.id,
+                        old_status = order.status,
+                        new_status = order.status,
+                        changed_by = officerId,
+                        changed_at = DateTime.Now,
+                        note = string.IsNullOrWhiteSpace(trimmedNote)
+                            ? "Quản trị viên xác nhận đã nhận tiền thanh toán."
+                            : trimmedNote
+                    });
+                    db.SaveChanges();
+                    transaction.Commit();
+
+                    TempData["SuccessMessage"] = $"Đã xác nhận nhận tiền cho đơn hàng #{order.id}.";
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(ex.ToString());
+                TempData["ErrorMessage"] = "Không thể xác nhận thanh toán. Vui lòng thử lại.";
             }
 
-            int officerId = GetOfficerUserId(order.user_id);
-            order.payment_status = "paid";
-
-            string historyNote = string.IsNullOrWhiteSpace(trimmedNote)
-                ? "Quản trị viên xác nhận đã nhận thanh toán đơn hàng"
-                : trimmedNote;
-
-            db.order_status_histories.Add(new order_status_histories
-            {
-                order_id = order.id,
-                old_status = order.status,
-                new_status = order.status,
-                changed_by = officerId,
-                changed_at = DateTime.Now,
-                note = historyNote
-            });
-
-            db.SaveChanges();
-
-            TempData["SuccessMessage"] = $"Đã xác nhận thanh toán thành công cho đơn hàng #{order.id}!";
             return RedirectToAction("Details", new { id });
         }
 
-        private int GetOfficerUserId(int fallbackUserId)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult ReconcileTransfer(int id, string operation, int? creditId, string reference,
+            long? amount, bool verified = false)
+        {
+            try
+            {
+                using (var transaction = db.Database.BeginTransaction())
+                {
+                    int officer = GetOfficerUserId();
+                    SePayService.LockJournal(db);
+                    var order = OrderPaymentHelper.LockOrder(db, id);
+                    if (order == null || !OrderPaymentHelper.IsBankTransfer(order)) return HttpNotFound();
+                    db.Entry(order).Collection(o => o.order_status_histories).Load();
+                    var credits = SePayService.GetCredits(order);
+                    string bankRef = SePayService.NormalizeReference(reference);
+                    bool validEvidence = verified && bankRef != null && amount.HasValue &&
+                        SePayService.IsVndAmount(amount.Value);
+                    string message = null;
+                    string refundError = null;
+
+                    switch (operation)
+                    {
+                        case "register":
+                            if (validEvidence && SePayService.RegisterCredit(db, order, officer, bankRef, amount.Value))
+                                message = "Đã ghi nhận chứng từ tiền vào. Chọn giao dịch phù hợp để xử lý đơn.";
+                            break;
+                        case "apply":
+                            if (verified && creditId.HasValue && SePayService.ApplyCredit(db, order, officer, creditId.Value))
+                                message = "Đã đối soát giao dịch và ghi nhận thanh toán cho đơn hàng.";
+                            break;
+                        case "start-refund":
+                            if (creditId.HasValue && SePayService.StartRefund(db, order, officer, creditId.Value))
+                                message = "Đã ghi nhận người phụ trách hoàn tiền. Kiểm tra sao kê và người nhận trước khi thao tác tại ngân hàng.";
+                            break;
+                        case "confirm-refund":
+                            if (validEvidence && creditId.HasValue &&
+                                SePayService.ConfirmRefund(db, order, officer, creditId.Value, bankRef, amount.Value, out refundError))
+                                message = "Đã đối chiếu giao dịch tiền ra trên SePay và ghi nhận hoàn tiền.";
+                            else if (!validEvidence)
+                                refundError = "Nhập mã tham chiếu tiền ra, số tiền nguyên bằng đồng và xác nhận đã kiểm tra người nhận.";
+                            break;
+                        case "bank":
+                            if (verified && credits.Count == 0 && !OrderPaymentHelper.HasPaymentConfirmation(order) &&
+                                SePayService.HasOpenReview(order))
+                            {
+                                SePayService.CloseReview(db, order, officer, true);
+                                message = "Đã ghi nhận cửa hàng chưa nhận tiền. Khách hàng sẽ thấy hướng dẫn tra soát với ngân hàng.";
+                            }
+                            break;
+                        case "close":
+                            if (SePayService.HasOpenReview(order) && credits.Count > 0 &&
+                                credits.All(c => c.Refunded || (c.Applied && !c.RefundStarted)) &&
+                                !(OrderPaymentHelper.IsCancelled(order) && OrderPaymentHelper.HasPaymentConfirmation(order)))
+                            {
+                                SePayService.CloseReview(db, order, officer, false);
+                                message = "Đã kết thúc tra soát.";
+                            }
+                            break;
+                    }
+
+                    if (message == null)
+                    {
+                        TempData["ErrorMessage"] = refundError ?? "Thao tác tra soát không hợp lệ hoặc đã được ghi nhận. Kiểm tra trạng thái và chứng từ ngân hàng.";
+                    }
+                    else
+                    {
+                        db.SaveChanges();
+                        transaction.Commit();
+                        TempData["SuccessMessage"] = message;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("SePay admin reconciliation: {0}", ex.GetType().Name);
+                TempData["ErrorMessage"] = "Chưa lưu được kết quả tra soát. Vui lòng kiểm tra lại trước khi thao tác tại ngân hàng.";
+            }
+
+            return RedirectToAction("Details", new { id });
+        }
+
+        // ==================== RÀNG BUỘC CHUYỂN TRẠNG THÁI ====================
+        private static bool IsValidOrderTransition(
+            string current,
+            string target)
+        {
+            current = (current ?? "").Trim().ToLowerInvariant();
+            target = (target ?? "").Trim().ToLowerInvariant();
+
+            switch (current)
+            {
+                // Chờ xác nhận
+                case "new":
+                    return target == "processing" ||
+                           target == "cancelled";
+
+                // Đang chuẩn bị
+                case "processing":
+                    return target == "shipping" ||
+                           target == "cancelled";
+
+                // Đang giao
+                case "shipping":
+                    return target == "completed" ||
+                           target == "cancelled";
+
+                // Trạng thái kết thúc
+                case "completed":
+                case "cancelled":
+                    return false;
+
+                default:
+                    return false;
+            }
+        }
+
+        // ==================== LẤY ID QUẢN TRỊ VIÊN ====================
+        private int GetOfficerUserId()
         {
             int? currentId = CartService.GetCurrentUserId(Session);
-            if (!currentId.HasValue && Session != null && Session["UserId"] is int uid)
+
+            if (!currentId.HasValue &&
+                Session != null &&
+                Session["UserId"] != null)
             {
-                currentId = uid;
+                int sessionUserId;
+
+                if (int.TryParse(
+                    Session["UserId"].ToString(),
+                    out sessionUserId))
+                {
+                    currentId = sessionUserId;
+                }
             }
 
             if (currentId.HasValue)
             {
                 var officer = db.users.Find(currentId.Value);
-                if (officer != null)
+
+                if (officer != null &&
+                    officer.status &&
+                    string.Equals(
+                        officer.role,
+                        "admin",
+                        StringComparison.OrdinalIgnoreCase))
                 {
                     return officer.id;
                 }
             }
 
-            var adminUser = db.users.FirstOrDefault(u => u.role == "admin");
-            return adminUser != null ? adminUser.id : fallbackUserId;
+            // Không ghi lịch sử bằng ID khách hàng hoặc Admin khác
+            throw new InvalidOperationException(
+                "Không xác định được quản trị viên đang thao tác.");
         }
 
+        // ==================== TÊN TRẠNG THÁI TIẾNG VIỆT ====================
         private static string GetStatusDisplayName(string status)
         {
-            switch ((status ?? "").ToLowerInvariant())
+            switch ((status ?? "").Trim().ToLowerInvariant())
             {
-                case "new": return "Đơn mới";
-                case "processing": return "Đang xử lý";
-                case "completed": return "Hoàn thành";
-                case "cancelled": return "Đã hủy";
-                default: return status;
+                case "new":
+                    return "Chờ xác nhận";
+                case "processing":
+                    return "Đang chuẩn bị";
+                case "shipping":
+                    return "Đang giao";
+                case "completed":
+                    return "Đã giao";
+                case "cancelled":
+                    return "Đã hủy";
+                default:
+                    return "Không xác định";
             }
         }
     }

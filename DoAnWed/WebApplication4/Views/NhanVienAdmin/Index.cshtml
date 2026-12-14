@@ -1,0 +1,498 @@
+﻿@model IEnumerable<WebApplication4.Models.AdminAccountListViewModel>
+@using System
+@using System.Linq
+@using System.Collections.Generic
+
+@{
+    ViewBag.Title = "Quản lý tài khoản Admin";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    string keyword = (ViewBag.TuKhoa as string ?? Request.QueryString["tuKhoa"] ?? "").Trim();
+    string status = (ViewBag.TrangThai as string ?? "").Trim().ToLowerInvariant();
+    int currentAdminId = Convert.ToInt32(ViewBag.CurrentAdminId ?? 0);
+
+    var danhSach = Model != null
+        ? Model.ToList()
+        : new List<WebApplication4.Models.AdminAccountListViewModel>();
+
+    int count = danhSach.Count;
+
+    var tabs = new[]
+    {
+        new { Value = "", Text = "Tất cả", Icon = "fa-solid fa-layer-group" },
+        new { Value = "hoat-dong", Text = "Đang hoạt động", Icon = "fa-regular fa-circle-check" },
+        new { Value = "bi-khoa", Text = "Bị khóa", Icon = "fa-solid fa-lock" }
+    };
+}
+
+@section Styles {
+    <style>
+        /* ==================== BỐ CỤC CHUNG ==================== */
+        .admin-account-page {
+            width: 100%;
+            min-width: 0;
+            color: #5A4F57;
+        }
+
+            .admin-account-page .mt-admin-table {
+                min-width: 750px;
+            }
+
+                .admin-account-page .mt-admin-table td {
+                    vertical-align: middle;
+                }
+
+        /* ==================== THÔNG TIN TÀI KHOẢN ==================== */
+        .account-avatar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 43px;
+            height: 43px;
+            border-radius: 9px;
+            background: #F6EAC0;
+            color: #87621E;
+            border: 1px solid #E7C669;
+            font-size: 1.1rem;
+        }
+
+        .admin-account-page .account-name {
+            display: block;
+            color: #5A4F57;
+            font-weight: 750;
+            overflow-wrap: anywhere;
+            text-transform: none !important;
+        }
+
+        .account-role {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 9px;
+            background: #F6EAC0;
+            color: #87621E;
+            border-radius: 6px;
+            font-size: .75rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .account-current {
+            color: #98513F;
+            font-weight: 700;
+            font-size: .72rem;
+        }
+
+        /* ==================== NÚT THAO TÁC ==================== */
+        .account-protected {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 35px;
+            height: 35px;
+            border: 1px solid #D9DCC9;
+            border-radius: 7px;
+            background: #F1F2E9;
+            color: #8E8C80;
+            cursor: default;
+        }
+
+        .account-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+            .account-actions form {
+                margin: 0;
+            }
+
+            .account-actions button[type="submit"] {
+                cursor: pointer;
+                pointer-events: auto;
+            }
+
+            .account-actions button[disabled] {
+                cursor: not-allowed;
+                opacity: .6;
+            }
+
+        /* ==================== CUỐI DANH SÁCH ==================== */
+        .account-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .account-footer-note {
+            color: #706D65;
+            font-size: .75rem;
+        }
+
+        /* ==================== RESPONSIVE ==================== */
+        @@media (max-width: 1199.98px) {
+            .account-avatar {
+                width: 37px;
+                height: 37px;
+            }
+
+            .admin-account-page .account-name {
+                font-size: .8rem;
+            }
+
+            .admin-account-page .mt-admin-table {
+                font-size: .8rem;
+            }
+        }
+
+        @@media (max-width: 767.98px) {
+            .account-footer {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+}
+
+<div class="mt-admin admin-account-page" id="adminAccountPage">
+    <!-- ==================== TIÊU ĐỀ TRANG ==================== -->
+    <header class="mt-admin-head">
+        <div class="mt-admin-heading">
+            <span class="mt-admin-head-icon">
+                <i class="fa-solid fa-user-shield"></i>
+            </span>
+            <div>
+                <h1>Quản lý tài khoản admin</h1>
+                <p>Quản lý thông tin và quyền đăng nhập của quản trị viên.</p>
+            </div>
+        </div>
+        <a href="@Url.Action("Create", "NhanVienAdmin")"
+           class="mt-admin-btn mt-admin-primary">
+            <i class="fa-solid fa-user-plus"></i>
+            Thêm tài khoản
+        </a>
+    </header>
+
+    <!-- ==================== DANH SÁCH ADMIN ==================== -->
+    <section class="mt-admin-panel">
+        <div class="mt-admin-panel-head">
+            <h2>
+                <i class="fa-solid fa-list"></i>
+                Danh sách quản trị viên
+            </h2>
+        </div>
+
+        <!-- ==================== TAB TRẠNG THÁI ==================== -->
+        <nav class="mt-admin-tabs" aria-label="Lọc trạng thái tài khoản">
+            @foreach (var tab in tabs)
+            {
+                <a class="mt-admin-btn mt-admin-tab"
+                   aria-current="@(status == tab.Value ? "page" : null)"
+                   href="@Url.Action("Index", "NhanVienAdmin", new
+                   {
+                       trangThai = tab.Value,
+                       tuKhoa = keyword
+                   })">
+                    <i class="@tab.Icon" aria-hidden="true"></i>
+                    @tab.Text
+                </a>
+            }
+        </nav>
+
+        <!-- ==================== KẾT QUẢ TÌM KIẾM ==================== -->
+        @if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            <div class="mt-admin-keyword">
+                Kết quả tìm kiếm
+                <strong>@keyword</strong>
+                <a href="@Url.Action("Index", "NhanVienAdmin",
+                    new { trangThai = status })"
+                   class="ms-2">
+                    <i class="fa-solid fa-xmark"></i>
+                    Bỏ từ khóa
+                </a>
+            </div>
+        }
+
+        <!-- ==================== DANH SÁCH TRỐNG ==================== -->
+        @if (count == 0)
+        {
+            <div class="mt-admin-empty">
+                <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
+                <strong>Không tìm thấy tài khoản Admin</strong>
+                <p>Thử thay đổi từ khóa hoặc trạng thái tài khoản.</p>
+                <a href="@Url.Action("Index", "NhanVienAdmin")"
+                   class="mt-admin-btn mt-admin-primary mt-2">
+                    Xem tất cả
+                </a>
+            </div>
+        }
+        else
+        {
+            <!-- ==================== BẢNG TÀI KHOẢN ==================== -->
+            <div class="table-responsive">
+                <table class="mt-admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Quản trị viên</th>
+                            <th scope="col">Thông tin liên hệ</th>
+                            <th scope="col">Vai trò</th>
+                            <th scope="col">Ngày tạo</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col" class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in danhSach)
+                        {
+                            bool isCurrent = user.Id == currentAdminId;
+
+                            string operation = user.Status
+                                ? "Khóa tài khoản"
+                                : "Mở khóa tài khoản";
+
+                            string lockIcon = user.Status
+                                ? "fa-solid fa-lock"
+                                : "fa-solid fa-lock-open";
+
+                            <tr>
+                                <!-- ==================== THÔNG TIN TÀI KHOẢN ==================== -->
+                                <td>
+                                    <div class="mt-admin-identity">
+                                        <span class="account-avatar">
+                                            <i class="fa-solid fa-user-shield"></i>
+                                        </span>
+                                        <div>
+                                            <strong class="account-name"
+                                                    style="text-transform:none !important;">
+                                                @user.Name
+                                            </strong>
+                                            <span class="mt-admin-meta">
+                                                #@user.Id
+                                                @if (isCurrent)
+                                                {
+                                                    <span class="account-current">
+                                                        · Bạn
+                                                    </span>
+                                                }
+                                            </span>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <!-- ==================== LIÊN HỆ ==================== -->
+                                <td>
+                                    <span class="mt-admin-break">
+                                        <i class="fa-regular fa-envelope me-1"></i>
+                                        @user.Email
+                                    </span>
+                                    <span class="mt-admin-meta">
+                                        <i class="fa-solid fa-phone me-1"></i>
+                                        @(string.IsNullOrWhiteSpace(user.Phone)
+                                            ? "Chưa cập nhật"
+                                            : user.Phone)
+                                    </span>
+                                </td>
+
+                                <!-- ==================== VAI TRÒ ==================== -->
+                                <td>
+                                    <span class="account-role">
+                                        <i class="fa-solid fa-shield-halved"></i>
+                                        Admin
+                                    </span>
+                                </td>
+
+                                <!-- ==================== NGÀY TẠO ==================== -->
+                                <td>
+                                    @user.CreatedAt.ToString("dd/MM/yyyy")
+                                    <span class="mt-admin-meta">
+                                        @user.CreatedAt.ToString("HH:mm")
+                                    </span>
+                                </td>
+
+                                <!-- ==================== TRẠNG THÁI ==================== -->
+                                <td>
+                                    <span class="mt-admin-badge @(user.Status ? "is-good" : "is-danger")">
+                                        <i class="@(user.Status
+                                            ? "fa-regular fa-circle-check"
+                                            : "fa-solid fa-lock")"
+                                           aria-hidden="true">
+                                        </i>
+                                        @(user.Status
+                                            ? "Đang hoạt động"
+                                            : "Bị khóa")
+                                    </span>
+                                </td>
+
+                                <!-- ==================== THAO TÁC ==================== -->
+                                <td class="text-end">
+                                    <div class="account-actions">
+                                        <!-- Chỉnh sửa -->
+                                        <a href="@Url.Action("Edit", "NhanVienAdmin",
+                                            new { id = user.Id })"
+                                           class="mt-admin-btn mt-admin-icon-btn"
+                                           title="Chỉnh sửa thông tin"
+                                           aria-label="Chỉnh sửa thông tin">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </a>
+
+                                        <!-- Không được tự khóa tài khoản -->
+                                        @if (isCurrent)
+                                        {
+                                            <span class="account-protected"
+                                                  title="Không thể tự khóa tài khoản đang đăng nhập"
+                                                  aria-label="Tài khoản được bảo vệ">
+                                                <i class="fa-solid fa-shield-halved"></i>
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <!-- Khóa hoặc mở khóa Admin khác -->
+                                            using (Html.BeginForm(
+                                                "ToggleStatus",
+                                                "NhanVienAdmin",
+                                                FormMethod.Post,
+                                                new
+                                                {
+                                                    @class = "account-status-form",
+                                                    data_user_name = user.Name,
+                                                    data_operation = operation,
+                                                    data_current_status = user.Status
+                                                        .ToString().ToLowerInvariant()
+                                                }))
+                                            {
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="id"
+                                                       value="@user.Id" />
+
+                                                <input type="hidden"
+                                                       name="newStatus"
+                                                       value="@((!user.Status).ToString().ToLowerInvariant())" />
+
+                                                <input type="hidden"
+                                                       name="tuKhoa"
+                                                       value="@keyword" />
+
+                                                <input type="hidden"
+                                                       name="trangThai"
+                                                       value="@status" />
+
+                                                <button type="submit"
+                                                        class="mt-admin-btn mt-admin-icon-btn @(user.Status ? "is-danger" : "is-positive")"
+                                                        title="@operation"
+                                                        aria-label="@operation">
+                                                    <i class="@lockIcon"></i>
+                                                </button>
+                                            }
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <!-- ==================== CUỐI DANH SÁCH ==================== -->
+        <div class="mt-admin-foot account-footer">
+            <span>
+                Hiển thị <strong>@count tài khoản</strong>
+            </span>
+            <span class="account-footer-note">
+                <i class="fa-solid fa-shield-halved me-1"></i>
+                Không được tự khóa tài khoản đang đăng nhập.
+            </span>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+    (function () {
+            "use strict";
+
+            var page = document.getElementById("adminAccountPage");
+
+            if (!page) {
+                return;
+            }
+
+            // ==================== GIỮ NGUYÊN TÊN HIỂN THỊ ====================
+            page.querySelectorAll(".account-name").forEach(function (item) {
+                item.style.setProperty(
+                    "text-transform", "none", "important"
+                );
+            });
+
+            // ==================== KHÓA / MỞ KHÓA TÀI KHOẢN ====================
+            var statusForms = page.querySelectorAll(
+                ".account-status-form"
+            );
+
+            statusForms.forEach(function (form) {
+                form.addEventListener("submit", function (event) {
+                    if (event.defaultPrevented) {
+                        return;
+                    }
+
+                    var button = form.querySelector(
+                        'button[type="submit"]'
+                    );
+
+                    if (!button || button.disabled) {
+                        event.preventDefault();
+                        return;
+                    }
+
+                    var userName = form.getAttribute("data-user-name") || "";
+                    var isActive =
+                        form.getAttribute("data-current-status") === "true";
+
+                    var message = isActive
+                        ? "Bạn có chắc muốn khóa tài khoản " +
+                        userName + " không?"
+                        : "Bạn có chắc muốn mở khóa tài khoản " +
+                        userName + " không?";
+
+                    if (!window.confirm(message)) {
+                        event.preventDefault();
+                        return;
+                    }
+
+                    // Ngăn gửi yêu cầu nhiều lần
+                    button.disabled = true;
+                    button.innerHTML =
+                        '<i class="fa-solid fa-spinner fa-spin"></i>';
+                });
+            });
+
+            // ==================== KHÔI PHỤC NÚT KHI QUAY LẠI ====================
+            window.addEventListener("pageshow", function () {
+                statusForms.forEach(function (form) {
+                    var button = form.querySelector(
+                        'button[type="submit"]'
+                    );
+
+                    if (!button) {
+                        return;
+                    }
+
+                    var isActive =
+                        form.getAttribute("data-current-status") === "true";
+
+                    button.disabled = false;
+                    button.innerHTML = isActive
+                        ? '<i class="fa-solid fa-lock"></i>'
+                        : '<i class="fa-solid fa-lock-open"></i>';
+                });
+            });
+        })();</script>
+}

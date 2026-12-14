@@ -11,9 +11,7 @@
     var cartItems = Model ?? new List<GioHang>();
     decimal subtotal = cartItems.Any() ? cartItems.Sum(item => item.LineTotal) : 0m;
     int totalItems = cartItems.Any() ? cartItems.Sum(item => item.Quantity) : 0;
-    string appliedVoucher = ViewBag.AppliedVoucher as string ?? string.Empty;
-    var walletVouchers = ViewBag.WalletVouchers as List<WalletVoucherDto> ?? new List<WalletVoucherDto>();
-    var availablePromos = ViewBag.AvailablePromotions as List<promotions> ?? new List<promotions>();
+    var appliedVoucher = ViewBag.CartVoucher as UnifiedVoucherResult;
     var viCulture = CultureInfo.GetCultureInfo("vi-VN");
 }
 
@@ -310,11 +308,13 @@
                             </div>
 
                             <div class="col-4 col-md-2">
-                                <div class="qty-control-group">
-                                    <button type="button" class="qty-btn btn-qty-change" data-id="@item.CartItemId" data-delta="-1" title="Giảm">-</button>
+                                <form method="post" action="@Url.Action("UpdateQuantity", "GioHang")" class="qty-control-group">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="cart_item_id" value="@item.CartItemId" />
+                                    <button type="submit" name="quantity" value="@(item.Quantity - 1)" class="qty-btn btn-qty-change" data-id="@item.CartItemId" data-delta="-1" title="Giảm">-</button>
                                     <span class="qty-val" id="qty-val-@item.CartItemId">@item.Quantity</span>
-                                    <button type="button" class="qty-btn btn-qty-change" data-id="@item.CartItemId" data-delta="1" title="Tăng">+</button>
-                                </div>
+                                    <button type="submit" name="quantity" value="@(item.Quantity + 1)" class="qty-btn btn-qty-change" data-id="@item.CartItemId" data-delta="1" title="Tăng">+</button>
+                                </form>
                             </div>
 
                             <div class="col-4 col-md-2 cart-item-price">
@@ -323,12 +323,13 @@
                             </div>
 
                             <div class="col-12 col-md-1 text-right text-md-center mt-2 mt-md-0">
-                                <a href="javascript:void(0);"
-                                   class="cart-remove-link btn-remove-item"
-                                   data-id="@item.CartItemId"
-                                   data-name="@item.ProductName">
-                                    <i class="fas fa-trash-alt mr-1 d-md-none"></i>Xóa
-                                </a>
+                                <form method="post" action="@Url.Action("RemoveItem", "GioHang")">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="cart_item_id" value="@item.CartItemId" />
+                                    <button type="submit" class="btn btn-link cart-remove-link btn-remove-item p-0" data-id="@item.CartItemId" data-name="@item.ProductName">
+                                        <i class="fas fa-trash-alt mr-1 d-md-none"></i>Xóa
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     </div>
@@ -340,7 +341,16 @@
         <div class="cart-checkout-bar">
             <div class="d-flex flex-wrap justify-content-between align-items-center" style="gap: 12px;">
                 <div class="d-flex align-items-center ml-auto" style="gap: 14px;">
-                    <span class="text-muted" id="selectedVoucherLabel">Chưa chọn mã</span>
+                    <span class="@(appliedVoucher == null ? "text-muted" : "text-success")" id="selectedVoucherLabel">
+                        @if (appliedVoucher == null)
+                        {
+                            <text>Chưa chọn mã</text>
+                        }
+                        else
+                        {
+                            <i class="fas fa-tag mr-1" style="color: var(--accent-2);"></i><text> Đã áp dụng: </text><b>@appliedVoucher.Code</b>
+                        }
+                    </span>
                     <button type="button" class="btn-outline-voucher" data-toggle="modal" data-target="#modalChonVoucherGioHang">
                         Chọn mã khuyến mãi
                     </button>
@@ -351,9 +361,12 @@
 
             <div class="d-flex flex-wrap justify-content-between align-items-center" style="gap: 16px;">
                 <div class="d-flex align-items-center" style="gap: 16px;">
-                    <a href="javascript:void(0);" id="btnClearAllCart" class="small font-weight-bold" style="color: var(--accent-2);">
-                        <i class="fas fa-trash-alt mr-1"></i> Xóa tất cả
-                    </a>
+                    <form method="post" action="@Url.Action("ClearCart", "GioHang")" id="clearCartForm">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-link small font-weight-bold p-0" style="color: var(--accent-2);">
+                            <i class="fas fa-trash-alt mr-1"></i> Xóa tất cả
+                        </button>
+                    </form>
                 </div>
 
                 <div class="d-flex flex-wrap align-items-center ml-auto" style="gap: 20px;">
@@ -363,10 +376,19 @@
                                 Tổng thanh toán (<span id="totalItemsCount">@totalItems</span> sản phẩm):
                             </span>
                             <span class="total-price-highlight" id="valTotal" data-subtotal="@subtotal.ToString("0.##", CultureInfo.InvariantCulture)">
-                                @subtotal.ToString("N0", viCulture) ₫
+                                @((appliedVoucher?.TotalAfterDiscount ?? subtotal).ToString("N0", viCulture)) ₫
                             </span>
                         </div>
-                        <small class="font-weight-bold d-none" id="discountNoteText"></small>
+                        <small class="font-weight-bold @(appliedVoucher == null ? "d-none" : "text-success")" id="discountNoteText">
+                            @if (appliedVoucher != null && appliedVoucher.IsShippingDiscount)
+                            {
+                                <text>Giảm phí giao hàng khi thanh toán</text>
+                            }
+                            else if (appliedVoucher != null)
+                            {
+                                <text>Đã giảm @appliedVoucher.DiscountAmount.ToString("N0", viCulture) ₫</text>
+                            }
+                        </small>
                     </div>
 
                     <a href="@Url.Action("Checkout", "ThanhToan")" class="btn btn-checkout-submit">
@@ -391,62 +413,10 @@
                 </button>
             </div>
             <div class="modal-body">
-                <div class="input-group mb-2">
-                    <input type="text" id="inputCustomVoucher" class="form-control text-uppercase" placeholder="Nhập mã khuyến mãi..." value="@appliedVoucher" />
-                    <div class="input-group-append ml-2">
-                        <button type="button" class="btn btn-ts" id="btnApplyCustomVoucher">Áp dụng</button>
-                    </div>
+                <small id="modalVoucherError" class="font-weight-bold d-block mb-3 text-danger" role="alert"></small>
+                <div id="cartWalletOptions" data-wallet-options="@Url.Action("WalletOptions", "Voucher")">
+                    <p class="text-muted small mb-0">Đang tải voucher đã lưu…</p>
                 </div>
-                <small id="modalVoucherError" class="font-weight-bold d-block mb-3" style="color: var(--accent-2);"></small>
-
-                @if (walletVouchers.Any())
-                {
-                    <div class="small font-weight-bold text-uppercase mb-2" style="color: var(--heading);">Ví voucher của bạn</div>
-                    foreach (var w in walletVouchers)
-                    {
-                        <div class="voucher-option-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <div>
-                                    <span class="voucher-code-badge">@w.Code</span>
-                                    <span class="voucher-type-tag tag-item-discount">Giảm @w.DisplayValue</span>
-                                </div>
-                                <small class="text-muted">
-                                    @(w.Source == "wheel" ? "Thưởng vòng quay" : "Ưu đãi đã lưu")
-                                    (HSD: @w.ExpiresAt.ToLocalTime().ToString("dd/MM HH:mm"))
-                                </small>
-                            </div>
-                            <button type="button" class="btn btn-ts btn-sm btn-pick-voucher" data-code="@w.Code">Chọn</button>
-                        </div>
-                    }
-                    <hr class="my-2" />
-                }
-
-                @if (availablePromos.Any())
-                {
-                    foreach (var p in availablePromos)
-                    {
-                        bool isPercent = string.Equals(p.discount_type, "percent", StringComparison.OrdinalIgnoreCase);
-                        <div class="voucher-option-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <div>
-                                    <span class="voucher-code-badge">@p.code</span>
-                                    <span class="voucher-type-tag tag-item-discount">
-                                        @(isPercent ? ("Giảm " + p.discount_value.ToString("0.##", viCulture) + "%") : ("Giảm " + p.discount_value.ToString("N0", viCulture) + " ₫"))
-                                    </span>
-                                </div>
-                                <small class="text-muted">
-                                    @(string.IsNullOrWhiteSpace(p.description) ? ("Đơn tối thiểu " + p.min_order_amount.ToString("N0", viCulture) + " ₫") : p.description)
-                                    (HSD: @p.end_date.ToString("dd/MM/yyyy"))
-                                </small>
-                            </div>
-                            <button type="button" class="btn btn-ts btn-sm btn-pick-voucher" data-code="@p.code">Chọn</button>
-                        </div>
-                    }
-                }
-                else
-                {
-                    <div class="text-muted small text-center py-2">Hiện chưa có mã khuyến mãi công khai nào. Bạn có thể nhập mã trực tiếp ở ô trên.</div>
-                }
             </div>
             <div class="modal-footer border-0 pt-0">
                 <button type="button" class="btn btn-light btn-sm rounded-pill" id="btnRemoveVoucher">Bỏ chọn mã</button>
@@ -496,7 +466,9 @@
                 }
 
                 $('#selectedVoucherLabel')
-                    .html('<i class="fas fa-tag mr-1" style="color: var(--accent-2);"></i> Đã áp dụng: <b>' + voucherData.code + '</b>')
+                    .empty()
+                    .append('<i class="fas fa-tag mr-1" style="color: var(--accent-2);"></i> Đã áp dụng: ')
+                    .append($('<b></b>').text(voucherData.code))
                     .removeClass('text-muted')
                     .addClass('text-success');
 
@@ -505,25 +477,13 @@
                     .removeClass('d-none')
                     .addClass('text-success')
                     .css('color', '')
-                    .text(voucherData.message + ' (Giá gốc: ' + formatVND(subtotal) + ')');
+                    .text(voucherData.voucherType === 'SHIP'
+                        ? voucherData.message
+                        : voucherData.message + ' (Giá gốc: ' + formatVND(subtotal) + ')');
             }
 
-            var initialVoucher = '@Html.Raw(HttpUtility.JavaScriptStringEncode(appliedVoucher))';
-            if (initialVoucher) {
-                $.post('@Url.Action("ApplyVoucherAjax", "GioHang")', {
-                    __RequestVerificationToken: getToken(),
-                    code: initialVoucher
-                }, function (res) {
-                    var currentSub = parseFloat($('#valTotal').data('subtotal')) || 0;
-                    if (res.success) {
-                        renderVoucherUI(currentSub, res);
-                    } else {
-                        renderVoucherUI(currentSub, null);
-                    }
-                });
-            }
-
-            $(document).on('click', '.btn-qty-change', function () {
+            $(document).on('click', '.btn-qty-change', function (event) {
+                event.preventDefault();
                 var $btn = $(this);
                 var itemId = $btn.data('id');
                 var delta = parseInt($btn.data('delta'), 10);
@@ -569,7 +529,8 @@
                 });
             });
 
-            $(document).on('click', '.btn-remove-item', function () {
+            $(document).on('click', '.btn-remove-item', function (event) {
+                event.preventDefault();
                 var itemId = $(this).data('id');
                 var itemName = $(this).data('name');
 
@@ -601,7 +562,8 @@
                 });
             });
 
-            $('#btnClearAllCart').on('click', function () {
+            $('#clearCartForm').on('submit', function (event) {
+                event.preventDefault();
                 if (!confirm('Bạn có chắc muốn xóa toàn bộ giỏ hàng?')) {
                     return;
                 }
@@ -624,6 +586,7 @@
                     var currentSub = parseFloat($('#valTotal').data('subtotal')) || 0;
                     if (!res.success) {
                         $('#modalVoucherError').text(res.message);
+                        $('#cartWalletOptions').trigger('wallet:refresh');
                         if (res.cleared) {
                             renderVoucherUI(currentSub, null);
                         }
@@ -638,18 +601,11 @@
                 });
             }
 
-            $('.btn-pick-voucher').on('click', function () {
-                var code = $(this).data('code');
-                $('#inputCustomVoucher').val(code);
-                submitVoucher(code);
-            });
-
-            $('#btnApplyCustomVoucher').on('click', function () {
-                submitVoucher($('#inputCustomVoucher').val());
+            $('#cartWalletOptions').on('click', '[data-wallet-code]', function () {
+                submitVoucher(this.dataset.walletCode);
             });
 
             $('#btnRemoveVoucher').on('click', function () {
-                $('#inputCustomVoucher').val('');
                 submitVoucher('');
             });
         });

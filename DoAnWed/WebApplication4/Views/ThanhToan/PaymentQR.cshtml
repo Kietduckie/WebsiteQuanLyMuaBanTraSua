@@ -1,0 +1,243 @@
+﻿@model WebApplication4.Models.orders
+@using System
+@using System.Globalization
+@using WebApplication4.Helpers
+@using WebApplication4.Services
+
+@{
+    Layout = "~/Views/Shared/LayoutPage.cshtml";
+    ViewBag.Title = "Thanh toán chuyển khoản";
+    var amount = Model.total.ToString("N0", CultureInfo.GetCultureInfo("vi-VN"));
+    var qrUrl = ViewBag.QRUrl as string;
+    var status = SePayService.GetPaymentDisplayStatus(Model);
+    var cancelled = OrderPaymentHelper.IsCancelled(Model);
+    var review = SePayService.HasOpenReview(Model);
+    var bankReview = SePayService.RequiresBankReview(Model);
+    var reviewError = TempData["ReviewError"] as string;
+    var reviewSent = TempData["ReviewSent"] is bool;
+}
+
+@section styles {
+    <style>
+        .qr-checkout {
+            max-width: 640px;
+            background: #FFFDF8;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 4px 16px var(--shadow);
+        }
+
+        .qr-checkout-code {
+            display: block;
+            max-width: 100%;
+            width: 220px;
+            margin: 0 auto 1rem;
+        }
+    </style>
+}
+
+<section id="paymentQrPage" class="qr-checkout container my-4 p-4 text-center"
+         data-status-url="@Url.Action("CheckPaymentStatus", "ThanhToan", new { id = Model.id })"
+         data-popup-url="@Url.Action("ClaimPaymentPopup", "ThanhToan", new { id = Model.id })"
+         data-popup-attempt="@Guid.NewGuid().ToString("D")"
+         data-login-url="@Url.Action("DangNhap", "NguoiDung", new { returnUrl = Url.Action("PaymentQR", "ThanhToan", new { id = Model.id }) })">
+    <h1 class="h4 font-weight-bold mb-3" style="color: var(--heading);">Thanh toán chuyển khoản</h1>
+    <div>Đơn hàng <strong>#DH@(Model.id)</strong></div>
+    <div class="h4 font-weight-bold mb-3" style="color: var(--accent-2);">@amount ₫</div>
+
+    @if (!string.IsNullOrEmpty(qrUrl))
+    {
+        <div id="transferInstructions">
+            <img id="paymentQrImage" class="qr-checkout-code" src="@qrUrl" alt="Mã QR chuyển khoản cho đơn hàng" referrerpolicy="no-referrer" />
+            <p id="paymentQrImageError" class="text-muted small" hidden>Ảnh QR chưa tải được. Bạn có thể tải lại trang hoặc nhập thông tin chuyển khoản bên dưới.</p>
+            <div>Ngân hàng <strong>@ViewBag.BankCode</strong></div>
+            <div>Số tài khoản <strong>@ViewBag.AccountNumber</strong></div>
+            @if (!string.IsNullOrWhiteSpace(ViewBag.AccountName as string))
+            {
+                <div>Chủ tài khoản <strong>@ViewBag.AccountName</strong></div>
+            }
+            <div>Nội dung chuyển khoản <strong>@ViewBag.TransferContent</strong></div>
+            <p class="text-muted small mt-2">Chuyển đúng số tiền và nội dung. Nếu tài khoản đã bị trừ tiền, vui lòng chờ xác nhận hoặc gửi yêu cầu tra soát.</p>
+        </div>
+    }
+
+    <p class="mb-3" id="paymentQrStatus" role="status" aria-live="polite">
+        @if (status == "refunded")
+        {
+            <text>Đã hoàn tiền.</text>
+        }
+        else if (status == SePayService.RefundReviewStatus)
+        {
+            <text>Chờ đối chiếu hoàn tiền.</text>
+        }
+        else if (status == "paid")
+        {
+            <text>Cửa hàng đã xác nhận nhận tiền.</text>
+        }
+        else if (review)
+        {
+            @SePayService.ReviewMessage
+        }
+        else if (bankReview)
+        {
+            <text>Cửa hàng chưa ghi nhận tiền vào. Vui lòng tra soát với ngân hàng, giữ mã giao dịch và không chuyển khoản lại trong lúc tra soát.</text>
+        }
+        else if (cancelled)
+        {
+            <text>Đơn hàng đã hủy. Nếu đã chuyển khoản, vui lòng gửi yêu cầu tra soát.</text>
+        }
+        else if (string.IsNullOrEmpty(qrUrl))
+        {
+            <text>Mã QR hiện không khả dụng. Nếu đã chuyển khoản, vui lòng gửi yêu cầu tra soát.</text>
+        }
+        else
+        {
+            <text>Đang chờ ngân hàng xác nhận thanh toán.</text>
+        }
+    </p>
+    <a id="paymentQrLogin" class="btn btn-light btn-sm rounded-pill mb-3" hidden>Đăng nhập để tiếp tục kiểm tra</a>
+
+    @if (reviewSent)
+    {
+        <p class="text-success" role="status">Đã gửi yêu cầu tra soát cho cửa hàng.</p>
+    }
+    @if (reviewError != null)
+    {
+        <p class="text-danger" role="alert">@reviewError</p>
+    }
+
+    <details class="border-top pt-3 mb-3">
+        <summary>Gửi yêu cầu tra soát giao dịch</summary>
+        <p class="small text-muted mt-2 mb-2">
+            Nếu ngân hàng đã trừ tiền, hãy giữ lại chứng từ và mã giao dịch. Cửa hàng sẽ kiểm tra tài khoản nhận.
+        </p>
+        @using (Html.BeginForm("RequestReconciliation", "ThanhToan", new { id = Model.id }, FormMethod.Post, new { @class = "mt-2" }))
+        {
+            @Html.AntiForgeryToken()
+            <label for="transferReference">Mã giao dịch ngân hàng (nếu có)</label>
+            <input type="text" class="form-control mb-2" id="transferReference" name="reference" maxlength="80" autocomplete="off" />
+            <button class="btn btn-secondary btn-sm rounded-pill" type="submit">Gửi yêu cầu tra soát</button>
+        }
+    </details>
+
+    <div id="paymentQrLinks">
+        <a class="btn btn-light btn-sm rounded-pill" href="@Url.Action("LichSuDonHang", "DonHang")">Xem lịch sử đơn hàng</a>
+        <a class="btn btn-light btn-sm rounded-pill" href="@Url.Action("Index", "TrangChu")">Về trang chủ</a>
+    </div>
+</section>
+
+<div class="modal fade" id="paymentSuccessModal" tabindex="-1" role="dialog" aria-labelledby="paymentSuccessTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content p-4 text-center" style="border-radius: 16px; background: #FFFDF8;">
+            <i class="fas fa-check-circle text-success fa-3x mb-3" aria-hidden="true"></i>
+            <h2 class="h4 font-weight-bold" id="paymentSuccessTitle">Thanh toán thành công!</h2>
+            <p class="mb-2">Mã đơn hàng <strong>#DH@(Model.id)</strong></p>
+            <p class="mb-2">Số tiền đã thanh toán <strong id="paymentSuccessAmount"></strong></p>
+            <p>Cửa hàng đã xác nhận nhận tiền cho đơn hàng của bạn.</p>
+            <div>
+                <a class="btn btn-secondary rounded-pill m-1" href="@Url.Action("LichSuDonHang", "DonHang")">Xem lịch sử đơn hàng</a>
+                <a class="btn btn-light rounded-pill m-1" href="@Url.Action("Index", "TrangChu")">Về trang chủ</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        (function () {
+            const page = document.getElementById('paymentQrPage');
+            const status = document.getElementById('paymentQrStatus');
+            const instructions = document.getElementById('transferInstructions');
+            const image = document.getElementById('paymentQrImage');
+            const token = page.querySelector('input[name="__RequestVerificationToken"]').value;
+            const reviewMessage = 'Giao dịch đang được xác minh. Vui lòng không chuyển khoản lại để tránh phát sinh giao dịch trùng lặp';
+            const started = Date.now();
+            let delay = 3000;
+
+            if (image) {
+                const reportQrError = function () {
+                    image.hidden = true;
+                    document.getElementById('paymentQrImageError').hidden = false;
+                };
+                image.addEventListener('error', reportQrError);
+                if (image.complete && image.naturalWidth === 0) reportQrError();
+            }
+
+            async function poll() {
+                const controller = new AbortController();
+                const timeout = setTimeout(function () { controller.abort(); }, 10000);
+                const options = { credentials: 'same-origin', cache: 'no-store', signal: controller.signal };
+                try {
+                    const response = await fetch(page.dataset.statusUrl, options);
+                    if (response.status === 401 || response.redirected) {
+                        const login = document.getElementById('paymentQrLogin');
+                        login.href = page.dataset.loginUrl;
+                        login.hidden = false;
+                        if (instructions) instructions.hidden = true;
+                        status.textContent = reviewMessage;
+                        return;
+                    }
+                    if (response.status === 404) {
+                        if (instructions) instructions.hidden = true;
+                        status.textContent = 'Không tìm thấy đơn hàng.';
+                        return;
+                    }
+                    if (!response.ok) throw new Error('status');
+
+                    const data = await response.json();
+                    if (instructions) instructions.hidden = !data.canPay;
+                    if (data.status === 'refunded') {
+                        status.textContent = 'Đã hoàn tiền.';
+                        return;
+                    }
+                    if (data.status === '@SePayService.RefundReviewStatus') {
+                        status.textContent = 'Chờ đối chiếu hoàn tiền.';
+                        return;
+                    }
+                    if (data.status === 'paid') {
+                        status.textContent = 'Cửa hàng đã xác nhận nhận tiền.';
+                        if (data.paid) {
+                            const claim = await fetch(page.dataset.popupUrl, {
+                                ...options,
+                                method: 'POST',
+                                body: new URLSearchParams({
+                                    __RequestVerificationToken: token,
+                                    attempt: page.dataset.popupAttempt
+                                })
+                            });
+                            if (!claim.ok) throw new Error('popup');
+                            const result = await claim.json();
+                            if (result.show) {
+                                document.getElementById('paymentSuccessAmount').textContent = result.amount + ' ₫';
+                                $('#paymentSuccessModal').modal({ backdrop: 'static', keyboard: false });
+                            } else if (result.changed) {
+                                setTimeout(poll, 0);
+                                return;
+                            }
+                        }
+                        return;
+                    }
+                    if (data.review) {
+                        status.textContent = reviewMessage;
+                    } else if (data.bankReview) {
+                        status.textContent = 'Cửa hàng chưa ghi nhận tiền vào. Vui lòng tra soát với ngân hàng, giữ mã giao dịch và không chuyển khoản lại trong lúc tra soát.';
+                    } else if (data.cancelled) {
+                        status.textContent = 'Đơn hàng đã hủy. Nếu đã chuyển khoản, vui lòng gửi yêu cầu tra soát.';
+                    } else if (Date.now() - started >= 60000) {
+                        status.textContent = reviewMessage;
+                        delay = 15000;
+                    } else if (data.canPay) {
+                        status.textContent = 'Đang chờ ngân hàng xác nhận thanh toán.';
+                    }
+                } catch (error) {
+                    status.textContent = reviewMessage;
+                    delay = Math.min(delay * 2, 15000);
+                } finally {
+                    clearTimeout(timeout);
+                }
+                setTimeout(poll, delay);
+            }
+            poll();
+        })();
+    </script>
+}

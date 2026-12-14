@@ -1,0 +1,1 @@
+﻿"%LOCALAPPDATA%\Microsoft\WindowsApps\ngrok.exe" http https://localhost:44327 --host-header=rewrite

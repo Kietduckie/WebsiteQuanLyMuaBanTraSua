@@ -192,7 +192,7 @@ namespace WebApplication4.Services
             SyncCartSessionBadge(db, session, userCart != null ? (int?)userCart.id : null);
         }
 
-        public static List<GioHang> BuildCartViewModels(QuanLyMuaBanTraSuaEntities db, int cartId)
+        public static List<GioHang> BuildCartViewModels(QuanLyMuaBanTraSuaEntities db, int cartId, DateTime? thoiDiemTinhGiaUtc = null)
         {
             var query = from ci in db.cart_items
                         where ci.cart_id == cartId
@@ -217,6 +217,7 @@ namespace WebApplication4.Services
                                         }).ToList()
                         };
 
+            var uuDai = StorefrontService.LayUuDaiDangChay(db, thoiDiemTinhGiaUtc ?? DateTime.UtcNow);
             return query.AsEnumerable().Select(x => new GioHang
             {
                 CartItemId = x.Item.id,
@@ -225,7 +226,7 @@ namespace WebApplication4.Services
                 ProductImage = x.Product != null ? x.Product.image : null,
                 ProductSizeId = x.Item.product_size_id,
                 SizeName = x.Size != null ? x.Size.size_name : "M",
-                BasePrice = x.Product != null ? x.Product.price : 0m,
+                BasePrice = x.Product != null ? StorefrontService.LayGiaMon(uuDai, x.Item.product_id, x.Product.price) : 0m,
                 ExtraPrice = x.Size != null ? x.Size.extra_price : 0m,
                 Quantity = x.Item.quantity,
                 SugarLevel = x.Item.sugar_level,
@@ -241,9 +242,10 @@ namespace WebApplication4.Services
         public static List<promotions> GetActivePromotions(QuanLyMuaBanTraSuaEntities db)
         {
             DateTime today = DateTime.Today;
+            DateTime tomorrow = today.AddDays(1);
             return db.promotions
                 .Where(p => p.status
-                         && p.start_date <= today
+                         && p.start_date < tomorrow
                          && p.end_date >= today
                          && (!p.usage_limit.HasValue || p.used_count < p.usage_limit.Value))
                 .OrderBy(p => p.min_order_amount)

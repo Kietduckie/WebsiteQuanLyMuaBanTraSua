@@ -1,53 +1,321 @@
 using System;
+using System.Collections.Generic;
+using System.Data.Entity;
 using System.Globalization;
 using System.Linq;
+using System.Web.UI;
 using System.Web.Mvc;
 using WebApplication4.Models;
 using WebApplication4.Services;
 
 namespace WebApplication4.Controllers
 {
-    /// <summary>
-    /// Controller xử lý:
-    ///   - Lấy offer động hiện tại (GetCurrentOffer)
-    ///   - Lưu offer vào ví (SaveOffer)
-    ///   - Lấy danh sách ví voucher (GetWallet)
-    ///   - Xem trước voucher ví (PreviewWalletVoucher)
-    ///   - Vòng quay thưởng (CheckWheelEligibility, Spin)
-    ///   - Tìm kiếm sản phẩm debounced (SearchProducts)
-    /// </summary>
     public class VoucherController : Controller
     {
-        private readonly QuanLyMuaBanTraSuaEntities db = new QuanLyMuaBanTraSuaEntities();
-        private static readonly CultureInfo Vi = CultureInfo.GetCultureInfo("vi-VN");
+        private readonly QuanLyMuaBanTraSuaEntities db =
+            new QuanLyMuaBanTraSuaEntities();
 
-        // ================================================================
-        // DYNAMIC VOUCHER OFFER
-        // ================================================================
+        private static readonly CultureInfo Vi =
+            CultureInfo.GetCultureInfo("vi-VN");
 
-        /// <summary>
-        /// GET /Voucher/GetCurrentOffer
-        /// Trả về offer đang hiển thị theo đồng hồ UTC (tạo mới nếu cần).
-        /// Trả về available = false nếu DB chưa migrate (không tạo offer giả).
-        /// </summary>
+        // ==================== KIỂM TRA TÀI KHOẢN ====================
+        private int? GetCurrentCustomerId()
+        {
+            int? userId = CartService.GetCurrentUserId(Session);
+
+            if (!userId.HasValue || userId.Value <= 0)
+            {
+                return null;
+            }
+
+            bool isCustomer = db.users.Any(u =>
+                u.id == userId.Value &&
+                u.status &&
+                u.role == "customer");
+
+            return isCustomer ? userId : null;
+        }
+
+        // ==================== KIỂM TRA DANH SÁCH NULL ====================
+        private static IEnumerable<T> EmptyIfNull<T>(
+            IEnumerable<T> source)
+        {
+            return source ?? Enumerable.Empty<T>();
+        }
+
+        // ==================== LẤY VOUCHER CỬA HÀNG ====================
+        private List<promotions> GetStorePromotions()
+        {
+            DateTime today = DateTime.UtcNow.AddHours(7).Date;
+
+            // Hiển thị voucher đã bắt đầu, còn hạn
+            // và được Admin bật trạng thái
+            // Không loại bỏ voucher hết lượt sử dụng
+            return db.promotions
+                .AsNoTracking()
+                .Where(p =>
+                    p.status &&
+                    p.start_date <= today &&
+                    p.end_date >= today)
+                .OrderBy(p =>
+                    p.usage_limit.HasValue &&
+                    p.used_count >= p.usage_limit.Value)
+                .ThenBy(p => p.end_date)
+                .ThenByDescending(p => p.id)
+                .ToList();
+        }
+
+        // ==================== TRANG KHO VOUCHER ====================
         [HttpGet]
+        [OutputCache(Duration = 0,
+            NoStore = true,
+            Location = OutputCacheLocation.None)]
+        public ActionResult Index(string tab)
+        {
+            bool showSaved = string.Equals(
+                tab,
+                "da-luu",
+                StringComparison.OrdinalIgnoreCase);
+
+            int? userId = GetCurrentCustomerId();
+            DateTime nowUtc = DateTime.UtcNow;
+
+            // Luôn lấy voucher cửa hàng ở cả hai tab
+            var promotions = GetStorePromotions();
+
+            // Lấy ví voucher của khách hàng
+            var wallet = VoucherService.GetWallet(
+                db,
+                userId,
+                null,
+                out bool unavailable);
+
+            // Không cho phép danh sách null
+            var savedVouchers = EmptyIfNull(wallet)
+                .Where(v => v.ExpiresAt > nowUtc)
+                .Where(v =>
+                    !v.PromotionId.HasValue ||
+                    promotions.Any(p =>
+                        p.id == v.PromotionId.Value))
+                .OrderBy(v => v.ExpiresAt)
+                .ToList();
+
+            // Lấy voucher tự sinh hiện tại
+            var currentOffer =
+                VoucherService.GetOrCreateCurrentOffer(db);
+
+            // Truyền đầy đủ dữ liệu cho cả hai tab
+            var model = new VoucherPageViewModel
+            {
+                ShowSaved = showSaved,
+                WalletUnavailable = unavailable,
+                CurrentOffer = currentOffer,
+                Promotions = promotions,
+                SavedVouchers = savedVouchers
+            };
+
+            return View(model);
+        }
+
+        // ==================== VOUCHER ĐÃ LƯU TẠI GIỎ HÀNG ====================
+        [HttpGet]
+        [OutputCache(Duration = 0,
+            NoStore = true,
+            Location = OutputCacheLocation.None)]
+        public PartialViewResult WalletOptions()
+        {
+            int? userId = GetCurrentCustomerId();
+
+            var wallet = VoucherService.GetWallet(
+                db,
+                userId,
+                null,
+                out bool unavailable);
+
+            var promotions = GetStorePromotions();
+            DateTime nowUtc = DateTime.UtcNow;
+
+            // Chỉ lấy voucher còn hạn và còn lượt
+            // để sử dụng tại giỏ hàng, thanh toán
+            var availableWallet = EmptyIfNull(wallet)
+                .Where(v => v.ExpiresAt > nowUtc)
+                .Where(v =>
+                    !v.PromotionId.HasValue ||
+                    promotions.Any(p =>
+                        p.id == v.PromotionId.Value &&
+                        (!p.usage_limit.HasValue ||
+                         p.used_count < p.usage_limit.Value)))
+                .OrderBy(v => v.ExpiresAt)
+                .ToList();
+
+            ViewBag.WalletUnavailable = unavailable;
+
+            return PartialView(
+                "~/Views/Shared/_WalletVoucherOptions.cshtml",
+                availableWallet);
+        }
+
+        // ==================== LƯU VOUCHER ====================
+        // ==================== LƯU VOUCHER ====================
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Save(string code, int? offerId, int? promotionId)
+        {
+            // Kiểm tra tài khoản đăng nhập
+            int? userId = CartService.GetCurrentUserId(Session);
+
+            if (!userId.HasValue || userId.Value <= 0)
+            {
+                TempData["VoucherError"] =
+                    "Vui lòng đăng nhập để lưu voucher.";
+
+                return RedirectToAction("DangNhap", "NguoiDung",
+                    new
+                    {
+                        returnUrl = Url.Action("Index", "Voucher")
+                    });
+            }
+
+            // Kiểm tra tài khoản khách hàng đang hoạt động
+            var user = db.users.FirstOrDefault(u =>
+                u.id == userId.Value &&
+                u.status &&
+                u.role == "customer");
+
+            if (user == null)
+            {
+                TempData["VoucherError"] =
+                    "Vui lòng sử dụng tài khoản khách hàng để lưu voucher.";
+
+                return RedirectToAction("Index");
+            }
+
+            // Kiểm tra thông tin gửi lên
+            if (!ModelState.IsValid)
+            {
+                TempData["VoucherError"] =
+                    "Thông tin voucher không hợp lệ.";
+
+                return RedirectToAction("Index");
+            }
+
+            // ==================== LƯU VOUCHER CỬA HÀNG ====================
+            if (promotionId.HasValue)
+            {
+                DateTime today = DateTime.UtcNow.AddHours(7).Date;
+
+                var promotion = db.promotions.FirstOrDefault(p =>
+                    p.id == promotionId.Value);
+
+                if (promotion == null)
+                {
+                    TempData["VoucherError"] =
+                        "Voucher không tồn tại.";
+
+                    return RedirectToAction("Index");
+                }
+
+                // Kiểm tra thời hạn và trạng thái
+                if (!promotion.status ||
+                    promotion.start_date.Date > today ||
+                    promotion.end_date.Date < today)
+                {
+                    TempData["VoucherError"] =
+                        "Voucher không còn hiệu lực.";
+
+                    return RedirectToAction("Index");
+                }
+
+                // Kiểm tra lượt sử dụng
+                if (promotion.usage_limit.HasValue &&
+                    promotion.used_count >= promotion.usage_limit.Value)
+                {
+                    TempData["VoucherError"] =
+                        "Voucher đã hết lượt sử dụng.";
+
+                    return RedirectToAction("Index");
+                }
+
+                // Lưu voucher theo tài khoản, không lưu cho khách vãng lai
+                var result = VoucherService.SavePromotion(
+                    db,
+                    userId,
+                    null,
+                    promotionId.Value);
+
+                TempData[result.Success
+                    ? "VoucherSuccess"
+                    : "VoucherError"] = result.Message;
+
+                // Giữ nguyên tab Tất cả voucher
+                return RedirectToAction("Index", "Voucher");
+            }
+
+            // ==================== LƯU VOUCHER TỰ SINH ====================
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                TempData["VoucherError"] =
+                    "Mã voucher không hợp lệ.";
+
+                return RedirectToAction("Index");
+            }
+
+            var offerResult = VoucherService.SaveOffer(
+                db,
+                userId,
+                null,
+                code,
+                offerId);
+
+            TempData[offerResult.Success
+                ? "VoucherSuccess"
+                : "VoucherError"] = offerResult.Message;
+
+            // Không chuyển sang tab Voucher đã lưu
+            return RedirectToAction("Index", "Voucher");
+        }
+
+        // ==================== API LẤY VOUCHER TỰ SINH ====================
+        [HttpGet]
+        [OutputCache(Duration = 0,
+            NoStore = true,
+            Location = OutputCacheLocation.None)]
         public JsonResult GetCurrentOffer()
         {
-            var offer = VoucherService.GetOrCreateCurrentOffer(db);
-            if (!offer.IsAvailable)
+            var offer =
+                VoucherService.GetOrCreateCurrentOffer(db);
+
+            if (offer == null || !offer.IsAvailable)
             {
                 return Json(new
                 {
                     available = false,
                     isFallback = false,
                     code = (string)null,
-                    message = offer.Message
+                    message = offer != null
+                        ? offer.Message
+                        : "Ưu đãi hiện chưa khả dụng."
                 }, JsonRequestBehavior.AllowGet);
             }
+
+            int? userId = GetCurrentCustomerId();
+
+            var wallet = VoucherService.GetWallet(
+                db,
+                userId,
+                null,
+                out bool unavailable);
+
+            bool alreadySaved = EmptyIfNull(wallet)
+                .Any(v =>
+                    v.DynamicOfferId == offer.Id ||
+                    (v.Source == "dynamic" &&
+                     v.Code == offer.Code));
 
             return Json(new
             {
                 available = true,
+                id = offer.Id,
                 code = offer.Code,
                 discountType = offer.DiscountType,
                 discountValue = offer.DiscountValue,
@@ -56,25 +324,118 @@ namespace WebApplication4.Controllers
                 tierLabel = offer.TierLabel,
                 badgeClass = offer.BadgeClass,
                 isPercent = offer.IsPercent,
-                expiresAt = VoucherService.AsUtc(offer.ExpiresAt).ToString("o"),
+                expiresAt = DateTime.SpecifyKind(
+                    offer.ExpiresAt,
+                    DateTimeKind.Utc).ToString("o"),
                 secondsRemaining = offer.SecondsRemaining,
+                isSaved = alreadySaved,
+                walletUnavailable = unavailable,
                 isFallback = false
             }, JsonRequestBehavior.AllowGet);
         }
 
-        /// <summary>
-        /// POST /Voucher/SaveOffer
-        /// Lưu offer vào ví của người dùng đang đăng nhập hoặc khách vãng lai (persisted guest_key).
-        /// Idempotent; hiệu lực 10 phút UTC kể từ lần lưu đầu tiên.
-        /// </summary>
+        // ==================== API VOUCHER CỬA HÀNG ====================
+        [HttpGet]
+        [OutputCache(Duration = 0,
+            NoStore = true,
+            Location = OutputCacheLocation.None)]
+        public JsonResult GetStorePromotionsJson()
+        {
+            int? userId = GetCurrentCustomerId();
+
+            var wallet = VoucherService.GetWallet(
+                db,
+                userId,
+                null,
+                out bool unavailable);
+
+            var savedIds = new HashSet<int>(
+                EmptyIfNull(wallet)
+                    .Where(v =>
+                        v.PromotionId.HasValue &&
+                        v.ExpiresAt > DateTime.UtcNow)
+                    .Select(v => v.PromotionId.Value));
+
+            var promotions = GetStorePromotions()
+                .Select(p => new
+                {
+                    id = p.id,
+                    code = p.code,
+                    description = p.description,
+                    discountType = p.discount_type,
+                    discountValue = p.discount_value,
+                    minOrderAmount = p.min_order_amount,
+                    maxDiscountAmount = p.max_discount_amount,
+
+                    startDate = p.start_date.ToString(
+                        "dd/MM/yyyy", Vi),
+
+                    endDate = p.end_date.ToString(
+                        "dd/MM/yyyy", Vi),
+
+                    usageLimit = p.usage_limit,
+                    usedCount = p.used_count,
+
+                    remainingUses = p.usage_limit.HasValue
+                        ? (int?)Math.Max(
+                            0,
+                            p.usage_limit.Value - p.used_count)
+                        : null,
+
+                    isOutOfStock =
+                        p.usage_limit.HasValue &&
+                        p.used_count >= p.usage_limit.Value,
+
+                    isSaved = savedIds.Contains(p.id),
+                    source = "promotion"
+                })
+                .ToList();
+
+            return Json(new
+            {
+                success = true,
+                walletUnavailable = unavailable,
+                vouchers = promotions
+            }, JsonRequestBehavior.AllowGet);
+        }
+
+        // ==================== API LƯU VOUCHER TỰ SINH ====================
+        // ==================== API LƯU VOUCHER ====================
         [HttpPost]
         [ValidateAntiForgeryToken]
         public JsonResult SaveOffer(string code)
         {
             int? userId = CartService.GetCurrentUserId(Session);
-            string guestKey = userId.HasValue ? null : VoucherService.GetOrCreateGuestKey(HttpContext);
 
-            var result = VoucherService.SaveOffer(db, userId, guestKey, code);
+            if (!userId.HasValue || userId.Value <= 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    requireLogin = true,
+                    message = "Vui lòng đăng nhập để lưu voucher.",
+                    redirectUrl = Url.Action("DangNhap", "NguoiDung")
+                });
+            }
+
+            bool isCustomer = db.users.Any(u =>
+                u.id == userId.Value &&
+                u.status &&
+                u.role == "customer");
+
+            if (!isCustomer)
+            {
+                return Json(new
+                {
+                    success = false,
+                    requireLogin = false,
+                    message = "Chỉ tài khoản khách hàng được lưu voucher."
+                });
+            }
+
+            var result = VoucherService.SaveOffer(
+                db, userId, null, code);
+
             if (!result.Success)
             {
                 return Json(new
@@ -86,14 +447,20 @@ namespace WebApplication4.Controllers
                 });
             }
 
-            DateTime expiresUtc = VoucherService.AsUtc(result.ExpiresAt);
-            int minsRemaining = Math.Max(0, (int)Math.Ceiling((expiresUtc - DateTime.UtcNow).TotalMinutes));
+            DateTime expiresUtc = DateTime.SpecifyKind(
+                result.ExpiresAt,
+                DateTimeKind.Utc);
+
+            int minsRemaining = Math.Max(
+                0,
+                (int)Math.Ceiling(
+                    (expiresUtc - DateTime.UtcNow).TotalMinutes));
 
             return Json(new
             {
                 success = true,
                 alreadySaved = result.AlreadySaved,
-                isGuest = !userId.HasValue,
+                isGuest = false,
                 message = result.Message,
                 voucherCode = result.VoucherCode,
                 expiresAt = expiresUtc.ToString("o"),
@@ -101,17 +468,32 @@ namespace WebApplication4.Controllers
             });
         }
 
-        /// <summary>
-        /// GET /Voucher/GetWallet
-        /// Lấy danh sách voucher còn hiệu lực trong ví (của tài khoản hoặc khách vãng lai).
-        /// </summary>
+        // ==================== API VOUCHER ĐÃ LƯU ====================
         [HttpGet]
+        [OutputCache(Duration = 0,
+            NoStore = true,
+            Location = OutputCacheLocation.None)]
         public JsonResult GetWallet()
         {
-            int? userId = CartService.GetCurrentUserId(Session);
-            string guestKey = userId.HasValue ? null : VoucherService.GetExistingGuestKey(HttpContext);
+            int? userId = GetCurrentCustomerId();
 
-            var list = VoucherService.GetWallet(db, userId, guestKey, out bool unavailable);
+            if (!userId.HasValue)
+            {
+                return Json(new
+                {
+                    success = false,
+                    isGuest = true,
+                    message = "Vui lòng đăng nhập để xem voucher.",
+                    vouchers = new object[0]
+                }, JsonRequestBehavior.AllowGet);
+            }
+
+            var wallet = VoucherService.GetWallet(
+                db,
+                userId,
+                null,
+                out bool unavailable);
+
             if (unavailable)
             {
                 return Json(new
@@ -123,37 +505,209 @@ namespace WebApplication4.Controllers
                 }, JsonRequestBehavior.AllowGet);
             }
 
+            var promotions = GetStorePromotions();
+            DateTime nowUtc = DateTime.UtcNow;
+
+            var vouchers = EmptyIfNull(wallet)
+                .Where(v => v.ExpiresAt > nowUtc)
+                .Where(v =>
+                    !v.PromotionId.HasValue ||
+                    promotions.Any(p =>
+                        p.id == v.PromotionId.Value))
+                .Select(v =>
+                {
+                    var promotion = v.PromotionId.HasValue
+                        ? promotions.FirstOrDefault(p =>
+                            p.id == v.PromotionId.Value)
+                        : null;
+
+                    bool isOutOfStock =
+                        promotion != null &&
+                        promotion.usage_limit.HasValue &&
+                        promotion.used_count >=
+                            promotion.usage_limit.Value;
+
+                    return new
+                    {
+                        id = v.Id,
+                        code = v.Code,
+                        promotionId = v.PromotionId,
+                        dynamicOfferId = v.DynamicOfferId,
+                        discountType = v.DiscountType,
+                        discountValue = v.DiscountValue,
+                        displayValue = v.DisplayValue,
+                        minOrderAmount = v.MinOrderAmount,
+                        maxDiscountAmount = v.MaxDiscountAmount,
+
+                        expiresAt = DateTime.SpecifyKind(
+                            v.ExpiresAt,
+                            DateTimeKind.Utc).ToString("o"),
+
+                        source = v.Source,
+                        sourceLabel = v.SourceLabel,
+                        discountLabel = v.DiscountLabel,
+                        badgeClass = v.BadgeClass,
+
+                        isSaved = true,
+                        isOutOfStock = isOutOfStock,
+
+                        remainingUses =
+                            promotion != null &&
+                            promotion.usage_limit.HasValue
+                                ? (int?)Math.Max(
+                                    0,
+                                    promotion.usage_limit.Value -
+                                    promotion.used_count)
+                                : null
+                    };
+                })
+                .ToArray();
+
             return Json(new
             {
                 success = true,
-                isGuest = !userId.HasValue,
-                vouchers = list.Select(v => new
-                {
-                    id = v.Id,
-                    code = v.Code,
-                    discountType = v.DiscountType,
-                    discountValue = v.DiscountValue,
-                    displayValue = v.DisplayValue,
-                    minOrderAmount = v.MinOrderAmount,
-                    expiresAt = VoucherService.AsUtc(v.ExpiresAt).ToString("o"),
-                    source = v.Source,
-                    badgeClass = v.BadgeClass
-                }).ToArray()
+                isGuest = false,
+                vouchers
             }, JsonRequestBehavior.AllowGet);
         }
 
-        /// <summary>
-        /// POST /Voucher/PreviewWalletVoucher
-        /// Xem trước mức giảm khi áp voucher ví (không tiêu thụ).
-        /// </summary>
+        // ==================== KIỂM TRA MỨC GIẢM ====================
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public JsonResult PreviewWalletVoucher(string code, decimal subtotal)
+        public JsonResult PreviewWalletVoucher(
+            string code,
+            decimal subtotal)
         {
-            int? userId = CartService.GetCurrentUserId(Session);
-            string guestKey = userId.HasValue ? null : VoucherService.GetExistingGuestKey(HttpContext);
+            int? userId = GetCurrentCustomerId();
 
-            var preview = VoucherService.PreviewWalletVoucher(db, userId, guestKey, code, subtotal);
+            if (!userId.HasValue)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Vui lòng đăng nhập để sử dụng voucher."
+                });
+            }
+
+            if (!ModelState.IsValid ||
+                subtotal <= 0 ||
+                string.IsNullOrWhiteSpace(code))
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Thông tin áp dụng voucher không hợp lệ."
+                });
+            }
+
+            code = VoucherService.NormalizeVoucherCode(code);
+
+            var wallet = VoucherService.GetWallet(
+                db,
+                userId,
+                null,
+                out bool unavailable);
+
+            if (unavailable)
+            {
+                return Json(new
+                {
+                    success = false,
+                    unavailable = true,
+                    message = "Ví voucher hiện chưa khả dụng."
+                });
+            }
+
+            var savedVoucher = EmptyIfNull(wallet)
+                .FirstOrDefault(v =>
+                    string.Equals(
+                        v.Code,
+                        code,
+                        StringComparison.OrdinalIgnoreCase));
+
+            if (savedVoucher == null)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Voucher chưa được lưu hoặc đã hết hạn."
+                });
+            }
+
+            // Kiểm tra lại trạng thái voucher Admin
+            if (savedVoucher.PromotionId.HasValue)
+            {
+                DateTime today =
+                    DateTime.UtcNow.AddHours(7).Date;
+
+                var promotion = db.promotions
+                    .AsNoTracking()
+                    .FirstOrDefault(p =>
+                        p.id == savedVoucher.PromotionId.Value);
+
+                if (promotion == null ||
+                    !promotion.status ||
+                    promotion.start_date.Date > today ||
+                    promotion.end_date.Date < today)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Voucher không còn hiệu lực."
+                    });
+                }
+
+                if (promotion.usage_limit.HasValue &&
+                    promotion.used_count >=
+                    promotion.usage_limit.Value)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Voucher đã hết lượt sử dụng."
+                    });
+                }
+
+                // Dùng PromotionService để tính đúng mức giảm
+                // và mức giảm tối đa do Admin thiết lập
+                var promotionPreview =
+                    PromotionService.PreviewPromotion(
+                        db,
+                        code,
+                        subtotal);
+
+                if (!promotionPreview.IsValid)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = promotionPreview.Message
+                    });
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    code = promotionPreview.Code,
+                    discountAmount =
+                        promotionPreview.DiscountAmount,
+                    totalAfterDiscount =
+                        promotionPreview.TotalAfterDiscount,
+                    expiresAt = DateTime.SpecifyKind(
+                        savedVoucher.ExpiresAt,
+                        DateTimeKind.Utc).ToString("o"),
+                    message = promotionPreview.Message
+                });
+            }
+
+            // Kiểm tra voucher tự sinh
+            var preview = VoucherService.PreviewWalletVoucher(
+                db,
+                userId,
+                null,
+                code,
+                subtotal);
+
             if (!preview.Success)
             {
                 return Json(new
@@ -170,29 +724,35 @@ namespace WebApplication4.Controllers
                 code = preview.Code,
                 discountAmount = preview.DiscountAmount,
                 totalAfterDiscount = preview.TotalAfterDiscount,
-                expiresAt = VoucherService.AsUtc(preview.ExpiresAt).ToString("o"),
+                expiresAt = DateTime.SpecifyKind(
+                    preview.ExpiresAt,
+                    DateTimeKind.Utc).ToString("o"),
                 message = preview.Message
             });
         }
 
-        // ================================================================
-        // REWARD WHEEL
-        // ================================================================
-
-        /// <summary>
-        /// GET /Voucher/CheckWheelEligibility?orderId=X
-        /// Kiểm tra đơn hàng có đủ điều kiện quay thưởng hay chưa.
-        /// </summary>
+        // ==================== KIỂM TRA VÒNG QUAY THƯỞNG ====================
+        // Giữ API cũ để tương thích với các trang hiện tại
         [HttpGet]
         public JsonResult CheckWheelEligibility(int orderId)
         {
-            int? userId = CartService.GetCurrentUserId(Session);
+            int? userId = GetCurrentCustomerId();
+
             if (!userId.HasValue)
             {
-                return Json(new { available = true, eligible = false, reason = "Chưa đăng nhập." }, JsonRequestBehavior.AllowGet);
+                return Json(new
+                {
+                    available = true,
+                    eligible = false,
+                    reason = "Chưa đăng nhập."
+                }, JsonRequestBehavior.AllowGet);
             }
 
-            var result = RewardWheelService.CheckEligibility(db, orderId, userId.Value);
+            var result = RewardWheelService.CheckEligibility(
+                db,
+                orderId,
+                userId.Value);
+
             return Json(new
             {
                 available = result.IsAvailable,
@@ -201,26 +761,38 @@ namespace WebApplication4.Controllers
                 spinGranted = result.SpinGranted,
                 resultPct = result.SpinResultPct,
                 voucherCode = result.VoucherCode,
-                expiresAt = result.ExpiresAt.HasValue ? VoucherService.AsUtc(result.ExpiresAt.Value).ToString("o") : null,
+
+                expiresAt = result.ExpiresAt.HasValue
+                    ? DateTime.SpecifyKind(
+                        result.ExpiresAt.Value,
+                        DateTimeKind.Utc).ToString("o")
+                    : null,
+
                 reason = result.Reason
             }, JsonRequestBehavior.AllowGet);
         }
 
-        /// <summary>
-        /// POST /Voucher/Spin
-        /// Thực hiện quay thưởng (hoặc trả lại kết quả gốc nếu đã quay). Idempotent, chống race condition.
-        /// </summary>
+        // ==================== API QUAY THƯỞNG ====================
         [HttpPost]
         [ValidateAntiForgeryToken]
         public JsonResult Spin(int orderId)
         {
-            int? userId = CartService.GetCurrentUserId(Session);
+            int? userId = GetCurrentCustomerId();
+
             if (!userId.HasValue)
             {
-                return Json(new { success = false, message = "Vui lòng đăng nhập." });
+                return Json(new
+                {
+                    success = false,
+                    message = "Vui lòng đăng nhập."
+                });
             }
 
-            var result = RewardWheelService.Spin(db, orderId, userId.Value);
+            var result = RewardWheelService.Spin(
+                db,
+                orderId,
+                userId.Value);
+
             return Json(new
             {
                 success = result.Success,
@@ -229,35 +801,51 @@ namespace WebApplication4.Controllers
                 resultPct = result.ResultPct,
                 voucherCode = result.VoucherCode,
                 validDays = result.ValidDays,
-                expiresAt = result.ExpiresAt.HasValue ? VoucherService.AsUtc(result.ExpiresAt.Value).ToString("o") : null,
+
+                expiresAt = result.ExpiresAt.HasValue
+                    ? DateTime.SpecifyKind(
+                        result.ExpiresAt.Value,
+                        DateTimeKind.Utc).ToString("o")
+                    : null,
+
                 message = result.Message
             });
         }
 
-        // ================================================================
-        // PRODUCT SEARCH (debounced typeahead)
-        // ================================================================
-
-        /// <summary>
-        /// GET /Voucher/SearchProducts?q=keyword
-        /// Trả về tối đa 5 sản phẩm khớp (có hỗ trợ accent insensitive cơ bản).
-        /// </summary>
+        // ==================== TÌM KIẾM SẢN PHẨM ====================
         [HttpGet]
         public JsonResult SearchProducts(string q)
         {
             if (string.IsNullOrWhiteSpace(q))
-                return Json(new { results = new object[0] }, JsonRequestBehavior.AllowGet);
+            {
+                return Json(new
+                {
+                    results = new object[0]
+                }, JsonRequestBehavior.AllowGet);
+            }
 
             q = q.Trim();
-            string normalized = NormalizeVietnamese(q.ToLower());
+
+            string normalized =
+                NormalizeVietnamese(q.ToLowerInvariant());
 
             try
             {
                 var products = db.products
-                    .Where(p => p.status)
+                    .AsNoTracking()
+                    .Where(p =>
+                        p.status &&
+                        p.categories != null &&
+                        p.categories.status)
                     .ToList()
-                    .Where(p => NormalizeVietnamese((p.name ?? "").ToLower()).Contains(normalized) ||
-                                NormalizeVietnamese((p.description ?? "").ToLower()).Contains(normalized))
+                    .Where(p =>
+                        NormalizeVietnamese(
+                            (p.name ?? "").ToLowerInvariant()
+                        ).Contains(normalized) ||
+
+                        NormalizeVietnamese(
+                            (p.description ?? "").ToLowerInvariant()
+                        ).Contains(normalized))
                     .OrderByDescending(p => p.is_featured)
                     .ThenBy(p => p.name)
                     .Take(5)
@@ -266,51 +854,69 @@ namespace WebApplication4.Controllers
                         id = p.id,
                         name = p.name,
                         price = p.price.ToString("N0", Vi) + " ₫",
-                        url = Url.Action("Details", "SanPham", new { id = p.id })
+                        url = Url.Action(
+                            "Details",
+                            "SanPham",
+                            new { id = p.id })
                     })
                     .ToList();
 
-                return Json(new { results = products }, JsonRequestBehavior.AllowGet);
+                return Json(new
+                {
+                    results = products
+                }, JsonRequestBehavior.AllowGet);
             }
-            catch
+            catch (Exception ex)
             {
-                return Json(new { results = new object[0] }, JsonRequestBehavior.AllowGet);
+                System.Diagnostics.Trace.TraceError(
+                    ex.ToString());
+
+                return Json(new
+                {
+                    results = new object[0]
+                }, JsonRequestBehavior.AllowGet);
             }
         }
 
-        // ================================================================
-        // HELPERS
-        // ================================================================
-
+        // ==================== CHUẨN HÓA TIẾNG VIỆT ====================
         private static string NormalizeVietnamese(string s)
         {
-            if (string.IsNullOrEmpty(s)) return s;
-            var map = new[]
+            if (string.IsNullOrEmpty(s))
             {
-                new[]{"à","á","â","ã","ä","å","ă","ắ","ặ","ẳ","ẵ","ắ","ấ","ầ","ẩ","ẫ","ậ"},
-                new[]{"è","é","ê","ë","ě","ề","ế","ệ","ể","ễ"},
-                new[]{"ì","í","î","ï"},
-                new[]{"ò","ó","ô","õ","ö","ø","ờ","ớ","ợ","ở","ỡ","ồ","ố","ộ","ổ","ỗ"},
-                new[]{"ù","ú","û","ü","ừ","ứ","ự","ử","ữ","ư"},
-                new[]{"ỳ","ý","ỷ","ỹ","ỵ"},
-                new[]{"đ"},
-            };
-            string[] targets = { "a", "e", "i", "o", "u", "y", "d" };
+                return string.Empty;
+            }
 
-            var result = new System.Text.StringBuilder(s);
-            for (int g = 0; g < map.Length; g++)
+            var normalized = s.Normalize(
+                System.Text.NormalizationForm.FormD);
+
+            var builder = new System.Text.StringBuilder();
+
+            foreach (char c in normalized)
             {
-                foreach (var ch in map[g])
+                var category =
+                    CharUnicodeInfo.GetUnicodeCategory(c);
+
+                if (category != UnicodeCategory.NonSpacingMark)
                 {
-                    result.Replace(ch, targets[g]);
+                    builder.Append(c);
                 }
             }
-            return result.ToString();
+
+            return builder.ToString()
+                .Normalize(
+                    System.Text.NormalizationForm.FormC)
+                .Replace('đ', 'd')
+                .Replace('Đ', 'D');
         }
 
+        // ==================== GIẢI PHÓNG DATABASE ====================
         protected override void Dispose(bool disposing)
         {
-            if (disposing) db.Dispose();
+            if (disposing)
+            {
+                db.Dispose();
+            }
+
             base.Dispose(disposing);
         }
     }

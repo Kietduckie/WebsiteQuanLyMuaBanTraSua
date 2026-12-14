@@ -1,0 +1,181 @@
+﻿@model WebApplication4.Models.orders
+@using System.Globalization
+@using System.Linq
+@using WebApplication4.Helpers
+@using WebApplication4.Services
+
+@{
+    var credits = SePayService.GetCredits(Model);
+    var culture = CultureInfo.GetCultureInfo("vi-VN");
+    var review = SePayService.HasOpenReview(Model);
+    var paid = OrderPaymentHelper.HasPaymentConfirmation(Model);
+    var hasAppliedCredit = credits.Any(c => c.Applied);
+    var cancelled = OrderPaymentHelper.IsCancelled(Model);
+    var transferContent = SePayService.GetTransferContent(Model);
+}
+
+<section class="mt-admin-panel mb-3">
+    <div class="mt-admin-panel-head">
+        <h2><i class="fa-solid fa-building-columns"></i> Tra soát chuyển khoản</h2>
+    </div>
+    <div class="detail-panel-body">
+        @if (!string.IsNullOrEmpty(transferContent))
+        {
+            <p>Nội dung chuyển khoản của đơn <strong>@transferContent</strong></p>
+        }
+        @if (review)
+        {
+            <p class="text-warning">Có giao dịch hoặc yêu cầu cần tra soát. Xem mã tham chiếu khách gửi trong lịch sử bên dưới.</p>
+        }
+        else if (SePayService.RequiresBankReview(Model) && !paid)
+        {
+            <p class="text-muted">Đã hướng dẫn khách tra soát với ngân hàng.</p>
+        }
+        @if (paid && !hasAppliedCredit)
+        {
+            <p class="text-muted">Đơn đã ghi nhận thanh toán từ trước. Đối chiếu, ghi nhận và gắn khoản tiền gốc với đơn trước khi xử lý hoàn tiền.</p>
+        }
+
+        @foreach (var credit in credits)
+        {
+            <div class="border rounded p-3 mb-3">
+                <p class="mb-2">
+                    Mã tiền vào <strong>@credit.Reference</strong> · <strong>@credit.Amount.ToString("N0", culture) ₫</strong>
+                    @if (credit.Refunded)
+                    {
+                        <span class="text-success">· Đã đối chiếu hoàn tiền</span>
+                    }
+                    else if (credit.HasUnverifiedRefund)
+                    {
+                        <span class="text-warning">· Chờ đối chiếu hoàn tiền</span>
+                    }
+                    else if (credit.RefundStarted)
+                    {
+                        <span class="text-warning">· Đang xử lý hoàn tiền</span>
+                    }
+                    else if (credit.Applied)
+                    {
+                        <span class="text-success">· Đã ghi nhận thanh toán</span>
+                    }
+                    else if (credit.Amount < Model.total)
+                    {
+                        <span class="text-warning">· Số tiền thấp hơn tổng đơn</span>
+                    }
+                    else if (credit.Amount > Model.total)
+                    {
+                        <span class="text-warning">· Số tiền cao hơn tổng đơn</span>
+                    }
+                    else
+                    {
+                        <span class="text-warning">· Chờ đối soát hoặc giao dịch chuyển thêm</span>
+                    }
+                </p>
+
+                @if (!hasAppliedCredit && !credit.RefundStarted && credit.Amount == Model.total && (SePayService.CanApply(Model) || paid))
+                {
+                    using (Html.BeginForm("ReconcileTransfer", "DonHangAdmin", new { id = Model.id }, FormMethod.Post, new { @class = "mb-2" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="creditId" value="@credit.HistoryId" />
+                        <label class="d-block">
+                            <input type="checkbox" name="verified" value="true" required />
+                            Đã kiểm tra mã giao dịch, tài khoản nhận, số tiền và đơn hàng trên SePay hoặc sao kê.
+                        </label>
+                        <button type="submit" name="operation" value="apply" class="btn btn-sm btn-secondary">Gắn giao dịch vào đơn hàng</button>
+                    }
+                }
+
+                @if (SePayService.CanStartRefund(Model, credit))
+                {
+                    using (Html.BeginForm("ReconcileTransfer", "DonHangAdmin", new { id = Model.id }, FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="creditId" value="@credit.HistoryId" />
+                        <button type="submit" name="operation" value="start-refund" class="btn btn-sm btn-outline-secondary">Nhận xử lý hoàn tiền</button>
+                    }
+                }
+                else if (credit.RefundStarted && !credit.Refunded)
+                {
+                    var officer = Model.order_status_histories
+                        .Where(h => h.changed_by == credit.RefundOwner && h.users != null)
+                        .Select(h => h.users.name).FirstOrDefault();
+                    <p class="small text-muted">
+                        Người phụ trách <strong>@officer</strong>.
+                        @if (credit.HasUnverifiedRefund)
+                        {
+                            <text>Tra giao dịch tiền ra đã thực hiện trên SePay để xác minh lại. Tránh chuyển tiền lần nữa.</text>
+                        }
+                        else
+                        {
+                            <text>Kiểm tra sao kê và người nhận trước khi chuyển tiền hoàn qua ngân hàng.</text>
+                        }
+                    </p>
+                    using (Html.BeginForm("ReconcileTransfer", "DonHangAdmin", new { id = Model.id }, FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="creditId" value="@credit.HistoryId" />
+                        <label class="d-block mb-2">
+                            Mã tham chiếu giao dịch tiền ra trên SePay
+                            <input type="text" name="reference" maxlength="80" class="form-control" required />
+                        </label>
+                        <label class="d-block mb-2">
+                            Số tiền thực tế đã hoàn (₫)
+                            <input type="number" name="amount" min="1" max="9999999999" step="1" class="form-control" required />
+                        </label>
+                        <label class="d-block">
+                            <input type="checkbox" name="verified" value="true" required />
+                            Đã đối chiếu sao kê giao dịch tiền ra thành công và đúng người nhận.
+                        </label>
+                        <button type="submit" name="operation" value="confirm-refund" class="btn btn-sm btn-secondary">Đối chiếu SePay và xác nhận hoàn tiền</button>
+                    }
+                }
+            </div>
+        }
+
+        <details class="mb-3">
+            <summary>Ghi nhận tiền vào theo sao kê</summary>
+            <p class="small text-muted mt-2">
+                Dùng khi giao dịch chưa có trong danh sách. Đối chiếu chứng từ khách gửi với giao dịch tiền vào thực tế trên tài khoản cửa hàng.
+                Nhập mã tham chiếu ngân hàng như trong SePay hoặc sao kê.
+            </p>
+            @using (Html.BeginForm("ReconcileTransfer", "DonHangAdmin", new { id = Model.id }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <label class="d-block mb-2">
+                    Mã giao dịch tiền vào
+                    <input type="text" name="reference" maxlength="80" class="form-control" required />
+                </label>
+                <label class="d-block mb-2">
+                    Số tiền thực nhận (₫)
+                    <input type="number" name="amount" min="1" max="9999999999" class="form-control" required />
+                </label>
+                <label class="d-block">
+                    <input type="checkbox" name="verified" value="true" required />
+                    Đã xác minh cửa hàng thực nhận đúng giao dịch này.
+                </label>
+                <button type="submit" name="operation" value="register" class="btn btn-sm btn-secondary">Lưu chứng từ tiền vào</button>
+            }
+        </details>
+
+        @if (review && credits.Count == 0 && !paid)
+        {
+            using (Html.BeginForm("ReconcileTransfer", "DonHangAdmin", new { id = Model.id }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <label class="d-block">
+                    <input type="checkbox" name="verified" value="true" required />
+                    Đã kiểm tra sao kê tài khoản nhận và chưa thấy giao dịch khách báo.
+                </label>
+                <button type="submit" name="operation" value="bank" class="btn btn-sm btn-outline-secondary">Hướng dẫn khách tra soát với ngân hàng</button>
+            }
+        }
+        else if (review && credits.Count > 0 && credits.All(c => c.Refunded || (c.Applied && !c.RefundStarted)) && !(cancelled && paid))
+        {
+            using (Html.BeginForm("ReconcileTransfer", "DonHangAdmin", new { id = Model.id }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <button type="submit" name="operation" value="close" class="btn btn-sm btn-outline-secondary">Kết thúc tra soát</button>
+            }
+        }
+    </div>
+</section>

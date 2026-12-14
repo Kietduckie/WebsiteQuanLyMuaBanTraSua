@@ -1,0 +1,923 @@
+﻿/* ==================== BẢNG MÀU CHỦ ĐẠO ==================== */
+#voucherPage {
+    --vc-primary: #98513F;
+    --vc-heading: #5A4F57;
+    --vc-green: #AFBAAA;
+    --vc-yellow: #E7C669;
+    --vc-border: #D9DCC9;
+    --vc-white: #FFFDF8;
+    --vc-muted: #8E8C80;
+    --vc-background: #F7F5EC;
+    width: 100%;
+    max-width: 1380px;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 6px 0 30px;
+    color: var(--vc-heading);
+    font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+    #voucherPage * {
+        box-sizing: border-box;
+    }
+
+    #voucherPage a {
+        text-decoration: none;
+    }
+
+    #voucherPage button {
+        font-family: inherit;
+    }
+
+    #voucherPage [hidden] {
+        display: none !important;
+    }
+
+    /* ==================== TIÊU ĐỀ TRANG ==================== */
+    #voucherPage .voucher-page-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 20px 24px;
+        margin-bottom: 20px;
+        background: var(--vc-white);
+        border: 1px solid var(--vc-border);
+        border-radius: 14px;
+    }
+
+    #voucherPage .voucher-heading-content {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        min-width: 0;
+    }
+
+    #voucherPage .voucher-header-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        flex-shrink: 0;
+        background: var(--vc-yellow);
+        color: var(--vc-heading);
+        border-radius: 12px;
+        font-size: 23px;
+    }
+
+    #voucherPage .voucher-page-header h1 {
+        color: var(--vc-heading);
+        font-size: 25px;
+        font-weight: 800;
+        line-height: 1.3;
+        margin: 0 0 5px;
+    }
+
+    #voucherPage .voucher-page-header p {
+        color: var(--vc-muted);
+        font-size: 13px;
+        margin: 0;
+        line-height: 1.6;
+    }
+
+    #voucherPage .voucher-back-home {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        flex-shrink: 0;
+        min-height: 36px;
+        padding: 9px 14px;
+        background: var(--vc-white);
+        color: var(--vc-primary);
+        border: 1px solid var(--vc-border);
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 650;
+        transition: .2s;
+    }
+
+        #voucherPage .voucher-back-home:hover {
+            background: #F6EAC0;
+            border-color: var(--vc-yellow);
+            color: var(--vc-primary);
+        }
+
+    /* ==================== THÔNG BÁO ==================== */
+    #voucherPage .voucher-alert {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 13px 16px;
+        margin-bottom: 15px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    #voucherPage .voucher-alert-success {
+        background: #E3EDDF;
+        border-color: #CADDC3;
+        color: #37694B;
+    }
+
+    #voucherPage .voucher-alert-error {
+        background: #F8E7E3;
+        border-color: #E9C7BF;
+        color: #A14E47;
+    }
+
+    #voucherPage .voucher-alert-warning {
+        background: #F8EDCD;
+        border-color: #E7C669;
+        color: #87621E;
+    }
+
+    /* ==================== TAB VOUCHER ==================== */
+    #voucherPage .voucher-tabs {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 8px;
+        margin-bottom: 24px;
+        background: var(--vc-white);
+        border: 1px solid var(--vc-border);
+        border-radius: 12px;
+    }
+
+    #voucherPage .voucher-tab {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1;
+        min-width: 0;
+        min-height: 44px;
+        gap: 8px;
+        padding: 10px 15px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--vc-heading);
+        font-size: 14px;
+        font-weight: 650;
+        transition: .2s;
+    }
+
+        #voucherPage .voucher-tab:hover {
+            background: #F1F2E9;
+            color: var(--vc-heading);
+        }
+
+        #voucherPage .voucher-tab.active,
+        #voucherPage .voucher-tab[aria-current="page"] {
+            background: #F6EAC0;
+            border-color: var(--vc-yellow);
+            color: #795A23;
+        }
+
+    #voucherPage .voucher-tab-count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 23px;
+        height: 23px;
+        padding: 0 6px;
+        background: #E5E7DD;
+        color: var(--vc-heading);
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 750;
+    }
+
+    #voucherPage .voucher-tab.active .voucher-tab-count {
+        background: var(--vc-yellow);
+    }
+
+    /* ==================== KHU VỰC DANH SÁCH ==================== */
+    #voucherPage .voucher-section {
+        width: 100%;
+        min-width: 0;
+        margin-bottom: 26px;
+    }
+
+    #voucherPage .voucher-section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-bottom: 11px;
+        margin-bottom: 15px;
+        border-bottom: 1px solid var(--vc-border);
+    }
+
+        #voucherPage .voucher-section-heading h2 {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0;
+            color: var(--vc-heading);
+            font-size: 18px;
+            font-weight: 750;
+        }
+
+            #voucherPage .voucher-section-heading h2 i {
+                color: var(--vc-primary);
+            }
+
+            #voucherPage .voucher-section-heading h2 .voucher-lightning-icon {
+                color: #C49A35;
+            }
+
+        #voucherPage .voucher-section-heading > span {
+            color: var(--vc-muted);
+            font-size: 12px;
+        }
+
+    /* ==================== LƯỚI VOUCHER ==================== */
+    #voucherPage .voucher-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: stretch;
+        width: 100%;
+        min-width: 0;
+        gap: 18px;
+    }
+
+    /* ==================== KHUNG VOUCHER ==================== */
+    #voucherPage .voucher-card {
+        position: relative;
+        display: flex;
+        align-items: stretch;
+        flex-direction: row;
+        width: 100%;
+        min-width: 0;
+        min-height: 220px;
+        height: auto;
+        padding: 0;
+        margin: 0;
+        overflow: hidden;
+        background: var(--vc-white);
+        border: 1px solid var(--vc-border);
+        border-radius: 13px;
+        box-shadow: 0 3px 10px rgba(90, 79, 87, .05);
+        transition: border-color .2s, box-shadow .2s, transform .2s;
+    }
+
+        #voucherPage .voucher-card:not(.voucher-card-out):hover {
+            transform: translateY(-3px);
+            border-color: #BFC8B6;
+            box-shadow: 0 7px 18px rgba(90, 79, 87, .10);
+        }
+
+    /* ==================== PHẦN VÉ BÊN TRÁI ==================== */
+    #voucherPage .voucher-card-side {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        flex: 0 0 112px;
+        width: 112px;
+        min-width: 0;
+        gap: 9px;
+        padding: 15px 8px;
+        background: #F6EAC0;
+        color: #795A23;
+        border-right: 2px dashed #D5BA78;
+        text-align: center;
+    }
+
+        #voucherPage .voucher-card-side::before,
+        #voucherPage .voucher-card-side::after {
+            content: "";
+            position: absolute;
+            right: -10px;
+            width: 18px;
+            height: 18px;
+            border: 1px solid var(--vc-border);
+            border-radius: 50%;
+            background: #ECEDE2;
+            z-index: 1;
+        }
+
+        #voucherPage .voucher-card-side::before {
+            top: -10px;
+        }
+
+        #voucherPage .voucher-card-side::after {
+            bottom: -10px;
+        }
+
+    #voucherPage .voucher-card-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 45px;
+        height: 45px;
+        margin: 0;
+        padding: 0;
+        flex-shrink: 0;
+        background: rgba(255, 255, 255, .38);
+        color: inherit;
+        border: 0;
+        border-radius: 50%;
+        font-size: 23px;
+    }
+
+    #voucherPage .voucher-discount-value {
+        display: block;
+        width: 100%;
+        color: inherit;
+        font-size: clamp(17px, 1.6vw, 25px);
+        font-weight: 850;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+
+    #voucherPage .voucher-discount-shipping {
+        font-size: 15px;
+    }
+
+    #voucherPage .voucher-side-caption {
+        color: inherit;
+        font-size: 10px;
+        font-weight: 750;
+        letter-spacing: .65px;
+    }
+
+    /* ==================== VOUCHER TỰ SINH ==================== */
+    #voucherPage .voucher-card-automatic {
+        border-color: #B5C4AD;
+    }
+
+        #voucherPage .voucher-card-automatic .voucher-card-side {
+            background: #D9E3D4;
+            border-right-color: #A9BBA0;
+            color: #465B42;
+        }
+
+        #voucherPage .voucher-card-automatic .voucher-source {
+            background: #E3ECDF;
+            color: #527449;
+        }
+
+        #voucherPage .voucher-card-automatic .voucher-code {
+            color: #465B42;
+        }
+
+    /* ==================== NỘI DUNG VOUCHER ==================== */
+    #voucherPage .voucher-card-body {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        width: auto;
+        min-width: 0;
+        padding: 15px;
+    }
+
+    #voucherPage .voucher-source {
+        display: inline-flex;
+        align-items: center;
+        align-self: flex-start;
+        gap: 5px;
+        width: auto;
+        max-width: 100%;
+        padding: 4px 8px;
+        margin-bottom: 9px;
+        background: #F4EBD0;
+        color: #87621E;
+        border-radius: 5px;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1.4;
+    }
+
+    #voucherPage .voucher-code {
+        display: block;
+        width: 100%;
+        padding: 0;
+        margin: 0 0 8px;
+        background: transparent;
+        color: var(--vc-primary);
+        border: none;
+        border-radius: 0;
+        font-family: inherit;
+        font-size: 16px;
+        font-weight: 800;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    #voucherPage .voucher-description {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        color: var(--vc-muted);
+        font-size: 12px;
+        line-height: 1.5;
+        margin: 0 0 7px;
+    }
+
+    #voucherPage .voucher-condition {
+        color: var(--vc-heading);
+        font-size: 12px;
+        font-weight: 650;
+        line-height: 1.6;
+        margin-bottom: 3px;
+    }
+
+    #voucherPage .voucher-meta {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        color: #77776B;
+        font-size: 11.5px;
+        line-height: 1.6;
+        margin-top: 4px;
+        overflow-wrap: anywhere;
+    }
+
+        #voucherPage .voucher-meta i {
+            margin-top: 3px;
+            color: var(--vc-muted);
+            flex-shrink: 0;
+        }
+
+    /* ==================== LƯỢT SỬ DỤNG ==================== */
+    #voucherPage .voucher-remaining {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 9px;
+        color: #527449;
+        font-size: 11px;
+        line-height: 1.4;
+        font-weight: 650;
+    }
+
+    #voucherPage .voucher-remaining-out {
+        color: #A14E47;
+    }
+
+    /* ==================== ĐỒNG HỒ ĐẾM NGƯỢC ==================== */
+    #voucherPage .voucher-offer-countdown {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px;
+        padding: 8px 9px;
+        margin-top: 10px;
+        background: #F6EAC0;
+        border: 1px solid #E7D7A8;
+        border-radius: 7px;
+        color: #87621E;
+        font-size: 11px;
+    }
+
+        #voucherPage .voucher-offer-countdown strong {
+            color: #98513F;
+            font-size: 16px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+    #voucherPage .voucher-saved-countdown {
+        color: #98513F;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* ==================== NÚT THAO TÁC ==================== */
+    #voucherPage .voucher-card-actions {
+        display: flex;
+        align-items: stretch;
+        gap: 7px;
+        width: 100%;
+        margin-top: auto;
+        padding-top: 13px;
+    }
+
+        #voucherPage .voucher-card-actions form {
+            display: flex;
+            flex: 1;
+            min-width: 0;
+            width: 100%;
+            padding: 0;
+            margin: 0;
+        }
+
+    #voucherPage .voucher-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1;
+        gap: 7px;
+        width: 100%;
+        min-width: 0;
+        min-height: 36px;
+        padding: 8px 12px;
+        margin: 0;
+        border: 1px solid #D9B54D;
+        border-radius: 8px;
+        background: var(--vc-yellow);
+        color: var(--vc-heading);
+        font-size: 12px;
+        font-weight: 750;
+        line-height: 1.4;
+        text-align: center;
+        cursor: pointer;
+        box-shadow: none;
+        transition: background .2s, border-color .2s;
+    }
+
+        #voucherPage .voucher-btn:hover:not(:disabled) {
+            background: #DDBB58;
+            border-color: #DDBB58;
+            color: var(--vc-heading);
+        }
+
+        #voucherPage .voucher-btn:disabled {
+            cursor: not-allowed;
+            opacity: .65;
+        }
+
+    #voucherPage .voucher-btn-saved,
+    #voucherPage .voucher-btn-saved:disabled {
+        background: #DFEBDD;
+        border-color: #C5D8BD;
+        color: #37694B;
+        cursor: default;
+        opacity: 1;
+    }
+
+    #voucherPage .voucher-btn-disabled,
+    #voucherPage .voucher-btn-disabled:disabled {
+        background: #E6E6E0;
+        border-color: #D1D3CA;
+        color: #8E8C80;
+        cursor: not-allowed;
+        opacity: 1;
+    }
+
+    #voucherPage .voucher-copy-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 36px;
+        width: 36px;
+        min-height: 36px;
+        padding: 0;
+        background: #FFFFFF;
+        color: var(--vc-primary);
+        border: 1px solid var(--vc-border);
+        border-radius: 8px;
+        cursor: pointer;
+        transition: .2s;
+    }
+
+        #voucherPage .voucher-copy-btn:hover {
+            background: #F6EAC0;
+            border-color: var(--vc-yellow);
+        }
+
+    /* ==================== VOUCHER HẾT LƯỢT ==================== */
+    #voucherPage .voucher-card-out {
+        background: #F5F5F0;
+        border-color: #D9DCC9;
+        box-shadow: none;
+    }
+
+        #voucherPage .voucher-card-out .voucher-card-side {
+            background: #E5E5DF;
+            border-right-color: #C9CDC2;
+            color: #8E8C80;
+        }
+
+        #voucherPage .voucher-card-out .voucher-code {
+            color: #8E8C80;
+        }
+
+        #voucherPage .voucher-card-out .voucher-source {
+            background: #E6E6E0;
+            color: #8E8C80;
+        }
+
+        #voucherPage .voucher-card-out .voucher-condition,
+        #voucherPage .voucher-card-out .voucher-meta {
+            color: #98968D;
+        }
+
+    /* ==================== DANH SÁCH TRỐNG ==================== */
+    #voucherPage .voucher-empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        width: 100%;
+        min-height: 240px;
+        padding: 30px 20px;
+        background: var(--vc-white);
+        border: 1px dashed var(--vc-border);
+        border-radius: 13px;
+        text-align: center;
+    }
+
+    #voucherPage .voucher-empty-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 65px;
+        height: 65px;
+        margin-bottom: 16px;
+        background: #E5E8DD;
+        border-radius: 50%;
+        color: #8E8C80;
+        font-size: 26px;
+    }
+
+    #voucherPage .voucher-empty h3 {
+        color: var(--vc-heading);
+        font-size: 17px;
+        font-weight: 750;
+        margin: 0 0 8px;
+    }
+
+    #voucherPage .voucher-empty p {
+        color: var(--vc-muted);
+        font-size: 13px;
+        line-height: 1.6;
+        margin: 0 0 15px;
+    }
+
+    #voucherPage .voucher-empty-btn {
+        flex: none;
+        width: auto;
+        min-height: 40px;
+        padding: 9px 19px;
+    }
+
+    /* ==================== HƯỚNG DẪN ==================== */
+    #voucherPage .voucher-guide {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 16px 18px;
+        margin-top: 10px;
+        background: #F8F8F1;
+        border: 1px solid var(--vc-border);
+        border-radius: 11px;
+    }
+
+    #voucherPage .voucher-guide-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 34px;
+        width: 34px;
+        height: 34px;
+        background: #E3E8DB;
+        color: #527449;
+        border-radius: 9px;
+        font-size: 16px;
+    }
+
+    #voucherPage .voucher-guide strong {
+        display: block;
+        color: var(--vc-heading);
+        font-size: 13px;
+        font-weight: 750;
+        margin-bottom: 5px;
+    }
+
+    #voucherPage .voucher-guide p {
+        color: #77776B;
+        font-size: 12px;
+        line-height: 1.7;
+        margin: 0;
+    }
+
+    /* ==================== TOAST ==================== */
+    #voucherPage .voucher-toast {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        z-index: 1100;
+        display: none;
+        align-items: center;
+        gap: 9px;
+        max-width: calc(100% - 48px);
+        padding: 13px 18px;
+        background: #465B42;
+        color: #FFFFFF;
+        border-radius: 10px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, .17);
+        font-size: 13px;
+        font-weight: 650;
+    }
+
+        #voucherPage .voucher-toast.show {
+            display: flex;
+        }
+
+/* ==================== LAPTOP ==================== */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+    #voucherPage .voucher-grid {
+        gap: 14px;
+    }
+
+    #voucherPage .voucher-card-side {
+        flex-basis: 95px;
+        width: 95px;
+    }
+
+    #voucherPage .voucher-card-body {
+        padding: 12px;
+    }
+}
+
+/* ==================== TABLET ==================== */
+@media (max-width: 1199.98px) {
+    #voucherPage .voucher-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+    }
+
+    #voucherPage .voucher-page-header {
+        padding: 16px 18px;
+    }
+}
+
+/* ==================== ĐIỆN THOẠI ==================== */
+@media (max-width: 767.98px) {
+    #voucherPage {
+        padding: 4px 0 20px;
+    }
+
+        #voucherPage .voucher-page-header {
+            padding: 14px;
+            margin-bottom: 13px;
+            gap: 10px;
+        }
+
+        #voucherPage .voucher-heading-content {
+            gap: 10px;
+        }
+
+        #voucherPage .voucher-header-icon {
+            width: 43px;
+            height: 43px;
+            font-size: 19px;
+            border-radius: 10px;
+        }
+
+        #voucherPage .voucher-page-header h1 {
+            font-size: 21px;
+        }
+
+        #voucherPage .voucher-page-header p {
+            font-size: 11px;
+        }
+
+        #voucherPage .voucher-back-home {
+            width: 34px;
+            min-height: 34px;
+            padding: 0;
+        }
+
+            #voucherPage .voucher-back-home span {
+                display: none;
+            }
+
+        #voucherPage .voucher-tabs {
+            gap: 5px;
+            padding: 5px;
+            margin-bottom: 18px;
+        }
+
+        #voucherPage .voucher-tab {
+            gap: 6px;
+            padding: 9px 5px;
+            min-height: 42px;
+            font-size: 12px;
+        }
+
+        #voucherPage .voucher-tab-count {
+            min-width: 20px;
+            height: 20px;
+            font-size: 10px;
+        }
+
+        #voucherPage .voucher-section {
+            margin-bottom: 20px;
+        }
+
+        #voucherPage .voucher-section-heading h2 {
+            font-size: 16px;
+        }
+
+        #voucherPage .voucher-section-heading > span {
+            font-size: 10px;
+        }
+
+        #voucherPage .voucher-grid {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 12px;
+        }
+
+        #voucherPage .voucher-card {
+            min-height: 185px;
+            border-radius: 11px;
+        }
+
+        #voucherPage .voucher-card-side {
+            width: 105px;
+            flex-basis: 105px;
+        }
+
+        #voucherPage .voucher-card-body {
+            padding: 12px;
+        }
+
+        #voucherPage .voucher-code {
+            font-size: 15px;
+        }
+
+        #voucherPage .voucher-discount-value {
+            font-size: 22px;
+        }
+
+        #voucherPage .voucher-discount-shipping {
+            font-size: 14px;
+        }
+
+        #voucherPage .voucher-guide {
+            padding: 12px;
+        }
+
+        #voucherPage .voucher-toast {
+            right: 12px;
+            bottom: 15px;
+            max-width: calc(100% - 24px);
+        }
+}
+
+/* ==================== ĐIỆN THOẠI NHỎ ==================== */
+@media (max-width: 375px) {
+    #voucherPage .voucher-card-side {
+        width: 80px;
+        flex-basis: 80px;
+        padding: 12px 5px;
+    }
+
+    #voucherPage .voucher-discount-value {
+        font-size: 18px;
+    }
+
+    #voucherPage .voucher-discount-shipping {
+        font-size: 11px;
+    }
+
+    #voucherPage .voucher-card-icon {
+        width: 36px;
+        height: 36px;
+        font-size: 19px;
+    }
+
+    #voucherPage .voucher-card-body {
+        padding: 10px;
+    }
+
+    #voucherPage .voucher-tab {
+        font-size: 11px;
+        gap: 4px;
+    }
+
+    #voucherPage .voucher-btn {
+        font-size: 11px;
+        padding: 7px 6px;
+    }
+
+    #voucherPage .voucher-code {
+        font-size: 14px;
+    }
+
+    #voucherPage .voucher-meta,
+    #voucherPage .voucher-condition {
+        font-size: 11px;
+    }
+}
+
+/* ==================== GIẢM HIỆU ỨNG ==================== */
+@media (prefers-reduced-motion: reduce) {
+    #voucherPage .voucher-card,
+    #voucherPage .voucher-btn,
+    #voucherPage .voucher-tab {
+        transition: none;
+    }
+}

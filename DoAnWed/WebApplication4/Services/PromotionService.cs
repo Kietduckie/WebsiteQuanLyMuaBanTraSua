@@ -30,7 +30,9 @@ namespace WebApplication4.Services
             QuanLyMuaBanTraSuaEntities db,
             string code,
             decimal subtotal,
-            DateTime? asOf = null)
+            DateTime? asOf = null,
+            int? promotionId = null,
+            bool lockForUpdate = false)
         {
             decimal safeSubtotal = Math.Max(0m, subtotal);
 
@@ -45,7 +47,12 @@ namespace WebApplication4.Services
                 return InvalidResult(safeSubtotal, "Vui lòng nhập mã khuyến mãi.");
             }
 
-            var promo = db.promotions.FirstOrDefault(p => p.code.ToUpper() == normalizedCode);
+            var promo = lockForUpdate && promotionId.HasValue
+                ? db.Database.SqlQuery<promotions>(
+                    "SELECT * FROM promotions WITH (UPDLOCK, ROWLOCK) WHERE id = @p0 AND UPPER(code) = @p1",
+                    promotionId.Value, normalizedCode).SingleOrDefault()
+                : db.promotions.AsNoTracking().FirstOrDefault(p => p.code.ToUpper() == normalizedCode &&
+                    (!promotionId.HasValue || p.id == promotionId.Value));
             if (promo == null)
             {
                 return InvalidResult(safeSubtotal, $"Mã khuyến mãi \"{normalizedCode}\" không tồn tại.");
@@ -58,7 +65,6 @@ namespace WebApplication4.Services
 
             DateTime current = asOf ?? DateTime.Now;
             DateTime startInclusive = promo.start_date.Date;
-            DateTime endExclusive = promo.end_date.Date.AddDays(1);
 
             if (current < startInclusive)
             {
@@ -67,7 +73,7 @@ namespace WebApplication4.Services
                     $"Mã \"{normalizedCode}\" chỉ áp dụng từ ngày {promo.start_date:dd/MM/yyyy}.");
             }
 
-            if (current >= endExclusive)
+            if (current.Date > promo.end_date.Date)
             {
                 return InvalidResult(
                     safeSubtotal,
@@ -87,6 +93,11 @@ namespace WebApplication4.Services
             }
 
             string type = (promo.discount_type ?? string.Empty).Trim().ToLowerInvariant();
+            if (IsShippingDiscountType(type))
+            {
+                type = "ship";
+            }
+
             decimal discount;
 
             if (type == "percent")
@@ -115,15 +126,21 @@ namespace WebApplication4.Services
                     discount = Math.Min(discount, promo.max_discount_amount.Value);
                 }
             }
+            else if (type == "ship")
+            {
+                decimal limit = promo.max_discount_amount ?? promo.discount_value;
+                discount = limit > 0m ? Math.Min(limit, ThanhToan.StandardShippingFee) : ThanhToan.StandardShippingFee;
+            }
             else
             {
                 return InvalidResult(safeSubtotal, "Loại khuyến mãi không được hỗ trợ.");
             }
 
-            discount = Math.Min(discount, safeSubtotal);
-            discount = Math.Max(0m, discount);
-
-            decimal totalAfterDiscount = Math.Max(0m, safeSubtotal - discount);
+            if (type != "ship")
+            {
+                discount = Math.Max(0m, Math.Min(discount, safeSubtotal));
+            }
+            decimal totalAfterDiscount = type == "ship" ? safeSubtotal : safeSubtotal - discount;
 
             return new PromotionApplyResult
             {
@@ -150,25 +167,27 @@ namespace WebApplication4.Services
             QuanLyMuaBanTraSuaEntities db,
             string code,
             decimal subtotal,
-            DateTime? asOf = null)
+            DateTime? asOf = null,
+            int? promotionId = null)
         {
-            var preview = PreviewPromotion(db, code, subtotal, asOf);
+            DateTime current = asOf ?? DateTime.Now;
+            var preview = PreviewPromotion(db, code, subtotal, current, promotionId, lockForUpdate: true);
             if (!preview.IsValid || !preview.PromotionId.HasValue)
             {
                 return preview;
             }
 
-            DateTime currentDate = (asOf ?? DateTime.Now).Date;
+            DateTime currentDate = current.Date;
             int rowsAffected = db.Database.ExecuteSqlCommand(
                 @"UPDATE promotions
                   SET used_count = used_count + 1
                   WHERE id = @p0
                     AND status = 1
-                    AND start_date <= @p1
+                    AND start_date < @p1
                     AND end_date >= @p2
                     AND (usage_limit IS NULL OR used_count < usage_limit)",
                 preview.PromotionId.Value,
-                currentDate,
+                currentDate.AddDays(1),
                 currentDate);
 
             if (rowsAffected == 0)
@@ -178,17 +197,19 @@ namespace WebApplication4.Services
                     $"Mã \"{preview.Code}\" vừa hết lượt sử dụng hoặc không còn hiệu lực.");
             }
 
-            if (preview.Promotion != null)
-            {
-                db.Entry(preview.Promotion).Reload();
-            }
-
             return preview;
         }
 
         public static string NormalizeCode(string code)
         {
             return (code ?? string.Empty).Trim().ToUpperInvariant();
+        }
+
+        public static bool IsShippingDiscountType(string type)
+        {
+            type = type?.Trim();
+            return string.Equals(type, "ship", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(type, "freeship", StringComparison.OrdinalIgnoreCase);
         }
 
         private static PromotionApplyResult InvalidResult(decimal subtotal, string message)

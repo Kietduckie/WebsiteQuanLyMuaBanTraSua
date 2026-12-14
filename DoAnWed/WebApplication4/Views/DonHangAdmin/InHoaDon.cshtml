@@ -1,0 +1,269 @@
+﻿@model WebApplication4.Models.orders
+@using System.Globalization
+@using System.Linq
+@using WebApplication4.Services
+@{
+    Layout = null;
+    var vi = CultureInfo.GetCultureInfo("vi-VN");
+    string status = (Model.status ?? "").Trim().ToLowerInvariant();
+    string payment = SePayService.GetPaymentDisplayStatus(Model);
+    string method = (Model.payment_method ?? "").Trim().ToUpperInvariant();
+    string methodLabel = method == "COD" ? "Tiền mặt (COD)" : method == "BANK_QR" ? "Chuyển khoản QR" : method == "CARD" ? "Thẻ ngân hàng" : method;
+    string paymentLabel = payment == "paid" ? "Đã thanh toán" : payment == "refunded" ? "Đã hoàn tiền" : payment == SePayService.RefundReviewStatus ? "Chờ đối chiếu hoàn tiền" : payment == "unpaid" ? "Chưa thanh toán" : payment == "cancelled" ? "Đã hủy thanh toán" : payment;
+    string statusLabel = status == "new" ? "Chờ xác nhận" : status == "processing" ? "Đang chuẩn bị" : status == "shipping" ? "Đang giao" : status == "completed" ? "Đã giao" : status == "cancelled" || status == "canceled" ? "Đã hủy" : status;
+    decimal shipping = Math.Max(0m, Model.total - Math.Max(0m, Model.subtotal - Model.discount_amount));
+    bool cancelled = status == "cancelled" || status == "canceled";
+    int quantity = Model.order_items == null ? 0 : Model.order_items.Sum(i => i.quantity);
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hóa đơn #DH@(Model.id) - MILKTEA STORE</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #efefe8;
+            color: #111;
+            font: 12px/1.45 Arial, sans-serif;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 10px;
+        }
+
+            .toolbar a, .toolbar button {
+                font: 600 14px Arial, sans-serif;
+                text-decoration: none;
+                color: #5A4F57;
+                background: white;
+                border: 1px solid #D9DCC9;
+                border-radius: 7px;
+                padding: 10px 15px;
+                cursor: pointer;
+            }
+
+            .toolbar button {
+                background: #E7C669;
+                border-color: #E7C669;
+            }
+
+        .receipt {
+            width: 80mm;
+            max-width: 100%;
+            margin: 0 auto 24px;
+            padding: 5mm;
+            background: white;
+            overflow-wrap: anywhere;
+        }
+
+        .center {
+            text-align: center;
+        }
+
+        .right {
+            text-align: right;
+        }
+
+        .brand {
+            font-size: 19px;
+            font-weight: 800;
+            margin: 0;
+        }
+
+        h1 {
+            font-size: 15px;
+            margin: 6px 0 2px;
+        }
+
+        p {
+            margin: 3px 0;
+        }
+
+        .rule {
+            border: 0;
+            border-top: 1px dashed #444;
+            margin: 10px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 11px;
+        }
+
+        th, td {
+            padding: 5px 2px;
+            vertical-align: top;
+        }
+
+        thead {
+            display: table-header-group;
+        }
+
+        th {
+            border-bottom: 1px solid #333;
+            text-align: left;
+        }
+
+        tbody tr {
+            border-bottom: 1px dotted #aaa;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .option {
+            display: block;
+            font-size: 10px;
+            margin-top: 2px;
+        }
+
+        .money {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sum {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 5px 0;
+        }
+
+        .grand {
+            font-size: 15px;
+            font-weight: bold;
+            border-top: 1px dashed #333;
+            padding-top: 8px;
+        }
+
+        .totals, footer {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .notice {
+            font-weight: bold;
+            text-align: center;
+            margin: 8px 0;
+        }
+
+        footer {
+            margin-top: 12px;
+            text-align: center;
+            font-size: 10px;
+        }
+
+        @@page {
+            margin: 3mm;
+        }
+
+        @@media print {
+            html, body {
+                background: white;
+                margin: 0;
+                padding: 0;
+            }
+
+            .toolbar {
+                display: none !important;
+            }
+
+            .receipt {
+                width: 74mm;
+                max-width: 100%;
+                margin: 0 auto;
+                padding: 1mm;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="toolbar">
+        <a href="@Url.Action("Details", "DonHangAdmin", new { id = Model.id })">Quay lại chi tiết đơn</a>
+        <button type="button" onclick="window.print()">In hóa đơn / Lưu PDF</button>
+    </nav>
+    <main class="receipt">
+        <header class="center">
+            <p class="brand">MILKTEA STORE</p>
+            <h1>HÓA ĐƠN BÁN HÀNG</h1>
+            <p><strong>#DH@(Model.id)</strong></p>
+            <p>Ngày đặt: @Model.created_at.ToString("dd/MM/yyyy HH:mm")</p>
+            <p>Ngày in: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</p>
+        </header>
+        <hr class="rule" />
+        <p>Khách hàng: <strong>@Model.receiver_name</strong></p>
+        <p>Điện thoại: @Model.phone</p>
+        <p>Địa chỉ: @Model.delivery_address</p>
+        <p>Trạng thái đơn: @statusLabel</p>
+        <hr class="rule" />
+        <table>
+            <thead><tr><th style="width:43%">Tên món</th><th class="center" style="width:10%">SL</th><th class="money" style="width:22%">Đơn giá</th><th class="money" style="width:25%">Thành tiền</th></tr></thead>
+            <tbody>
+                @if (Model.order_items != null && Model.order_items.Any())
+                {
+                    foreach (var item in Model.order_items.OrderBy(i => i.id))
+                    {
+                        <tr>
+                            <td>
+                                <strong>@item.product_name_snapshot</strong>
+                                @if (!string.IsNullOrWhiteSpace(item.size_name_snapshot))
+                                {<span class="option">Size: @item.size_name_snapshot</span>}
+                                <span class="option">Đường @(item.sugar_level)% · Đá @(item.ice_level)%</span>
+                                @if (item.order_item_toppings != null)
+                                {
+                                    foreach (var topping in item.order_item_toppings)
+                                    {
+                                        <span class="option">+ @topping.topping_name_snapshot ×@topping.quantity (@topping.unit_price.ToString("N0", vi) đ)</span>
+                                    }
+                                }
+                                @if (!string.IsNullOrWhiteSpace(item.note))
+                                {<span class="option">Ghi chú: @item.note</span>}
+                            </td>
+                            <td class="center">@item.quantity</td>
+                            <td class="money">@item.unit_price.ToString("N0", vi)</td>
+                            <td class="money">@item.line_total.ToString("N0", vi)</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="4" class="center">Không có món trong đơn hàng.</td></tr>
+}
+            </tbody>
+        </table>
+        <p class="right">Đơn vị: VNĐ</p>
+        <section class="totals">
+            <div class="sum"><span>Tổng số món</span><strong>@quantity</strong></div>
+            <div class="sum"><span>Tiền hàng</span><strong>@Model.subtotal.ToString("N0", vi) đ</strong></div>
+            <div class="sum"><span>Giảm giá @(Model.promotions != null ? "(" + Model.promotions.code + ")" : "")</span><strong>-@Model.discount_amount.ToString("N0", vi) đ</strong></div>
+            <div class="sum"><span>Phí giao hàng sau giảm</span><strong>@shipping.ToString("N0", vi) đ</strong></div>
+            <div class="sum grand"><span>TỔNG ĐƠN HÀNG</span><span>@Model.total.ToString("N0", vi) đ</span></div>
+            <hr class="rule" />
+            <p>Phương thức: @methodLabel</p>
+            <p>Thanh toán: <strong>@paymentLabel</strong></p>
+            @if (cancelled)
+            {<p class="notice">ĐƠN ĐÃ HỦY — KHÔNG DÙNG ĐỂ THU TIỀN</p> }
+            else if (payment == "refunded")
+            { <p class="notice">ĐƠN ĐÃ HOÀN TIỀN</p> }
+            else if (payment != "paid")
+            { <p class="notice">CHƯA XÁC NHẬN ĐÃ THU TIỀN</p>}
+        </section>
+        <footer>
+            <hr class="rule" />
+            <p>Cảm ơn quý khách đã lựa chọn MILKTEA STORE!</p>
+            <p>Phiếu bán hàng nội bộ, không phải hóa đơn điện tử thuế.</p>
+        </footer>
+    </main>
+</body>
+</html>

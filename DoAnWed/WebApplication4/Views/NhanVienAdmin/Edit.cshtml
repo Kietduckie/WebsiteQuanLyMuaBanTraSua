@@ -1,0 +1,370 @@
+﻿@model WebApplication4.Models.AdminEditViewModel
+
+@{
+    ViewBag.Title = "Chỉnh sửa tài khoản Admin";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@section Styles {
+    <style>
+        /* ==================== BỐ CỤC CHUNG ==================== */
+        .admin-edit-page {
+            width: 100%;
+            min-width: 0;
+            color: #5A4F57;
+        }
+
+        .admin-edit-body {
+            padding: 20px;
+        }
+
+        /* ==================== THÔNG TIN TÀI KHOẢN ==================== */
+        .admin-edit-identity {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 14px;
+            margin-bottom: 18px;
+            background: #F1F2E9;
+            border: 1px solid #D9DCC9;
+            border-radius: 9px;
+        }
+
+        .admin-edit-avatar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 50px;
+            height: 50px;
+            flex-shrink: 0;
+            background: #F6EAC0;
+            color: #87621E;
+            border: 1px solid #E7C669;
+            border-radius: 9px;
+            font-size: 1.3rem;
+        }
+
+        .admin-edit-identity strong {
+            display: block;
+            color: #5A4F57;
+            font-size: .95rem;
+            font-weight: 750;
+            overflow-wrap: anywhere;
+            text-transform: none !important;
+        }
+
+        .admin-edit-identity small {
+            display: block;
+            margin-top: 4px;
+            color: #706D65;
+            font-size: .76rem;
+        }
+
+        /* ==================== FORM CHỈNH SỬA ==================== */
+        .admin-edit-grid {
+            display: grid;
+            grid-template-columns: repeat(2,minmax(0,1fr));
+            gap: 18px;
+        }
+
+        .admin-edit-field {
+            min-width: 0;
+        }
+
+            .admin-edit-field label {
+                display: block;
+                margin-bottom: 7px;
+                font-size: .85rem;
+                font-weight: 700;
+            }
+
+            .admin-edit-field .form-control {
+                width: 100%;
+                height: 42px;
+                border-color: #D9DCC9;
+                border-radius: 8px;
+                font-size: .85rem;
+                color: #5A4F57;
+            }
+
+                .admin-edit-field .form-control:focus {
+                    border-color: #AFBAAA;
+                    box-shadow: 0 0 0 3px rgba(175,186,170,.2);
+                }
+
+                .admin-edit-field .form-control[readonly] {
+                    background: #F1F2E9;
+                }
+
+        .admin-edit-required {
+            color: #BB705D;
+        }
+
+        /* ==================== KHÔNG VIẾT HOA HỌ TÊN ==================== */
+        .admin-edit-page #Name,
+        .admin-edit-page input[name="Name"],
+        .admin-edit-page .admin-edit-identity strong {
+            text-transform: none !important;
+        }
+
+        /* ==================== THÔNG BÁO LỖI ==================== */
+        .admin-edit-errors.validation-summary-valid {
+            display: none;
+        }
+
+        .admin-edit-errors.validation-summary-errors {
+            padding: 12px;
+            margin-bottom: 15px;
+            background: #FAE7E3;
+            color: #A14E47;
+            border: 1px solid #EBC4BD;
+            border-radius: 7px;
+            font-size: .82rem;
+        }
+
+        .admin-edit-errors ul {
+            margin: 0;
+            padding-left: 18px;
+        }
+
+        .admin-edit-field .field-validation-error {
+            display: block;
+            margin-top: 5px;
+            font-size: .76rem;
+            color: #A14E47;
+        }
+
+        .admin-edit-field .input-validation-error {
+            border-color: #BB705D !important;
+        }
+
+        /* ==================== NÚT CHỨC NĂNG ==================== */
+        .admin-edit-actions {
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* ==================== RESPONSIVE ==================== */
+        @@media (max-width: 767.98px) {
+            .admin-edit-grid {
+                grid-template-columns: minmax(0,1fr);
+                gap: 14px;
+            }
+
+            .admin-edit-body {
+                padding: 14px;
+            }
+
+            .admin-edit-avatar {
+                width: 43px;
+                height: 43px;
+            }
+        }
+    </style>
+}
+
+<div class="mt-admin admin-edit-page">
+    <!-- ==================== TIÊU ĐỀ ==================== -->
+    <header class="mt-admin-head">
+        <div class="mt-admin-heading">
+            <span class="mt-admin-head-icon">
+                <i class="fa-solid fa-user-pen"></i>
+            </span>
+            <div>
+                <h1>Chỉnh sửa tài khoản Admin</h1>
+                <p>Cập nhật thông tin liên hệ của quản trị viên.</p>
+            </div>
+        </div>
+        <a href="@Url.Action("Index", "NhanVienAdmin")"
+           class="mt-admin-btn">
+            <i class="fa-solid fa-arrow-left"></i>
+            Quay lại
+        </a>
+    </header>
+
+    <!-- ==================== THÔNG TIN TÀI KHOẢN ==================== -->
+    <section class="mt-admin-panel">
+        <div class="mt-admin-panel-head">
+            <h2>
+                <i class="fa-solid fa-address-card"></i>
+                Thông tin tài khoản
+            </h2>
+        </div>
+
+        @using (Html.BeginForm("Edit", "NhanVienAdmin", FormMethod.Post,
+            new { id = "editAdminForm" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.Id)
+
+            <div class="admin-edit-body">
+                @Html.ValidationSummary(true, "", new
+                {
+                    @class = "admin-edit-errors"
+                })
+
+                <!-- Thông tin tài khoản hiện tại -->
+                <div class="admin-edit-identity">
+                    <span class="admin-edit-avatar">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </span>
+                    <div>
+                        <strong style="text-transform:none !important;">
+                            @Model.Name
+                        </strong>
+                        <small>
+                            Mã tài khoản: #@Model.Id · Quản trị viên
+                        </small>
+                    </div>
+                </div>
+
+                <!-- ==================== FORM CHỈNH SỬA ==================== -->
+                <div class="admin-edit-grid">
+                    <!-- Họ và tên -->
+                    <div class="admin-edit-field">
+                        <label for="Name">
+                            Họ và tên
+                            <span class="admin-edit-required">*</span>
+                        </label>
+                        @Html.TextBoxFor(m => m.Name, new
+                        {
+                            @class = "form-control",
+                            maxlength = "100",
+                            required = "required",
+                            placeholder = "Nhập họ và tên",
+                            autocomplete = "name",
+                            style = "text-transform:none !important;"
+                        })
+                        @Html.ValidationMessageFor(m => m.Name)
+                    </div>
+
+                    <!-- Số điện thoại -->
+                    <div class="admin-edit-field">
+                        <label for="Phone">Số điện thoại</label>
+                        @Html.TextBoxFor(m => m.Phone, new
+                        {
+                            @class = "form-control",
+                            type = "tel",
+                            maxlength = "10",
+                            pattern = "0[0-9]{9}",
+                            inputmode = "numeric",
+                            autocomplete = "tel",
+                            placeholder = "Nhập số điện thoại"
+                        })
+                        @Html.ValidationMessageFor(m => m.Phone)
+                    </div>
+
+                    <!-- Email -->
+                    <div class="admin-edit-field">
+                        <label for="Email">
+                            Email đăng nhập
+                            <span class="admin-edit-required">*</span>
+                        </label>
+                        @Html.TextBoxFor(m => m.Email, new
+                        {
+                            @class = "form-control",
+                            type = "email",
+                            maxlength = "150",
+                            required = "required",
+                            placeholder = "Nhập địa chỉ email",
+                            autocomplete = "email"
+                        })
+                        @Html.ValidationMessageFor(m => m.Email)
+                    </div>
+
+                    <!-- Vai trò cố định -->
+                    <div class="admin-edit-field">
+                        <label for="AdminRole">Vai trò</label>
+                        <input type="text"
+                               id="AdminRole"
+                               value="Quản trị viên (Admin)"
+                               class="form-control"
+                               readonly />
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== NÚT CHỨC NĂNG ==================== -->
+            <div class="mt-admin-foot admin-edit-actions">
+                <a href="@Url.Action("Index", "NhanVienAdmin")"
+                   class="mt-admin-btn">
+                    <i class="fa-solid fa-xmark"></i>
+                    Hủy
+                </a>
+                <button type="submit"
+                        id="saveAdminButton"
+                        class="mt-admin-btn mt-admin-primary">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    Lưu thay đổi
+                </button>
+            </div>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            "use strict";
+
+            var form = document.getElementById("editAdminForm");
+            var name = document.getElementById("Name");
+            var phone = document.getElementById("Phone");
+            var saveButton = document.getElementById("saveAdminButton");
+
+            if (!form || !name || !phone || !saveButton) {
+                return;
+            }
+
+            // ==================== GIỮ NGUYÊN HỌ TÊN ====================
+            name.style.setProperty(
+                "text-transform", "none", "important"
+            );
+
+            name.addEventListener("input", function () {
+                this.setCustomValidity("");
+            });
+
+            // ==================== KIỂM TRA SỐ ĐIỆN THOẠI ====================
+            phone.addEventListener("input", function () {
+                this.value = this.value
+                    .replace(/[^0-9]/g, "")
+                    .slice(0, 10);
+            });
+
+            // ==================== KIỂM TRA FORM ====================
+            form.addEventListener("submit", function (event) {
+                name.value = name.value.trim();
+
+                name.setCustomValidity(
+                    name.value === ""
+                        ? "Họ tên không được để trống."
+                        : ""
+                );
+
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    form.reportValidity();
+                    return;
+                }
+
+                if (event.defaultPrevented) {
+                    return;
+                }
+
+                saveButton.disabled = true;
+                saveButton.innerHTML =
+                    '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+            });
+
+            // Khôi phục nút khi quay lại trang
+            window.addEventListener("pageshow", function () {
+                saveButton.disabled = false;
+                saveButton.innerHTML =
+                    '<i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi';
+            });
+        })();
+    </script>
+}

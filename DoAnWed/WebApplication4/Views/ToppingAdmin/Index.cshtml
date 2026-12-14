@@ -1,5 +1,7 @@
 @model IEnumerable<WebApplication4.Models.toppings>
 @using System.Globalization
+@using System.Collections.Generic
+@using System.Linq
 @using WebApplication4.Helpers
 
 @{
@@ -8,109 +10,1012 @@
     var viCulture = CultureInfo.GetCultureInfo("vi-VN");
     string tuKhoa = ViewBag.TuKhoa as string ?? "";
     string trangThai = ViewBag.TrangThai as string ?? "";
+    var danhSach = Model != null
+        ? Model.ToList()
+        : new List<WebApplication4.Models.toppings>();
+    int tongTopping = danhSach.Count;
 }
 
-<div class="card shadow-sm border-0">
-    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h5 class="mb-0 fw-bold text-dark">
-            <i class="bi bi-plus-circle me-2 text-warning"></i>Danh sách topping
-        </h5>
-        <a href="@Url.Action("Create", "ToppingAdmin")" class="btn btn-primary btn-sm">
-            <i class="bi bi-plus-lg"></i> Thêm topping mới
+@section Styles {
+    <style>
+        /* ==================== BẢNG MÀU CHỦ ĐẠO ==================== */
+        .topping-admin-page {
+            --ta-cream: #D9DCC9;
+            --ta-yellow: #E7C669;
+            --ta-sage: #AFBAAA;
+            --ta-grey: #8E8C80;
+            --ta-accent: #BB705D;
+            --ta-dark: #5A4F57;
+            --ta-brown: #98513F;
+            --ta-card: #FFFDF8;
+            --ta-border: #D9DCC9;
+            --ta-shadow: rgba(90,79,87,.07);
+            width: 100%;
+            min-width: 0;
+            color: var(--ta-dark);
+        }
+
+        /* ==================== TIÊU ĐỀ TRANG ==================== */
+        .topping-admin-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .topping-admin-heading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .topping-admin-heading-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+            flex-shrink: 0;
+            background: var(--ta-sage);
+            color: var(--ta-dark);
+            border-radius: 10px;
+            font-size: 1.2rem;
+        }
+
+        .topping-admin-title {
+            margin: 0 0 4px;
+            color: var(--ta-dark);
+            font-size: 1.4rem;
+            font-weight: 800;
+        }
+
+        .topping-admin-subtitle {
+            margin: 0;
+            color: #706D65;
+            font-size: .82rem;
+            line-height: 1.5;
+        }
+
+        /* ==================== NÚT THÊM TOPPING ==================== */
+        .topping-admin-add {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 42px;
+            padding: 9px 16px;
+            background: var(--ta-yellow);
+            color: var(--ta-dark);
+            border: 1px solid var(--ta-yellow);
+            border-radius: 8px;
+            font-size: .84rem;
+            font-weight: 750;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background .2s, color .2s;
+        }
+
+            .topping-admin-add:hover {
+                background: var(--ta-brown);
+                border-color: var(--ta-brown);
+                color: #FFFFFF;
+            }
+
+        /* ==================== KHUNG DANH SÁCH ==================== */
+        .topping-admin-panel {
+            width: 100%;
+            min-width: 0;
+            background: var(--ta-card);
+            border: 1px solid var(--ta-border);
+            border-radius: 13px;
+            box-shadow: 0 3px 12px var(--ta-shadow);
+            overflow: hidden;
+        }
+
+        .topping-admin-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 14px 18px;
+            background: #FBFAF3;
+            border-bottom: 1px solid var(--ta-border);
+        }
+
+        .topping-admin-panel-title {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0;
+            color: var(--ta-dark);
+            font-size: .95rem;
+            font-weight: 750;
+        }
+
+            .topping-admin-panel-title i {
+                color: var(--ta-brown);
+            }
+
+        .topping-admin-count {
+            color: #706D65;
+            font-size: .78rem;
+            font-weight: 600;
+        }
+
+        /* ==================== TAB LỌC TRẠNG THÁI ==================== */
+        .topping-admin-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 13px 18px;
+            border-bottom: 1px solid var(--ta-border);
+        }
+
+        .topping-admin-tabs {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .topping-admin-tab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 13px;
+            background: #F1F2E9;
+            color: var(--ta-dark);
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font-size: .8rem;
+            font-weight: 650;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background .2s, border-color .2s;
+        }
+
+            .topping-admin-tab:hover {
+                background: var(--ta-cream);
+                color: var(--ta-dark);
+            }
+
+            .topping-admin-tab.active {
+                background: var(--ta-yellow);
+                border-color: var(--ta-yellow);
+                color: var(--ta-dark);
+                font-weight: 750;
+            }
+
+        .topping-admin-reset {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 12px;
+            background: #FFFFFF;
+            color: var(--ta-dark);
+            border: 1px solid var(--ta-border);
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: .78rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .topping-admin-reset:hover {
+                background: var(--ta-cream);
+                color: var(--ta-brown);
+            }
+
+        /* ==================== TỪ KHÓA TÌM KIẾM ==================== */
+        .topping-admin-keyword {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 18px;
+            background: #F7F4E7;
+            border-bottom: 1px solid var(--ta-border);
+            color: #706D65;
+            font-size: .8rem;
+        }
+
+            .topping-admin-keyword strong {
+                color: var(--ta-brown);
+                overflow-wrap: anywhere;
+            }
+
+        .topping-admin-clear-keyword {
+            margin-left: auto;
+            color: var(--ta-brown);
+            text-decoration: none;
+            font-weight: 650;
+        }
+
+            .topping-admin-clear-keyword:hover {
+                text-decoration: underline;
+            }
+
+        /* ==================== BẢNG DANH SÁCH TOPPING ==================== */
+        .topping-admin-table-wrap {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .topping-admin-table {
+            width: 100%;
+            min-width: 550px;
+            margin: 0;
+            border-collapse: collapse;
+            color: var(--ta-dark);
+            font-size: .83rem;
+        }
+
+            .topping-admin-table thead th {
+                padding: 13px 16px;
+                background: #E4E8DB;
+                color: var(--ta-dark);
+                border-bottom: 1px solid var(--ta-border);
+                font-size: .78rem;
+                font-weight: 750;
+                white-space: nowrap;
+            }
+
+            .topping-admin-table tbody td {
+                padding: 11px 16px;
+                background: var(--ta-card);
+                border-bottom: 1px solid #E8E9DF;
+                vertical-align: middle;
+            }
+
+            .topping-admin-table tbody tr:nth-child(even) td {
+                background: #F7F7EF;
+            }
+
+            .topping-admin-table tbody tr:hover td {
+                background: #F7EFD7;
+            }
+
+            .topping-admin-table tbody tr:last-child td {
+                border-bottom: 0;
+            }
+
+        .topping-admin-row[hidden] {
+            display: none !important;
+        }
+
+        /* ==================== THÔNG TIN TOPPING ==================== */
+        .topping-admin-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .topping-admin-image {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 56px;
+            height: 56px;
+            flex-shrink: 0;
+            background: #E8EBDD;
+            border: 1px solid var(--ta-border);
+            border-radius: 9px;
+            overflow: hidden;
+        }
+
+            .topping-admin-image img {
+                display: block;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+        .topping-admin-placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            color: #859D7D;
+            font-size: 1.5rem;
+        }
+
+        .topping-admin-detail {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topping-admin-name {
+            display: block;
+            color: var(--ta-dark);
+            font-size: .86rem;
+            font-weight: 750;
+            line-height: 1.5;
+            margin-bottom: 4px;
+            text-decoration: none;
+            overflow-wrap: anywhere;
+        }
+
+            .topping-admin-name:hover {
+                color: var(--ta-brown);
+            }
+
+        .topping-admin-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 7px;
+            color: #706D65;
+            font-size: .72rem;
+        }
+
+        .topping-admin-code {
+            color: var(--ta-brown);
+            font-weight: 650;
+            white-space: nowrap;
+        }
+
+        .topping-admin-meta-dot {
+            display: inline-block;
+            width: 3px;
+            height: 3px;
+            border-radius: 50%;
+            background: var(--ta-grey);
+        }
+
+        /* ==================== ĐƠN GIÁ TOPPING ==================== */
+        .topping-admin-price {
+            color: var(--ta-brown);
+            font-size: .9rem;
+            font-weight: 800;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ==================== TRẠNG THÁI BÁN ==================== */
+        .topping-admin-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 9px;
+            border-radius: 6px;
+            font-size: .73rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .topping-admin-status-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .topping-admin-selling {
+            background: #DBEBDD;
+            color: #37694B;
+        }
+
+        .topping-admin-stopped {
+            background: #E9E7E1;
+            color: #706D65;
+        }
+
+        /* ==================== NÚT THAO TÁC ==================== */
+        .topping-admin-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 7px;
+        }
+
+            .topping-admin-actions form {
+                margin: 0;
+            }
+
+        .topping-admin-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 35px;
+            height: 35px;
+            flex-shrink: 0;
+            padding: 0;
+            background: #FFFFFF;
+            border: 1px solid var(--ta-border);
+            border-radius: 7px;
+            font-size: .85rem;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background .2s, color .2s, border-color .2s;
+        }
+
+        .topping-admin-edit {
+            color: var(--ta-brown);
+            border-color: #C7CFBE;
+        }
+
+            .topping-admin-edit:hover {
+                background: var(--ta-cream);
+                border-color: var(--ta-sage);
+                color: var(--ta-dark);
+            }
+
+        .topping-admin-hide {
+            color: #B45C50;
+            border-color: #E3C1BA;
+        }
+
+            .topping-admin-hide:hover {
+                background: var(--ta-accent);
+                border-color: var(--ta-accent);
+                color: #FFFFFF;
+            }
+
+        .topping-admin-show {
+            color: #52734C;
+            border-color: #C0D3BC;
+        }
+
+            .topping-admin-show:hover {
+                background: #859D7D;
+                border-color: #859D7D;
+                color: #FFFFFF;
+            }
+
+        .topping-admin-action:focus-visible,
+        .topping-admin-tab:focus-visible,
+        .topping-admin-add:focus-visible {
+            outline: 2px solid var(--ta-brown);
+            outline-offset: 3px;
+        }
+
+        /* ==================== THÔNG BÁO KHÔNG CÓ DỮ LIỆU ==================== */
+        .topping-admin-empty {
+            padding: 40px 15px;
+            text-align: center;
+            color: #706D65;
+        }
+
+        .topping-admin-empty-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 65px;
+            height: 65px;
+            margin: 0 auto 14px;
+            background: #E8EBDD;
+            color: var(--ta-grey);
+            border-radius: 50%;
+            font-size: 1.6rem;
+        }
+
+        .topping-admin-empty h5 {
+            margin-bottom: 7px;
+            color: var(--ta-dark);
+            font-size: .95rem;
+            font-weight: 750;
+        }
+
+        .topping-admin-empty p {
+            margin-bottom: 15px;
+            font-size: .8rem;
+        }
+
+        /* ==================== PHẦN CUỐI DANH SÁCH ==================== */
+        .topping-admin-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 12px 18px;
+            background: #FBFAF3;
+            border-top: 1px solid var(--ta-border);
+            color: #706D65;
+            font-size: .78rem;
+        }
+
+            .topping-admin-footer strong {
+                color: var(--ta-dark);
+            }
+
+        /* ==================== POPUP XÁC NHẬN TRẠNG THÁI ==================== */
+        #toppingStatusModal .modal-content {
+            background: #FFFDF8;
+            border: 1px solid #D9DCC9;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        #toppingStatusModal .modal-header {
+            padding: 15px 18px;
+            background: #E4E8DB;
+            border-bottom: 1px solid #D9DCC9;
+        }
+
+        #toppingStatusModal .modal-title {
+            color: #5A4F57;
+            font-size: .95rem;
+            font-weight: 750;
+        }
+
+        #toppingStatusModal .modal-body {
+            padding: 23px;
+            text-align: center;
+            color: #5A4F57;
+        }
+
+        .topping-modal-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+        }
+
+            .topping-modal-icon.hide-topping {
+                background: #F5DDDA;
+                color: #BB705D;
+            }
+
+            .topping-modal-icon.show-topping {
+                background: #DBEBDD;
+                color: #52734C;
+            }
+
+        #toppingStatusName {
+            color: #98513F;
+            font-weight: 750;
+            overflow-wrap: anywhere;
+        }
+
+        #toppingStatusMessage {
+            color: #706D65;
+            font-size: .83rem;
+            line-height: 1.7;
+        }
+
+        #toppingStatusModal .modal-footer {
+            padding: 13px 18px;
+            background: #FBFAF3;
+            border-top: 1px solid #D9DCC9;
+        }
+
+        .topping-modal-cancel {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            padding: 8px 16px;
+            background: #FFFFFF;
+            color: #5A4F57;
+            border: 1px solid #D9DCC9;
+            border-radius: 8px;
+            font-size: .84rem;
+            font-weight: 650;
+        }
+
+            .topping-modal-cancel:hover {
+                background: #E4E8DB;
+            }
+
+        .topping-modal-confirm {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 40px;
+            padding: 8px 16px;
+            color: #FFFFFF;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font-size: .84rem;
+            font-weight: 700;
+        }
+
+            .topping-modal-confirm.confirm-hide {
+                background: #BB705D;
+                border-color: #BB705D;
+            }
+
+            .topping-modal-confirm.confirm-show {
+                background: #6D8966;
+                border-color: #6D8966;
+            }
+
+            .topping-modal-confirm:hover {
+                filter: brightness(.93);
+            }
+
+            .topping-modal-confirm:disabled {
+                opacity: .6;
+                cursor: not-allowed;
+            }
+
+        /* ==================== LAPTOP MÀN HÌNH VỪA ==================== */
+        @@media (min-width: 992px) and (max-width: 1350px) {
+            .topping-admin-table thead th,
+            .topping-admin-table tbody td {
+                padding: 10px 13px;
+            }
+
+            .topping-admin-image {
+                width: 50px;
+                height: 50px;
+            }
+
+            .topping-admin-info {
+                gap: 10px;
+            }
+
+            .topping-admin-toolbar {
+                padding: 12px 14px;
+            }
+
+            .topping-admin-action {
+                width: 33px;
+                height: 33px;
+            }
+        }
+
+        /* ==================== GIAO DIỆN TABLET ==================== */
+        @@media (max-width: 991.98px) {
+            .topping-admin-title {
+                font-size: 1.3rem;
+            }
+
+            .topping-admin-panel-header,
+            .topping-admin-toolbar,
+            .topping-admin-footer {
+                padding: 12px 14px;
+            }
+
+            .topping-admin-table thead th,
+            .topping-admin-table tbody td {
+                padding: 11px 12px;
+            }
+
+            .topping-admin-image {
+                width: 50px;
+                height: 50px;
+            }
+        }
+
+        /* ==================== GIAO DIỆN ĐIỆN THOẠI ==================== */
+        @@media (max-width: 767.98px) {
+            .topping-admin-header {
+                margin-bottom: 14px;
+                gap: 10px;
+            }
+
+            .topping-admin-heading {
+                gap: 9px;
+            }
+
+            .topping-admin-heading-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+            }
+
+            .topping-admin-title {
+                font-size: 1.18rem;
+            }
+
+            .topping-admin-subtitle {
+                font-size: .75rem;
+            }
+
+            .topping-admin-add {
+                min-height: 38px;
+                padding: 8px 12px;
+                font-size: .78rem;
+            }
+
+            .topping-admin-panel {
+                border-radius: 11px;
+            }
+
+            .topping-admin-panel-header {
+                padding: 12px;
+            }
+
+            .topping-admin-panel-title {
+                font-size: .85rem;
+            }
+
+            .topping-admin-toolbar {
+                padding: 11px;
+                gap: 8px;
+            }
+
+            .topping-admin-tabs {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scrollbar-width: thin;
+            }
+
+            .topping-admin-tab {
+                flex-shrink: 0;
+                min-height: 36px;
+                padding: 7px 10px;
+                font-size: .76rem;
+            }
+
+            .topping-admin-reset {
+                min-height: 36px;
+                font-size: .75rem;
+            }
+
+            .topping-admin-table {
+                min-width: 500px;
+                font-size: .78rem;
+            }
+
+                .topping-admin-table thead th,
+                .topping-admin-table tbody td {
+                    padding: 10px 9px;
+                }
+
+            .topping-admin-image {
+                width: 44px;
+                height: 44px;
+                border-radius: 7px;
+            }
+
+            .topping-admin-info {
+                gap: 8px;
+            }
+
+            .topping-admin-name {
+                font-size: .8rem;
+            }
+
+            .topping-admin-meta {
+                font-size: .69rem;
+            }
+
+            .topping-admin-price {
+                font-size: .8rem;
+            }
+
+            .topping-admin-status {
+                font-size: .7rem;
+            }
+
+            .topping-admin-actions {
+                gap: 5px;
+            }
+
+            .topping-admin-action {
+                width: 33px;
+                height: 33px;
+                font-size: .8rem;
+            }
+
+            .topping-admin-footer {
+                padding: 12px;
+                font-size: .73rem;
+            }
+        }
+    </style>
+}
+
+<div class="topping-admin-page">
+    <!-- ==================== TIÊU ĐỀ TRANG ==================== -->
+    <div class="topping-admin-header">
+        <div class="topping-admin-heading">
+            <div class="topping-admin-heading-icon">
+                <i class="fa-solid fa-cookie-bite"></i>
+            </div>
+            <div>
+                <h2 class="topping-admin-title">Quản lý topping</h2>
+                <p class="topping-admin-subtitle">
+                    Quản lý các món ăn kèm và trạng thái bán hàng của cửa hàng.
+                </p>
+            </div>
+        </div>
+        <a href="@Url.Action("Create", "ToppingAdmin")" class="topping-admin-add">
+            <i class="fa-solid fa-plus"></i>
+            Thêm topping
         </a>
     </div>
 
-    <div class="card-body">
-        @if (TempData["SuccessMessage"] != null)
-        {
-            <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
-                <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-            </div>
-        }
-        @if (TempData["ErrorMessage"] != null)
-        {
-            <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
-                <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-            </div>
-        }
+    <!-- ==================== KHUNG DANH SÁCH TOPPING ==================== -->
+    <section class="topping-admin-panel">
+        <div class="topping-admin-panel-header">
+            <h5 class="topping-admin-panel-title">
+                <i class="fa-solid fa-list"></i>
+                Danh sách topping
+            </h5>
+            <span class="topping-admin-count">
+                <span id="toppingHeaderCount">@tongTopping</span> topping
+            </span>
+        </div>
 
-        <form method="get" action="@Url.Action("Index", "ToppingAdmin")" class="row g-2 mb-3">
-            <div class="col-md-5">
-                <input type="text" name="tuKhoa" value="@tuKhoa" class="form-control form-control-sm" placeholder="Tìm kiếm theo tên topping..." />
-            </div>
-            <div class="col-md-4">
-                <select name="trangThai" class="form-select form-select-sm">
-                    <option value="" @(string.IsNullOrEmpty(trangThai) ? "selected" : "")>-- Tất cả trạng thái --</option>
-                    <option value="dang-ban" @(trangThai == "dang-ban" ? "selected" : "")>Đang bán (Hiển thị)</option>
-                    <option value="ngung-ban" @(trangThai == "ngung-ban" ? "selected" : "")>Ngừng bán (Đã ẩn)</option>
-                </select>
-            </div>
-            <div class="col-md-3 d-flex gap-1">
-                <button type="submit" class="btn btn-outline-primary btn-sm flex-fill">
-                    <i class="bi bi-search"></i> Lọc
-                </button>
-                <a href="@Url.Action("Index", "ToppingAdmin")" class="btn btn-outline-secondary btn-sm" title="Đặt lại">
-                    <i class="bi bi-arrow-counterclockwise"></i>
+        <!-- ==================== TAB LỌC TRẠNG THÁI ==================== -->
+        <div class="topping-admin-toolbar">
+            <nav class="topping-admin-tabs" aria-label="Lọc trạng thái topping">
+                <a href="@Url.Action("Index", "ToppingAdmin", new { tuKhoa = tuKhoa, trangThai = "" })"
+                   class="topping-admin-tab @(string.IsNullOrEmpty(trangThai) ? "active" : "")">
+                    <i class="fa-solid fa-layer-group"></i>
+                    Tất cả
+                </a>
+                <a href="@Url.Action("Index", "ToppingAdmin", new { tuKhoa = tuKhoa, trangThai = "dang-ban" })"
+                   class="topping-admin-tab @(trangThai == "dang-ban" ? "active" : "")">
+                    <i class="fa-regular fa-circle-check"></i>
+                    Đang bán
+                </a>
+                <a href="@Url.Action("Index", "ToppingAdmin", new { tuKhoa = tuKhoa, trangThai = "ngung-ban" })"
+                   class="topping-admin-tab @(trangThai == "ngung-ban" ? "active" : "")">
+                    <i class="fa-regular fa-eye-slash"></i>
+                    Ngừng bán
+                </a>
+            </nav>
+
+            @if (!string.IsNullOrWhiteSpace(tuKhoa) || !string.IsNullOrEmpty(trangThai))
+            {
+                <a href="@Url.Action("Index", "ToppingAdmin")"
+                   class="topping-admin-reset" title="Đặt lại bộ lọc">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    Đặt lại
+                </a>
+            }
+        </div>
+
+        <!-- ==================== HIỂN THỊ TỪ KHÓA ĐANG LỌC ==================== -->
+        @if (!string.IsNullOrWhiteSpace(tuKhoa))
+        {
+            <div class="topping-admin-keyword">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                Kết quả tìm kiếm:
+                <strong>@tuKhoa</strong>
+                <a href="@Url.Action("Index", "ToppingAdmin", new { trangThai = trangThai })"
+                   class="topping-admin-clear-keyword">
+                    <i class="fa-solid fa-xmark me-1"></i>
+                    Bỏ từ khóa
                 </a>
             </div>
-        </form>
+        }
 
-        @if (Model != null && Model.Any())
+        <!-- ==================== BẢNG DANH SÁCH TOPPING ==================== -->
+        @if (danhSach.Any())
         {
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead class="table-light">
+            <div class="topping-admin-table-wrap" id="toppingTableWrap">
+                <table class="table topping-admin-table" id="toppingAdminTable">
+                    <thead>
                         <tr>
-                            <th style="width: 70px;">Mã</th>
-                            <th style="width: 80px;">Hình ảnh</th>
-                            <th>Tên topping</th>
-                            <th style="width: 150px;">Đơn giá</th>
-                            <th style="width: 140px;">Trạng thái</th>
-                            <th style="width: 150px;" class="text-center">Thao tác</th>
+                            <th style="width:48%;">Topping</th>
+                            <th style="width:19%;">Đơn giá</th>
+                            <th style="width:20%;">Trạng thái</th>
+                            <th style="width:13%;" class="text-end">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var item in Model)
+                        @foreach (var item in danhSach)
                         {
-                            string imgUrl = ProductImageHelper.ResolveUrl(Url, item.image);
-                            <tr>
-                                <td class="fw-semibold text-secondary">#@item.id</td>
+                            string statusText = item.status ? "Đang bán" : "Ngừng bán";
+
+                            <tr class="topping-admin-row"
+                                data-topping-id="@item.id"
+                                data-topping-name="@item.name"
+                                data-status="@statusText"
+                                data-price="@item.price.ToString(CultureInfo.InvariantCulture)">
+
+                                <!-- Hình ảnh, tên và mã topping -->
                                 <td>
-                                    <img src="@imgUrl" alt="@item.name" class="rounded object-fit-cover shadow-sm" style="width: 48px; height: 48px;" />
+                                    <div class="topping-admin-info">
+                                        <div class="topping-admin-image">
+                                            @if (!string.IsNullOrWhiteSpace(item.image))
+                                            {
+                                                <img src="@ProductImageHelper.ResolveUrl(Url, item.image)"
+                                                     alt="@item.name"
+                                                     title="@item.name"
+                                                     loading="lazy"
+                                                     onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                                                <div class="topping-admin-placeholder" style="display:none;">
+                                                    <i class="fa-solid fa-cookie-bite"></i>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="topping-admin-placeholder">
+                                                    <i class="fa-solid fa-cookie-bite"></i>
+                                                </div>
+                                            }
+                                        </div>                                        <div class="topping-admin-detail">
+                                            <a href="@Url.Action("Edit", "ToppingAdmin", new { id = item.id })"
+                                               class="topping-admin-name"
+                                               title="@item.name">
+                                                @item.name
+                                            </a>
+                                            <div class="topping-admin-meta">
+                                                <span class="topping-admin-code">
+                                                    #@item.id
+                                                </span>
+                                                <span class="topping-admin-meta-dot"></span>
+                                                <span>Topping thêm</span>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </td>
+
+                                <!-- Đơn giá -->
                                 <td>
-                                    <div class="fw-semibold text-dark">@item.name</div>
+                                    <span class="topping-admin-price">
+                                        @item.price.ToString("N0", viCulture) ₫
+                                    </span>
                                 </td>
+
+                                <!-- Trạng thái bán -->
                                 <td>
-                                    <span class="fw-bold text-success">@item.price.ToString("N0", viCulture) đ</span>
+                                    <span class="topping-admin-status @(item.status ? "topping-admin-selling" : "topping-admin-stopped")">
+                                        <span class="topping-admin-status-dot"></span>
+                                        @statusText
+                                    </span>
                                 </td>
+
+                                <!-- Các nút thao tác -->
                                 <td>
-                                    @if (item.status)
-                                    {
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
-                                            <i class="bi bi-check-circle me-1"></i>Đang bán
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1">
-                                            <i class="bi bi-eye-slash me-1"></i>Ngừng bán
-                                        </span>
-                                    }
-                                </td>
-                                <td class="text-center">
-                                    <div class="btn-group btn-group-sm" role="group">
-                                        <a href="@Url.Action("Edit", "ToppingAdmin", new { id = item.id })" class="btn btn-outline-primary" title="Chỉnh sửa topping">
-                                            <i class="bi bi-pencil-square"></i>
+                                    <div class="topping-admin-actions">
+                                        <a href="@Url.Action("Edit", "ToppingAdmin", new { id = item.id })"
+                                           class="topping-admin-action topping-admin-edit"
+                                           title="Chỉnh sửa topping"
+                                           aria-label="Chỉnh sửa @item.name">
+                                            <i class="fa-solid fa-pen-to-square"></i>
                                         </a>
-                                        @using (Html.BeginForm("ToggleStatus", "ToppingAdmin", new { id = item.id }, FormMethod.Post, new { @class = "d-inline", onsubmit = "return confirm('Bạn có chắc muốn thay đổi trạng thái bán của topping này?');" }))
+
+                                        @using (Html.BeginForm(
+                                            "ToggleStatus",
+                                            "ToppingAdmin",
+                                            new { id = item.id },
+                                            FormMethod.Post,
+                                            new
+                                            {
+                                                @class = "topping-toggle-form",
+                                                data_name = item.name,
+                                                data_status = item.status ? "selling" : "stopped"
+                                            }))
                                         {
                                             @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn @(item.status ? "btn-outline-warning" : "btn-outline-success")" title="@(item.status ? "Ẩn / Ngừng bán" : "Mở bán lại")">
-                                                <i class="bi @(item.status ? "bi-eye-slash" : "bi-eye")"></i>
-                                            </button>
+
+                                            if (item.status)
+                                            {
+                                                <button type="submit"
+                                                        class="topping-admin-action topping-admin-hide"
+                                                        title="Ẩn topping"
+                                                        aria-label="Ẩn @item.name">
+                                                    <i class="fa-regular fa-eye-slash"></i>
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="submit"
+                                                        class="topping-admin-action topping-admin-show"
+                                                        title="Mở bán lại"
+                                                        aria-label="Mở bán lại @item.name">
+                                                    <i class="fa-regular fa-eye"></i>
+                                                </button>
+                                            }
                                         }
                                     </div>
                                 </td>
@@ -120,16 +1025,252 @@
                 </table>
             </div>
         }
-        else
-        {
-            <div class="text-center py-5">
-                <i class="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
-                <h6 class="text-secondary fw-semibold">Không tìm thấy topping nào phù hợp</h6>
-                <p class="text-muted small mb-3">Thử thay đổi bộ lọc tìm kiếm hoặc thêm topping mới.</p>
-                <a href="@Url.Action("Create", "ToppingAdmin")" class="btn btn-primary btn-sm">
-                    <i class="bi bi-plus-lg"></i> Thêm topping mới
-                </a>
+
+        <!-- ==================== KHÔNG CÓ DỮ LIỆU ==================== -->
+        <div id="toppingAdminEmpty"
+             class="topping-admin-empty @(tongTopping > 0 ? "d-none" : "")">
+            <div class="topping-admin-empty-icon">
+                <i class="fa-solid fa-cookie-bite"></i>
             </div>
-        }
+            <h5>Không tìm thấy topping</h5>
+            <p>Không có topping phù hợp với điều kiện lọc hiện tại.</p>
+            <a href="@Url.Action("Index", "ToppingAdmin")"
+               class="topping-admin-reset">
+                <i class="fa-solid fa-rotate-right"></i>
+                Đặt lại bộ lọc
+            </a>
+            <a href="@Url.Action("Create", "ToppingAdmin")"
+               class="topping-admin-add ms-1">
+                <i class="fa-solid fa-plus"></i>
+                Thêm topping
+            </a>
+        </div>
+
+        <!-- ==================== PHẦN CUỐI DANH SÁCH ==================== -->
+        <div class="topping-admin-footer">
+            <span>
+                Hiển thị
+                <strong id="toppingVisibleCount">@tongTopping</strong>
+                trên
+                <strong>@tongTopping</strong>
+                topping trong danh sách
+            </span>
+            <span>
+                <i class="fa-solid fa-cookie-bite me-1"></i>
+                Quản lý topping sản phẩm
+            </span>
+        </div>
+    </section>
+</div>
+
+<!-- ==================== POPUP XÁC NHẬN THAY ĐỔI TRẠNG THÁI ==================== -->
+<div class="modal fade"
+     id="toppingStatusModal"
+     tabindex="-1"
+     aria-labelledby="toppingStatusTitle"
+     aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="toppingStatusTitle">
+                    Xác nhận thay đổi trạng thái
+                </h5>
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng">
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="toppingStatusIconBox" class="topping-modal-icon hide-topping">
+                    <i id="toppingStatusIcon" class="fa-regular fa-eye-slash"></i>
+                </div>
+                <p id="toppingStatusQuestion" class="mb-2 fw-semibold">
+                    Bạn có muốn ngừng bán topping này không?
+                </p>
+                <div id="toppingStatusName" class="mb-3"></div>
+                <p id="toppingStatusMessage" class="mb-0">
+                    Topping sẽ được chuyển sang trạng thái ngừng bán.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button"
+                        class="topping-modal-cancel"
+                        data-bs-dismiss="modal">
+                    Hủy bỏ
+                </button>
+                <button type="button"
+                        id="toppingConfirmStatus"
+                        class="topping-modal-confirm confirm-hide">
+                    <i class="fa-regular fa-eye-slash"></i>
+                    Xác nhận ẩn
+                </button>
+            </div>
+        </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>(function () {
+            "use strict";
+
+            /* ==================== KHAI BÁO CÁC THÀNH PHẦN ==================== */
+            var toppingRows = document.querySelectorAll(".topping-admin-row");
+            var headerCount = document.getElementById("toppingHeaderCount");
+            var visibleCount = document.getElementById("toppingVisibleCount");
+            var emptyBox = document.getElementById("toppingAdminEmpty");
+            var tableWrap = document.getElementById("toppingTableWrap");
+
+            /* ==================== ĐẾM SỐ TOPPING HIỂN THỊ ==================== */
+            function updateToppingCount() {
+                var count = 0;
+
+                toppingRows.forEach(function (row) {
+                    if (!row.hidden &&
+                        window.getComputedStyle(row).display !== "none") {
+                        count++;
+                    }
+                });
+
+                if (headerCount) {
+                    headerCount.textContent = count;
+                }
+                if (visibleCount) {
+                    visibleCount.textContent = count;
+                }
+                if (emptyBox) {
+                    emptyBox.classList.toggle("d-none", count > 0);
+                }
+                if (tableWrap) {
+                    tableWrap.classList.toggle("d-none", count === 0);
+                }
+            }
+
+            /* ==================== ĐỒNG BỘ THANH TÌM KIẾM HEADER ==================== */
+            // Theo dõi các dòng bị ẩn hoặc hiện bởi Layout Admin
+            if (typeof MutationObserver !== "undefined") {
+                var observer = new MutationObserver(function () {
+                    updateToppingCount();
+                });
+
+                toppingRows.forEach(function (row) {
+                    observer.observe(row, {
+                        attributes: true,
+                        attributeFilter: ["style", "class", "hidden"]
+                    });
+                });
+            }
+
+            /* ==================== KHAI BÁO POPUP ==================== */
+            var toggleForms = document.querySelectorAll(".topping-toggle-form");
+            var modalElement = document.getElementById("toppingStatusModal");
+            var modalTitle = document.getElementById("toppingStatusTitle");
+            var modalQuestion = document.getElementById("toppingStatusQuestion");
+            var modalName = document.getElementById("toppingStatusName");
+            var modalMessage = document.getElementById("toppingStatusMessage");
+            var modalIcon = document.getElementById("toppingStatusIcon");
+            var modalIconBox = document.getElementById("toppingStatusIconBox");
+            var confirmButton = document.getElementById("toppingConfirmStatus");
+            var selectedForm = null;
+
+            /* ==================== MỞ POPUP XÁC NHẬN ==================== */
+            toggleForms.forEach(function (form) {
+                form.addEventListener("submit", function (event) {
+                    event.preventDefault();
+
+                    var toppingName = form.getAttribute("data-name") || "";
+                    var isSelling = form.getAttribute("data-status") === "selling";
+
+                    // Sử dụng confirm nếu Bootstrap chưa được tải
+                    if (typeof bootstrap === "undefined" || !bootstrap.Modal) {
+                        var message = isSelling
+                            ? "Bạn có muốn ngừng bán topping này không?"
+                            : "Bạn có muốn mở bán lại topping này không?";
+
+                        if (window.confirm(message)) {
+                            form.submit();
+                        }
+                        return;
+                    }
+
+                    selectedForm = form;
+                    modalName.textContent = toppingName;
+                    confirmButton.disabled = false;
+
+                    // Xác nhận ngừng bán topping
+                    if (isSelling) {
+                        modalTitle.textContent = "Ngừng bán topping";
+                        modalQuestion.textContent =
+                            "Bạn có muốn ngừng bán topping này không?";
+
+                        modalMessage.textContent =
+                            "Topping sẽ được chuyển sang trạng thái ngừng bán. " +
+                            "Bạn có thể mở bán lại bất cứ lúc nào.";
+
+                        modalIcon.className = "fa-regular fa-eye-slash";
+                        modalIconBox.className =
+                            "topping-modal-icon hide-topping";
+
+                        confirmButton.className =
+                            "topping-modal-confirm confirm-hide";
+
+                        confirmButton.innerHTML =
+                            '<i class="fa-regular fa-eye-slash"></i> Xác nhận ẩn';
+                    }
+                    // Xác nhận mở bán lại topping
+                    else {
+                        modalTitle.textContent = "Mở bán lại topping";
+                        modalQuestion.textContent =
+                            "Bạn có muốn mở bán lại topping này không?";
+
+                        modalMessage.textContent =
+                            "Topping sẽ được chuyển sang trạng thái đang bán.";
+
+                        modalIcon.className = "fa-regular fa-eye";
+                        modalIconBox.className =
+                            "topping-modal-icon show-topping";
+
+                        confirmButton.className =
+                            "topping-modal-confirm confirm-show";
+
+                        confirmButton.innerHTML =
+                            '<i class="fa-regular fa-eye"></i> Mở bán lại';
+                    }
+
+                    bootstrap.Modal
+                        .getOrCreateInstance(modalElement)
+                        .show();
+                });
+            });
+
+            /* ==================== XÁC NHẬN THAY ĐỔI TRẠNG THÁI ==================== */
+            if (confirmButton) {
+                confirmButton.addEventListener("click", function () {
+                    if (!selectedForm || this.disabled) {
+                        return;
+                    }
+
+                    this.disabled = true;
+                    this.innerHTML =
+                        '<span class="spinner-border spinner-border-sm"></span> Đang xử lý...';
+
+                    // Gửi POST về Controller
+                    selectedForm.submit();
+                });
+            }
+
+            /* ==================== ĐẶT LẠI POPUP KHI ĐÓNG ==================== */
+            if (modalElement) {
+                modalElement.addEventListener("hidden.bs.modal", function () {
+                    selectedForm = null;
+
+                    if (confirmButton) {
+                        confirmButton.disabled = false;
+                    }
+                });
+            }
+
+            /* ==================== KHỞI TẠO GIAO DIỆN ==================== */
+            updateToppingCount();
+        })();</script>
+}

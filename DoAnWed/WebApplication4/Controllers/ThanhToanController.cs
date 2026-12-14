@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Entity;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Web.Mvc;
+using WebApplication4.Helpers;
 using WebApplication4.Models;
 using WebApplication4.Services;
 
@@ -12,11 +14,10 @@ namespace WebApplication4.Controllers
     public class ThanhToanController : Controller
     {
         private readonly QuanLyMuaBanTraSuaEntities db = new QuanLyMuaBanTraSuaEntities();
-        private const decimal DEFAULT_SHIPPING_FEE = 15000m;
 
         private static readonly HashSet<string> AllowedPaymentMethods = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "COD", "BANK_QR", "CARD"
+            "COD", "BANK_QR"
         };
 
         // GET: /ThanhToan/Checkout
@@ -46,7 +47,7 @@ namespace WebApplication4.Controllers
             {
                 CartItems = cartItems,
                 Subtotal = cartItems.Sum(x => x.LineTotal),
-                ShippingFee = DEFAULT_SHIPPING_FEE,
+                CheckoutKey = Guid.NewGuid(),
                 PaymentMethod = "COD"
             };
 
@@ -72,9 +73,7 @@ namespace WebApplication4.Controllers
                 var preview = VoucherService.PreviewCartOrCheckoutVoucher(db, userId, null, savedVoucher, model.Subtotal);
                 if (preview.IsValid)
                 {
-                    model.AppliedVoucherCode = preview.Code;
-                    model.VoucherType = "ITEM";
-                    model.ItemDiscount = preview.DiscountAmount;
+                    SetVoucherDiscount(model, preview);
                 }
                 else
                 {
@@ -83,14 +82,14 @@ namespace WebApplication4.Controllers
                 }
             }
 
-            PopulateCheckoutViewBags(userId.Value);
+            PopulateCheckoutViewBags();
             return View(model);
         }
 
         // POST: /ThanhToan/Checkout
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Checkout(ThanhToan form)
+        public ActionResult Checkout(ThanhToan form, string tamTinhDaXem = null)
         {
             int? userId = CartService.GetCurrentUserId(Session);
             if (!userId.HasValue)
@@ -98,6 +97,10 @@ namespace WebApplication4.Controllers
                 TempData["Error"] = "Vui lòng đăng nhập tài khoản trước khi xác nhận đặt hàng.";
                 return RedirectToAction("DangNhap", "NguoiDung", new { returnUrl = Url.Action("Checkout", "ThanhToan") });
             }
+
+            if (form == null || form.CheckoutKey == Guid.Empty) return RedirectToAction("Checkout");
+            int? existingOrder = SePayService.FindCheckout(db, userId.Value, form.CheckoutKey);
+            if (existingOrder.HasValue) return RedirectToOrder(existingOrder.Value);
 
             var userCart = CartService.GetUserCart(db, Session);
             if (userCart == null)
@@ -108,25 +111,27 @@ namespace WebApplication4.Controllers
             var cartItems = CartService.BuildCartViewModels(db, userCart.id);
             if (!cartItems.Any())
             {
-                return RedirectToAction("Index", "GioHang");
+                existingOrder = SePayService.FindCheckout(db, userId.Value, form.CheckoutKey);
+                return existingOrder.HasValue ? RedirectToOrder(existingOrder.Value) : RedirectToAction("Index", "GioHang");
             }
 
             form.CartItems = cartItems;
             form.Subtotal = cartItems.Sum(x => x.LineTotal);
-            form.ShippingFee = DEFAULT_SHIPPING_FEE;
-            PopulateCheckoutViewBags(userId.Value);
+            form.ShippingFee = ThanhToan.StandardShippingFee;
+            PopulateCheckoutViewBags();
 
             string paymentMethod = (form.PaymentMethod ?? "COD").Trim().ToUpperInvariant();
+
             if (!AllowedPaymentMethods.Contains(paymentMethod))
             {
                 ModelState.AddModelError("PaymentMethod", "Phương thức thanh toán không hợp lệ.");
             }
-            else if (!VoucherService.IsPaymentMethodAvailable(db, paymentMethod))
+
+            if (paymentMethod == "BANK_QR" && !SePayService.IsConfigured)
             {
-                ModelState.AddModelError("PaymentMethod", "Phương thức thanh toán trực tuyến này hiện chưa khả dụng vì chưa cấu hình cổng thanh toán. Vui lòng chọn COD.");
+                ModelState.AddModelError("PaymentMethod", "Thanh toán QR chưa được cấu hình. Vui lòng chọn COD.");
             }
             form.PaymentMethod = paymentMethod;
-
             string voucherCode = !string.IsNullOrWhiteSpace(form.AppliedVoucherCode)
                 ? VoucherService.NormalizeVoucherCode(form.AppliedVoucherCode)
                 : VoucherService.NormalizeVoucherCode(Session["CartVoucher"] as string);
@@ -141,6 +146,11 @@ namespace WebApplication4.Controllers
             {
                 try
                 {
+                    // Serialize checkout for this cart, including concurrent sessions of the same customer.
+                    VoucherService.AcquireTransactionAppLock(db, "CheckoutCart_" + userCart.id);
+                    existingOrder = SePayService.FindCheckout(db, userId.Value, form.CheckoutKey);
+                    if (existingOrder.HasValue) return RedirectToOrder(existingOrder.Value);
+
                     var dbCartItems = db.cart_items.Where(ci => ci.cart_id == userCart.id).ToList();
 
                     if (!dbCartItems.Any())
@@ -159,7 +169,8 @@ namespace WebApplication4.Controllers
                                               ci.id,
                                               ProductName = p.name,
                                               SizeName = s.size_name,
-                                              UnitPrice = p.price + s.extra_price,
+                                              GiaMon = p.price,
+                                              GiaSize = s.extra_price,
                                               ProductAvailable = p.status && c.status,
                                               SizeAvailable = s.status && s.product_id == ci.product_id,
                                               Toppings = (from ct in db.cart_item_toppings
@@ -198,16 +209,31 @@ namespace WebApplication4.Controllers
                         return View(form);
                     }
 
+                    DateTime thoiDiemTinhGia = DateTime.UtcNow;
+                    var uuDai = StorefrontService.LayUuDaiDangChay(db, thoiDiemTinhGia);
+                    var donGia = dbCartItems.ToDictionary(ci => ci.id, ci =>
+                        StorefrontService.LayGiaMon(uuDai, ci.product_id, configurations[ci.id].GiaMon) + configurations[ci.id].GiaSize);
                     var lineTotals = dbCartItems.ToDictionary(ci => ci.id, ci =>
                     {
                         var config = configurations[ci.id];
-                        return (config.UnitPrice + config.Toppings.Sum(t => t.Price.GetValueOrDefault() * t.Quantity)) * ci.quantity;
+                        return (donGia[ci.id] + config.Toppings.Sum(t => t.Price.GetValueOrDefault() * t.Quantity)) * ci.quantity;
                     });
                     form.Subtotal = lineTotals.Values.Sum();
 
+                    // Báo lại giá nếu Flash Sale bắt đầu hoặc kết thúc trong lúc khách đang ở trang thanh toán.
+                    if (!decimal.TryParse(tamTinhDaXem, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal giaDaXem)
+                        || giaDaXem != form.Subtotal)
+                    {
+                        form.CartItems = CartService.BuildCartViewModels(db, userCart.id, thoiDiemTinhGia);
+                        form.Subtotal = form.CartItems.Sum(x => x.LineTotal);
+                        RestoreOrClearPreviewOnInvalidForm(form, userId.Value, voucherCode);
+                        ModelState.AddModelError("", "Giá hoặc giỏ hàng đã thay đổi. Vui lòng kiểm tra tổng tiền mới và đặt hàng lại.");
+                        return View(form);
+                    }
+
                     int? promotionId = null;
                     int? walletVoucherId = null;
-                    decimal discountAmount = 0m;
+                    SetVoucherDiscount(form, null);
 
                     if (!string.IsNullOrWhiteSpace(voucherCode))
                     {
@@ -221,13 +247,19 @@ namespace WebApplication4.Controllers
 
                         promotionId = voucherResult.PromotionId;
                         walletVoucherId = voucherResult.IsWalletVoucher ? voucherResult.WalletVoucherId : null;
-                        discountAmount = voucherResult.DiscountAmount;
+                        SetVoucherDiscount(form, voucherResult);
                     }
 
-                    decimal finalTotal = Math.Max(0m, form.Subtotal - discountAmount) + form.ShippingFee;
 
+                    // Kiểm tra số tiền QR sau khi tính lại giá và voucher từ database.
+                    if (paymentMethod == "BANK_QR" && !SePayService.IsVndAmount(form.FinalTotal))
+                    {
+                        transaction.Rollback();
+                        ModelState.AddModelError("PaymentMethod", "Số tiền thanh toán QR phải là số nguyên dương. Vui lòng chọn COD.");
+                        return View(form);
+                    }
                     // 1. Lưu bảng orders
-                    // Chưa có cổng thanh toán xác nhận thực tế nên đơn mới (COD) ở trạng thái unpaid / new
+                    // Trạng thái lưu phản ánh số tiền đã được cửa hàng đối soát.
                     var order = new orders
                     {
                         user_id = userId.Value,
@@ -236,8 +268,8 @@ namespace WebApplication4.Controllers
                         phone = form.Phone.Trim(),
                         delivery_address = form.DeliveryAddress.Trim(),
                         subtotal = form.Subtotal,
-                        discount_amount = discountAmount,
-                        total = finalTotal,
+                        discount_amount = form.TotalDiscount,
+                        total = form.FinalTotal,
                         payment_method = paymentMethod,
                         payment_status = "unpaid",
                         status = "new",
@@ -245,6 +277,7 @@ namespace WebApplication4.Controllers
                     };
                     db.orders.Add(order);
                     db.SaveChanges();
+                    SePayService.RecordCheckout(db, order, form.CheckoutKey);
 
                     // 1b. Chỉ tiêu thụ voucher ví bên trong giao dịch đặt hàng thành công (recheck expiry & ownership)
                     if (walletVoucherId.HasValue)
@@ -287,7 +320,7 @@ namespace WebApplication4.Controllers
                             product_name_snapshot = config.ProductName,
                             size_name_snapshot = config.SizeName,
                             quantity = ci.quantity,
-                            unit_price = config.UnitPrice,
+                            unit_price = donGia[ci.id],
                             sugar_level = ci.sugar_level,
                             ice_level = ci.ice_level,
                             note = itemNote,
@@ -335,7 +368,11 @@ namespace WebApplication4.Controllers
 
                     Session.Remove("GioHang");
                     ClearVoucherSession();
-
+                    if (paymentMethod == "BANK_QR")
+                    {
+                        return RedirectToAction("PaymentQR", new { id = order.id });
+                    }
+                    TempData["DatHangThanhCong"] = true;
                     return RedirectToAction("Success", new { id = order.id });
                 }
                 catch
@@ -365,8 +402,7 @@ namespace WebApplication4.Controllers
 
             var tempModel = new ThanhToan
             {
-                Subtotal = subtotal,
-                ShippingFee = DEFAULT_SHIPPING_FEE
+                Subtotal = subtotal
             };
 
             string cleanCode = VoucherService.NormalizeVoucherCode(code);
@@ -404,19 +440,17 @@ namespace WebApplication4.Controllers
                 });
             }
 
-            tempModel.AppliedVoucherCode = preview.Code;
-            tempModel.VoucherType = "ITEM";
-            tempModel.ItemDiscount = preview.DiscountAmount;
+            SetVoucherDiscount(tempModel, preview);
 
             Session["CartVoucher"] = preview.Code;
-            Session["CartVoucherType"] = "ITEM";
+            Session["CartVoucherType"] = preview.VoucherType;
             Session["CartVoucherDiscount"] = preview.DiscountAmount;
 
             return Json(new
             {
                 success = true,
                 code = preview.Code,
-                voucherType = "ITEM",
+                voucherType = preview.VoucherType,
                 discount = tempModel.TotalDiscount,
                 shippingFee = tempModel.ShippingFee,
                 finalTotal = tempModel.FinalTotal,
@@ -443,6 +477,7 @@ namespace WebApplication4.Controllers
             var order = db.orders
                 .Include(o => o.promotions)
                 .Include(o => o.order_items.Select(oi => oi.order_item_toppings))
+                .Include(o => o.order_status_histories)
                 .FirstOrDefault(o => o.id == id.Value);
 
             if (order == null)
@@ -455,15 +490,177 @@ namespace WebApplication4.Controllers
                 return new HttpStatusCodeResult(HttpStatusCode.Forbidden);
             }
 
+            // Không chuyển đơn QR chưa thanh toán sang trang thành công.
+            if (order.user_id == userId.Value && OrderPaymentHelper.IsBankTransfer(order) &&
+                !OrderPaymentHelper.HasPaymentConfirmation(order) && !OrderPaymentHelper.IsCancelled(order))
+            {
+                return RedirectToAction("PaymentQR", new { id = order.id });
+            }
+            ViewBag.IsOrderOwner = order.user_id == userId.Value;
             return View(order);
         }
 
-        private void PopulateCheckoutViewBags(int userId)
+        // GET: /ThanhToan/PaymentQR/5
+        [HttpGet]
+        public ActionResult PaymentQR(int id)
         {
-            ViewBag.AvailablePromotions = CartService.GetActivePromotions(db);
-            ViewBag.WalletVouchers = VoucherService.GetWallet(db, userId, null);
-            ViewBag.BankQrAvailable = VoucherService.IsPaymentMethodAvailable(db, "BANK_QR");
-            ViewBag.CardAvailable = VoucherService.IsPaymentMethodAvailable(db, "CARD");
+            Response.Cache.SetNoStore();
+            int? userId = CartService.GetCurrentUserId(Session);
+            if (!userId.HasValue)
+            {
+                return RedirectToAction("DangNhap", "NguoiDung",
+                    new { returnUrl = Url.Action("PaymentQR", "ThanhToan", new { id }) });
+            }
+            var order = FindOwnedTransfer(id, userId.Value);
+            if (order == null)
+            {
+                return HttpNotFound();
+            }
+            if (CanShowQr(order))
+            {
+                string code = SePayService.GetTransferContent(order);
+                ViewBag.QRUrl = SePayService.GenerateQRUrl(order, code);
+                ViewBag.BankCode = SePayService.BankCode;
+                ViewBag.AccountNumber = SePayService.AccountNumber;
+                ViewBag.AccountName = SePayService.AccountName;
+                ViewBag.TransferContent = code;
+            }
+            return View(order);
+        }
+
+        // GET: /ThanhToan/CheckPaymentStatus/5
+        // Chỉ đọc trạng thái; không xác nhận thanh toán từ trình duyệt.
+        [HttpGet]
+        public ActionResult CheckPaymentStatus(int id)
+        {
+            Response.Cache.SetNoStore();
+            int? userId = CartService.GetCurrentUserId(Session);
+            if (!userId.HasValue)
+            {
+                Response.SuppressFormsAuthenticationRedirect = true;
+                return new HttpStatusCodeResult(401);
+            }
+            var order = FindOwnedTransfer(id, userId.Value);
+            if (order == null) return HttpNotFound();
+            bool paid = IsPopupEligible(order);
+            return Json(new
+            {
+                paid,
+                status = SePayService.GetPaymentDisplayStatus(order),
+                cancelled = OrderPaymentHelper.IsCancelled(order),
+                canPay = CanShowQr(order),
+                review = SePayService.HasOpenReview(order),
+                bankReview = SePayService.RequiresBankReview(order)
+            }, JsonRequestBehavior.AllowGet);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult ClaimPaymentPopup(int id, Guid attempt)
+        {
+            Response.Cache.SetNoStore();
+            int? userId = CartService.GetCurrentUserId(Session);
+            if (!userId.HasValue)
+            {
+                Response.SuppressFormsAuthenticationRedirect = true;
+                return new HttpStatusCodeResult(401);
+            }
+            if (attempt == Guid.Empty) return new HttpStatusCodeResult(400);
+
+            using (var transaction = db.Database.BeginTransaction())
+            {
+                var order = OrderPaymentHelper.LockOrder(db, id);
+                if (order == null || order.user_id != userId.Value || !OrderPaymentHelper.IsBankTransfer(order))
+                    return HttpNotFound();
+                db.Entry(order).Collection(o => o.order_status_histories).Load();
+                if (!IsPopupEligible(order)) return Json(new { show = false, changed = true });
+
+                bool show = SePayService.ClaimPopup(db, order, attempt);
+                db.SaveChanges();
+                transaction.Commit();
+                return Json(new { show, amount = order.total.ToString("N0", CultureInfo.GetCultureInfo("vi-VN")) });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult RequestReconciliation(int id, string reference)
+        {
+            int? userId = CartService.GetCurrentUserId(Session);
+            if (!userId.HasValue)
+                return RedirectToAction("DangNhap", "NguoiDung",
+                    new { returnUrl = Url.Action("PaymentQR", new { id }) });
+
+            string bankReference = SePayService.NormalizeReference(reference);
+            try
+            {
+                using (var transaction = db.Database.BeginTransaction())
+                {
+                    var order = OrderPaymentHelper.LockOrder(db, id);
+                    if (order == null || order.user_id != userId.Value || !OrderPaymentHelper.IsBankTransfer(order))
+                        return HttpNotFound();
+                    if (bankReference == null && !string.IsNullOrWhiteSpace(reference))
+                    {
+                        TempData["ReviewError"] = "Mã giao dịch không hợp lệ. Bạn có thể để trống nếu chưa có mã.";
+                    }
+                    else
+                    {
+                        db.Entry(order).Collection(o => o.order_status_histories).Load();
+                        SePayService.RequestReview(db, order, bankReference ?? "");
+                        db.SaveChanges();
+                        transaction.Commit();
+                        TempData["ReviewSent"] = true;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("SePay review: {0}", ex.GetType().Name);
+                TempData["ReviewError"] = "Chưa gửi được yêu cầu tra soát. Vui lòng thử lại.";
+            }
+            return RedirectToAction("PaymentQR", new { id });
+        }
+
+        private orders FindOwnedTransfer(int id, int userId)
+        {
+            return db.orders.AsNoTracking().Include(o => o.order_status_histories).FirstOrDefault(o =>
+                o.id == id && o.user_id == userId && o.payment_method == "BANK_QR");
+        }
+
+        private static bool IsPopupEligible(orders order)
+        {
+            return OrderPaymentHelper.HasPaymentConfirmation(order) && !OrderPaymentHelper.IsCancelled(order) &&
+                !string.IsNullOrEmpty(SePayService.GetTransferContent(order));
+        }
+
+        private static bool CanShowQr(orders order)
+        {
+            return SePayService.IsConfigured && order.status == "new" &&
+                order.payment_status == "unpaid" && SePayService.IsVndAmount(order.total) &&
+                !string.IsNullOrEmpty(SePayService.GetTransferContent(order)) &&
+                !SePayService.HasOpenReview(order) && !SePayService.RequiresBankReview(order) &&
+                !SePayService.GetCredits(order).Any(c => !c.Refunded);
+        }
+
+        private ActionResult RedirectToOrder(int id)
+        {
+            var order = db.orders.Find(id);
+            return RedirectToAction(OrderPaymentHelper.IsBankTransfer(order) ? "PaymentQR" : "Success", new { id });
+        }
+
+        private void PopulateCheckoutViewBags()
+        {
+            ViewBag.BankQrAvailable = SePayService.IsConfigured;
+            ViewBag.CardAvailable = false;
+        }
+        private static void SetVoucherDiscount(ThanhToan form, UnifiedVoucherResult voucher)
+        {
+            bool isShipping = voucher?.IsShippingDiscount == true;
+            decimal discount = voucher?.DiscountAmount ?? 0m;
+            form.AppliedVoucherCode = voucher?.Code ?? string.Empty;
+            form.VoucherType = voucher?.VoucherType ?? string.Empty;
+            form.ItemDiscount = isShipping ? 0m : discount;
+            form.ShippingDiscount = isShipping ? discount : 0m;
         }
 
         private void ClearVoucherSession()
@@ -477,9 +674,7 @@ namespace WebApplication4.Controllers
         {
             ClearVoucherSession();
             ModelState.Remove("AppliedVoucherCode");
-            form.AppliedVoucherCode = string.Empty;
-            form.VoucherType = string.Empty;
-            form.ItemDiscount = 0m;
+            SetVoucherDiscount(form, null);
             ModelState.AddModelError(string.Empty, errorMessage);
         }
 
@@ -490,17 +685,13 @@ namespace WebApplication4.Controllers
             var preview = VoucherService.PreviewCartOrCheckoutVoucher(db, userId, null, voucherCode, form.Subtotal);
             if (preview.IsValid)
             {
-                form.AppliedVoucherCode = preview.Code;
-                form.VoucherType = "ITEM";
-                form.ItemDiscount = preview.DiscountAmount;
+                SetVoucherDiscount(form, preview);
             }
             else
             {
                 ClearVoucherSession();
                 ModelState.Remove("AppliedVoucherCode");
-                form.AppliedVoucherCode = string.Empty;
-                form.VoucherType = string.Empty;
-                form.ItemDiscount = 0m;
+                SetVoucherDiscount(form, null);
                 ViewBag.VoucherWarning = preview.Message;
             }
         }

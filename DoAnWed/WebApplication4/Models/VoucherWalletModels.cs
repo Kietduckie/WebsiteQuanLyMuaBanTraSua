@@ -1,7 +1,18 @@
 using System;
+using System.Collections.Generic;
+using WebApplication4.Services;
 
 namespace WebApplication4.Models
 {
+    public class VoucherPageViewModel
+    {
+        public bool ShowSaved { get; set; }
+        public bool WalletUnavailable { get; set; }
+        public DynamicOfferDto CurrentOffer { get; set; }
+        public List<promotions> Promotions { get; set; }
+        public List<WalletVoucherDto> SavedVouchers { get; set; }
+    }
+
     /// <summary>
     /// Phiếu giảm giá đã lưu vào ví của người dùng hoặc khách vãng lai (voucher wallet).
     /// Bao gồm voucher động (VOUCHER XXX) và voucher thưởng từ vòng quay.

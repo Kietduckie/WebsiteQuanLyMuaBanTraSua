@@ -1,0 +1,98 @@
+@model IEnumerable<WebApplication4.Models.StoreBanner>
+@using System.Linq
+@{
+    ViewBag.Title = "Quản lý banner";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="@Url.Content("~/Content/StorefrontAdmin.css")" />
+}
+
+<div class="mt-admin">
+    <div class="mt-admin-head">
+        <div class="mt-admin-heading">
+            <span class="mt-admin-head-icon"><i class="fa-regular fa-images" aria-hidden="true"></i></span>
+            <div><h1>Quản lý banner</h1><p>Ảnh trình chiếu trên trang chủ cửa hàng</p></div>
+        </div>
+        <a class="mt-admin-btn" href="@Url.Action("Index", "TrangChu")"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Xem trang chủ</a>
+    </div>
+
+    @if (TempData["BannerSuccess"] is string success)
+    {
+        <p class="alert alert-success" role="status">@success</p>
+    }
+    @if (TempData["BannerError"] is string error)
+    {
+        <p class="alert alert-danger" role="alert">@error</p>
+    }
+
+    <section class="mt-admin-panel">
+        <div class="mt-admin-panel-head"><h2><i class="fa-solid fa-plus" aria-hidden="true"></i>Thêm banner</h2></div>
+        @using (Html.BeginForm("ThemBanner", "BannerAdmin", FormMethod.Post, new { enctype = "multipart/form-data", @class = "mt-admin-body" }))
+        {
+            @Html.AntiForgeryToken()
+            <div class="mt-admin-grid mt-admin-grid-two">
+                <div>
+                    <label class="form-label" for="bannerImage">Tải ảnh lên</label>
+                    <input class="form-control" type="file" id="bannerImage" name="image" accept="image/jpeg,image/png,image/gif,image/webp" />
+                    <p class="form-text mb-0">JPG, PNG, GIF hoặc WebP · Tối đa 5 MB</p>
+                </div>
+                <div>
+                    <label class="form-label" for="bannerUrl">Hoặc nhập URL ảnh</label>
+                    <input class="form-control" type="url" id="bannerUrl" name="imageUrl" maxlength="2048" placeholder="https://…" />
+                </div>
+                <div>
+                    <label class="form-label" for="bannerAlt">Mô tả ảnh</label>
+                    <input class="form-control" id="bannerAlt" name="altText" maxlength="160" />
+                </div>
+                <div class="storefront-actions">
+                    <button class="mt-admin-btn mt-admin-primary" type="submit"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm banner</button>
+                </div>
+            </div>
+        }
+    </section>
+
+    <section class="mt-admin-panel">
+        <div class="mt-admin-panel-head">
+            <h2><i class="fa-regular fa-images" aria-hidden="true"></i>Banner hiện có</h2>
+            <span class="mt-admin-badge">@Model.Count() banner</span>
+        </div>
+        @if (Model.Any())
+        {
+            <div class="mt-admin-body storefront-banners">
+                @foreach (var banner in Model)
+                {
+                    <article class="storefront-banner">
+                        <img src="@banner.LayDuongDanAnh(Url)" alt="@banner.AltText" loading="lazy" />
+                        <div class="storefront-banner-meta">
+                            <strong>@banner.AltText</strong>
+                            @using (Html.BeginForm("XoaBanner", "BannerAdmin", new { id = banner.Id }, FormMethod.Post, new { @class = "banner-delete" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="mt-admin-btn mt-admin-icon-btn is-danger" aria-label="Xóa @banner.AltText" title="Xóa banner">
+                                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                </button>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="mt-admin-empty"><i class="fa-regular fa-image" aria-hidden="true"></i><strong>Chưa có banner</strong></div>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        // Yêu cầu xác nhận trước khi gỡ banner khỏi trang chủ.
+        document.querySelectorAll(".banner-delete").forEach(function ganXacNhanXoa(form) {
+            form.addEventListener("submit", function xacNhanXoa(event) {
+                if (!window.confirm("Xóa banner này khỏi trang chủ?")) event.preventDefault();
+            });
+        });
+    </script>
+}

@@ -1,139 +1,1189 @@
 @model WebApplication4.Models.SanPhamAdminIndexViewModel
 @using System.Globalization
+@using System.Linq
 @using WebApplication4.Helpers
 
 @{
     ViewBag.Title = "Quản lý sản phẩm";
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
     var viCulture = CultureInfo.GetCultureInfo("vi-VN");
+    string currentStatus = Model.TrangThai ?? "";
+    int productCount = Model.DanhSachSanPham != null
+        ? Model.DanhSachSanPham.Count()
+        : 0;
 }
 
-<div class="card shadow-sm border-0">
-    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h5 class="mb-0 fw-bold text-dark">
-            <i class="bi bi-cup-hot me-2 text-warning"></i>Danh sách sản phẩm
-        </h5>
-        <a href="@Url.Action("Create", "SanPhamAdmin")" class="btn btn-primary btn-sm">
-            <i class="bi bi-plus-lg"></i> Thêm sản phẩm mới
+@section Styles {
+    <style>
+        /* ==================== BẢNG MÀU CHỦ ĐẠO ==================== */
+        .product-admin-page {
+            --pa-cream: #D9DCC9;
+            --pa-yellow: #E7C669;
+            --pa-sage: #AFBAAA;
+            --pa-grey: #8E8C80;
+            --pa-accent: #BB705D;
+            --pa-dark: #5A4F57;
+            --pa-brown: #98513F;
+            --pa-card: #FFFDF8;
+            --pa-border: #D9DCC9;
+            --pa-shadow: rgba(90,79,87,.07);
+            width: 100%;
+            min-width: 0;
+            color: var(--pa-dark);
+        }
+
+        /* ==================== TIÊU ĐỀ TRANG ==================== */
+        .product-admin-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .product-admin-heading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .product-admin-heading-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+            flex-shrink: 0;
+            background: var(--pa-sage);
+            color: var(--pa-dark);
+            border-radius: 10px;
+            font-size: 1.2rem;
+        }
+
+        .product-admin-title {
+            margin: 0 0 4px;
+            color: var(--pa-dark);
+            font-size: 1.4rem;
+            font-weight: 800;
+        }
+
+        .product-admin-subtitle {
+            margin: 0;
+            color: #706D65;
+            font-size: .82rem;
+        }
+
+        /* ==================== NÚT THÊM SẢN PHẨM ==================== */
+        .product-admin-add {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 42px;
+            padding: 9px 16px;
+            background: var(--pa-yellow);
+            color: var(--pa-dark);
+            border: 1px solid var(--pa-yellow);
+            border-radius: 8px;
+            font-size: .84rem;
+            font-weight: 750;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background .2s, color .2s;
+        }
+
+            .product-admin-add:hover {
+                background: var(--pa-brown);
+                border-color: var(--pa-brown);
+                color: #FFFFFF;
+            }
+
+        /* ==================== KHUNG DANH SÁCH SẢN PHẨM ==================== */
+        .product-admin-panel {
+            width: 100%;
+            min-width: 0;
+            background: var(--pa-card);
+            border: 1px solid var(--pa-border);
+            border-radius: 13px;
+            box-shadow: 0 3px 12px var(--pa-shadow);
+            overflow: hidden;
+        }
+
+        .product-admin-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 14px 18px;
+            background: #FBFAF3;
+            border-bottom: 1px solid var(--pa-border);
+        }
+
+        .product-admin-panel-title {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0;
+            color: var(--pa-dark);
+            font-size: .95rem;
+            font-weight: 750;
+        }
+
+            .product-admin-panel-title i {
+                color: var(--pa-brown);
+            }
+
+        .product-admin-count {
+            color: #706D65;
+            font-size: .78rem;
+            font-weight: 600;
+        }
+
+        /* ==================== THANH LỌC SẢN PHẨM ==================== */
+        .product-admin-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 13px 18px;
+            border-bottom: 1px solid var(--pa-border);
+        }
+
+        .product-admin-tabs {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .product-admin-tab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 13px;
+            background: #F1F2E9;
+            color: var(--pa-dark);
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font-size: .8rem;
+            font-weight: 650;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background .2s, border-color .2s;
+        }
+
+            .product-admin-tab:hover {
+                background: var(--pa-cream);
+                color: var(--pa-dark);
+            }
+
+            .product-admin-tab.active {
+                background: var(--pa-yellow);
+                border-color: var(--pa-yellow);
+                color: var(--pa-dark);
+                font-weight: 750;
+            }
+
+        .product-admin-category-filter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+        }
+
+        .product-admin-select {
+            width: 210px;
+            min-width: 0;
+            min-height: 38px;
+            padding: 8px 30px 8px 11px;
+            background-color: #FFFFFF;
+            color: var(--pa-dark);
+            border: 1px solid var(--pa-border);
+            border-radius: 8px;
+            font-size: .8rem;
+            cursor: pointer;
+        }
+
+            .product-admin-select:focus {
+                border-color: var(--pa-sage);
+                box-shadow: 0 0 0 3px rgba(175,186,170,.22);
+            }
+
+        .product-admin-reset {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            background: #FFFFFF;
+            color: var(--pa-dark);
+            border: 1px solid var(--pa-border);
+            border-radius: 8px;
+            text-decoration: none;
+            transition: background .2s;
+        }
+
+            .product-admin-reset:hover {
+                background: var(--pa-cream);
+                color: var(--pa-brown);
+            }
+
+        /* ==================== TỪ KHÓA ĐANG LỌC ==================== */
+        .product-admin-keyword {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 18px;
+            background: #F7F4E7;
+            border-bottom: 1px solid var(--pa-border);
+            color: #706D65;
+            font-size: .8rem;
+        }
+
+            .product-admin-keyword strong {
+                color: var(--pa-brown);
+                overflow-wrap: anywhere;
+            }
+
+        .product-admin-keyword-clear {
+            color: var(--pa-brown);
+            text-decoration: none;
+            margin-left: auto;
+        }
+
+            .product-admin-keyword-clear:hover {
+                text-decoration: underline;
+            }
+
+        /* ==================== BẢNG SẢN PHẨM ==================== */
+        .product-admin-table-wrap {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .product-admin-table {
+            width: 100%;
+            min-width: 670px;
+            margin: 0;
+            border-collapse: collapse;
+            color: var(--pa-dark);
+            font-size: .83rem;
+        }
+
+            .product-admin-table thead th {
+                padding: 13px 14px;
+                background: #E4E8DB;
+                color: var(--pa-dark);
+                border-bottom: 1px solid var(--pa-border);
+                font-size: .77rem;
+                font-weight: 750;
+                white-space: nowrap;
+            }
+
+            .product-admin-table tbody td {
+                padding: 12px 14px;
+                background: var(--pa-card);
+                border-bottom: 1px solid #E8E9DF;
+                vertical-align: middle;
+            }
+
+            .product-admin-table tbody tr:nth-child(even) td {
+                background: #F7F7EF;
+            }
+
+            .product-admin-table tbody tr:hover td {
+                background: #F7EFD7;
+            }
+
+            .product-admin-table tbody tr:last-child td {
+                border-bottom: 0;
+            }
+
+        .product-admin-row[hidden] {
+            display: none !important;
+        }
+
+        /* ==================== THÔNG TIN SẢN PHẨM ==================== */
+        .product-admin-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .product-admin-image {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 62px;
+            height: 62px;
+            flex-shrink: 0;
+            background: #E8EBDD;
+            border: 1px solid var(--pa-border);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+            .product-admin-image img {
+                display: block;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+        .product-admin-placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            color: var(--pa-grey);
+            font-size: 1.5rem;
+        }
+
+        .product-admin-detail {
+            flex: 1;
+            min-width: 0;
+            max-width: 350px;
+        }
+
+        .product-admin-name {
+            display: block;
+            color: var(--pa-dark);
+            font-size: .85rem;
+            font-weight: 750;
+            line-height: 1.5;
+            margin-bottom: 3px;
+            overflow-wrap: anywhere;
+        }
+
+            .product-admin-name:hover {
+                color: var(--pa-brown);
+            }
+
+        .product-admin-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            color: #706D65;
+            font-size: .72rem;
+            line-height: 1.5;
+        }
+
+        .product-admin-code {
+            color: var(--pa-brown);
+            font-weight: 650;
+            white-space: nowrap;
+        }
+
+        .product-admin-meta-dot {
+            width: 3px;
+            height: 3px;
+            background: var(--pa-grey);
+            border-radius: 50%;
+        }
+
+        .product-admin-description {
+            display: -webkit-box;
+            -webkit-line-clamp: 1;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            color: var(--pa-grey);
+            font-size: .72rem;
+            line-height: 1.5;
+            margin-top: 4px;
+            overflow-wrap: anywhere;
+        }
+
+        /* ==================== GIÁ BÁN ==================== */
+        .product-admin-price {
+            color: var(--pa-brown);
+            font-size: .87rem;
+            font-weight: 800;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ==================== SẢN PHẨM NỔI BẬT ==================== */
+        .product-admin-featured {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 8px;
+            background: #F6EAC0;
+            color: #937022;
+            border-radius: 6px;
+            font-size: .71rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .product-admin-normal {
+            color: var(--pa-grey);
+            font-size: .75rem;
+        }
+
+        /* ==================== TRẠNG THÁI BÁN HÀNG ==================== */
+        .product-admin-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 9px;
+            border-radius: 6px;
+            font-size: .73rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .product-admin-status-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .product-admin-selling {
+            background: #DBEBDD;
+            color: #37694B;
+        }
+
+        .product-admin-stopped {
+            background: #E9E7E1;
+            color: #706D65;
+        }
+
+        /* ==================== CÁC NÚT THAO TÁC ==================== */
+        .product-admin-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 7px;
+        }
+
+            .product-admin-actions form {
+                margin: 0;
+            }
+
+        .product-admin-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 35px;
+            height: 35px;
+            flex-shrink: 0;
+            padding: 0;
+            background: #FFFFFF;
+            border: 1px solid var(--pa-border);
+            border-radius: 7px;
+            font-size: .85rem;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background .2s, color .2s, border-color .2s;
+        }
+
+        .product-admin-edit {
+            color: var(--pa-brown);
+            border-color: #C7CFBE;
+        }
+
+            .product-admin-edit:hover {
+                background: var(--pa-cream);
+                color: var(--pa-dark);
+                border-color: var(--pa-sage);
+            }
+
+        .product-admin-hide {
+            color: #B45C50;
+            border-color: #E3C1BA;
+        }
+
+            .product-admin-hide:hover {
+                background: var(--pa-accent);
+                color: #FFFFFF;
+                border-color: var(--pa-accent);
+            }
+
+        .product-admin-show {
+            color: #52734C;
+            border-color: #C0D3BC;
+        }
+
+            .product-admin-show:hover {
+                background: #859D7D;
+                color: #FFFFFF;
+                border-color: #859D7D;
+            }
+
+        .product-admin-action:focus-visible,
+        .product-admin-tab:focus-visible,
+        .product-admin-add:focus-visible {
+            outline: 2px solid var(--pa-brown);
+            outline-offset: 3px;
+        }
+
+        /* ==================== PHẦN CUỐI DANH SÁCH ==================== */
+        .product-admin-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 12px 18px;
+            background: #FBFAF3;
+            border-top: 1px solid var(--pa-border);
+            color: #706D65;
+            font-size: .78rem;
+        }
+
+            .product-admin-footer strong {
+                color: var(--pa-dark);
+            }
+
+        /* ==================== KHÔNG CÓ SẢN PHẨM ==================== */
+        .product-admin-empty {
+            padding: 40px 15px;
+            text-align: center;
+            color: #706D65;
+        }
+
+        .product-admin-empty-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 65px;
+            height: 65px;
+            margin: 0 auto 14px;
+            background: #E8EBDD;
+            color: var(--pa-grey);
+            border-radius: 50%;
+            font-size: 1.6rem;
+        }
+
+        .product-admin-empty h5 {
+            color: var(--pa-dark);
+            font-size: .95rem;
+            font-weight: 750;
+            margin-bottom: 7px;
+        }
+
+        .product-admin-empty p {
+            margin: 0;
+            font-size: .8rem;
+        }
+
+        /* ==================== HỘP THOẠI XÁC NHẬN ==================== */
+        #productStatusModal .modal-content {
+            background: #FFFDF8;
+            border: 1px solid #D9DCC9;
+            border-radius: 14px;
+        }
+
+        #productStatusModal .modal-header {
+            padding: 15px 18px;
+            background: #E4E8DB;
+            border-bottom: 1px solid #D9DCC9;
+            border-radius: 13px 13px 0 0;
+        }
+
+        #productStatusModal .modal-title {
+            color: #5A4F57;
+            font-size: .95rem;
+            font-weight: 750;
+        }
+
+        #productStatusModal .modal-body {
+            padding: 23px;
+            text-align: center;
+            color: #5A4F57;
+        }
+
+        .product-status-modal-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+        }
+
+            .product-status-modal-icon.hide-product {
+                background: #F5DDDA;
+                color: #BB705D;
+            }
+
+            .product-status-modal-icon.show-product {
+                background: #DBEBDD;
+                color: #52734C;
+            }
+
+        #productStatusName {
+            color: #98513F;
+            font-weight: 750;
+            overflow-wrap: anywhere;
+        }
+
+        #productStatusMessage {
+            color: #706D65;
+            font-size: .83rem;
+            line-height: 1.7;
+        }
+
+        #productStatusModal .modal-footer {
+            border-top: 1px solid #D9DCC9;
+            background: #FBFAF3;
+        }
+
+        .product-status-confirm {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 40px;
+            padding: 8px 16px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            color: #FFFFFF;
+            font-size: .84rem;
+            font-weight: 700;
+        }
+
+            .product-status-confirm.confirm-hide {
+                background: #BB705D;
+                border-color: #BB705D;
+            }
+
+            .product-status-confirm.confirm-show {
+                background: #859D7D;
+                border-color: #859D7D;
+            }
+
+            .product-status-confirm:hover {
+                filter: brightness(.93);
+            }
+
+            .product-status-confirm:disabled {
+                opacity: .6;
+                cursor: not-allowed;
+            }
+
+        /* ==================== LAPTOP MÀN HÌNH VỪA ==================== */
+        @@media (min-width: 992px) and (max-width: 1350px) {
+            .product-admin-table {
+                min-width: 630px;
+            }
+
+                .product-admin-table thead th,
+                .product-admin-table tbody td {
+                    padding: 10px;
+                }
+
+            .product-admin-image {
+                width: 53px;
+                height: 53px;
+            }
+
+            .product-admin-info {
+                gap: 9px;
+            }
+
+            .product-admin-detail {
+                max-width: 260px;
+            }
+
+            .product-admin-toolbar {
+                padding: 12px 14px;
+            }
+
+            .product-admin-select {
+                width: 180px;
+            }
+
+            .product-admin-action {
+                width: 32px;
+                height: 32px;
+            }
+        }
+
+        /* ==================== GIAO DIỆN TABLET ==================== */
+        @@media (max-width: 991.98px) {
+            .product-admin-title {
+                font-size: 1.3rem;
+            }
+
+            .product-admin-toolbar {
+                padding: 12px 14px;
+            }
+
+            .product-admin-table thead th,
+            .product-admin-table tbody td {
+                padding: 11px;
+            }
+
+            .product-admin-image {
+                width: 55px;
+                height: 55px;
+            }
+        }
+
+        /* ==================== GIAO DIỆN ĐIỆN THOẠI ==================== */
+        @@media (max-width: 767.98px) {
+            .product-admin-header {
+                margin-bottom: 14px;
+                gap: 10px;
+            }
+
+            .product-admin-heading {
+                gap: 9px;
+            }
+
+            .product-admin-heading-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+            }
+
+            .product-admin-title {
+                font-size: 1.18rem;
+            }
+
+            .product-admin-subtitle {
+                font-size: .75rem;
+            }
+
+            .product-admin-add {
+                min-height: 38px;
+                padding: 8px 12px;
+                font-size: .78rem;
+            }
+
+            .product-admin-panel {
+                border-radius: 11px;
+            }
+
+            .product-admin-panel-header {
+                padding: 12px;
+            }
+
+            .product-admin-panel-title {
+                font-size: .85rem;
+            }
+
+            .product-admin-toolbar {
+                padding: 11px;
+                gap: 10px;
+            }
+
+            .product-admin-tabs {
+                width: 100%;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scrollbar-width: thin;
+            }
+
+            .product-admin-tab {
+                flex-shrink: 0;
+                min-height: 36px;
+                padding: 7px 11px;
+                font-size: .76rem;
+            }
+
+            .product-admin-category-filter {
+                width: 100%;
+            }
+
+            .product-admin-select {
+                flex: 1;
+                width: auto;
+                font-size: 16px;
+            }
+
+            .product-admin-table {
+                min-width: 590px;
+                font-size: .78rem;
+            }
+
+                .product-admin-table thead th,
+                .product-admin-table tbody td {
+                    padding: 10px 9px;
+                }
+
+            .product-admin-image {
+                width: 47px;
+                height: 47px;
+                border-radius: 7px;
+            }
+
+            .product-admin-info {
+                gap: 8px;
+            }
+
+            .product-admin-name {
+                font-size: .78rem;
+            }
+
+            .product-admin-meta,
+            .product-admin-description {
+                font-size: .69rem;
+            }
+
+            .product-admin-detail {
+                max-width: 210px;
+            }
+
+            .product-admin-price {
+                font-size: .8rem;
+            }
+
+            .product-admin-actions {
+                gap: 5px;
+            }
+
+            .product-admin-action {
+                width: 34px;
+                height: 34px;
+                font-size: .8rem;
+            }
+
+            .product-admin-footer {
+                padding: 12px;
+                font-size: .73rem;
+            }
+        }
+    </style>
+}
+
+<div class="product-admin-page">
+
+    <!-- ==================== TIÊU ĐỀ TRANG ==================== -->
+    <div class="product-admin-header">
+        <div class="product-admin-heading">
+            <div class="product-admin-heading-icon">
+                <i class="fa-solid fa-glass-water"></i>
+            </div>
+            <div>
+                <h2 class="product-admin-title">Quản lý sản phẩm</h2>
+                <p class="product-admin-subtitle">
+                    Quản lý thực đơn và trạng thái bán hàng của cửa hàng.
+                </p>
+            </div>
+        </div>
+        <a href="@Url.Action("Create", "SanPhamAdmin")"
+           class="product-admin-add">
+            <i class="fa-solid fa-plus"></i>
+            Thêm sản phẩm
         </a>
     </div>
 
-    <div class="card-body">
-        <form method="get" action="@Url.Action("Index", "SanPhamAdmin")" class="row g-2 mb-3">
-            <div class="col-md-4">
-                <input type="text" name="tuKhoa" value="@Model.TuKhoa" class="form-control form-control-sm" placeholder="Tìm theo tên hoặc mô tả..." />
-            </div>
-            <div class="col-md-3">
-                <select name="maLoai" class="form-select form-select-sm">
-                    <option value="">-- Tất cả danh mục --</option>
-                    @foreach (var cat in Model.DanhMuc)
+    <!-- ==================== KHUNG DANH SÁCH SẢN PHẨM ==================== -->
+    <section class="product-admin-panel">
+        <div class="product-admin-panel-header">
+            <h5 class="product-admin-panel-title">
+                <i class="fa-solid fa-list"></i>
+                Danh sách sản phẩm
+            </h5>
+            <span class="product-admin-count">
+                <span id="productHeaderCount">@productCount</span> sản phẩm
+            </span>
+        </div>
+
+        <!-- ==================== TAB LỌC VÀ DANH MỤC ==================== -->
+        <div class="product-admin-toolbar">
+
+            <!-- Lọc theo trạng thái sản phẩm -->
+            <nav class="product-admin-tabs"
+                 aria-label="Lọc trạng thái sản phẩm">
+
+                <a href="@Url.Action("Index", "SanPhamAdmin", new
+                         {
+                             tuKhoa = Model.TuKhoa,
+                             maLoai = Model.MaLoai,
+                             trangThai = ""
+                         })"
+                   class="product-admin-tab @(string.IsNullOrEmpty(currentStatus) ? "active" : "")">
+                    <i class="fa-solid fa-layer-group"></i>
+                    Tất cả
+                </a>
+
+                <a href="@Url.Action("Index", "SanPhamAdmin", new
+                         {
+                             tuKhoa = Model.TuKhoa,
+                             maLoai = Model.MaLoai,
+                             trangThai = "dang-ban"
+                         })"
+                   class="product-admin-tab @(currentStatus == "dang-ban" ? "active" : "")">
+                    <i class="fa-regular fa-circle-check"></i>
+                    Đang bán
+                </a>
+
+                <a href="@Url.Action("Index", "SanPhamAdmin", new
+                         {
+                             tuKhoa = Model.TuKhoa,
+                             maLoai = Model.MaLoai,
+                             trangThai = "ngung-ban"
+                         })"
+                   class="product-admin-tab @(currentStatus == "ngung-ban" ? "active" : "")">
+                    <i class="fa-regular fa-eye-slash"></i>
+                    Ngừng bán
+                </a>
+            </nav>
+
+            <!-- Lọc theo danh mục sản phẩm -->
+            <form method="get"
+                  action="@Url.Action("Index", "SanPhamAdmin")"
+                  class="product-admin-category-filter"
+                  id="productCategoryFilter">
+
+                <!-- Giữ lại điều kiện lọc hiện tại -->
+                <input type="hidden"
+                       name="tuKhoa"
+                       value="@Model.TuKhoa" />
+
+                <input type="hidden"
+                       name="trangThai"
+                       value="@Model.TrangThai" />
+
+                <select name="maLoai"
+                        id="productCategorySelect"
+                        class="form-select product-admin-select"
+                        aria-label="Lọc theo danh mục">
+
+                    <option value="">
+                        Tất cả danh mục
+                    </option>
+
+                    @if (Model.DanhMuc != null)
                     {
-                        <option value="@cat.id" @(Model.MaLoai == cat.id ? "selected" : "")>
-                            @cat.name @(!cat.status ? "(Đã ẩn)" : "")
-                        </option>
+                        foreach (var cat in Model.DanhMuc)
+                        {
+                            <option value="@cat.id"
+                                    @(Model.MaLoai == cat.id ? "selected" : "")>
+                                @cat.name @(!cat.status ? "(Đã ẩn)" : "")
+                            </option>
+                        }
                     }
                 </select>
-            </div>
-            <div class="col-md-3">
-                <select name="trangThai" class="form-select form-select-sm">
-                    <option value="" @(string.IsNullOrEmpty(Model.TrangThai) ? "selected" : "")>-- Tất cả trạng thái --</option>
-                    <option value="dang-ban" @(Model.TrangThai == "dang-ban" ? "selected" : "")>Đang bán</option>
-                    <option value="ngung-ban" @(Model.TrangThai == "ngung-ban" ? "selected" : "")>Ngừng bán (Đã ẩn)</option>
-                </select>
-            </div>
-            <div class="col-md-2 d-flex gap-1">
-                <button type="submit" class="btn btn-outline-primary btn-sm flex-fill">
-                    <i class="bi bi-search"></i> Lọc
-                </button>
-                <a href="@Url.Action("Index", "SanPhamAdmin")" class="btn btn-outline-secondary btn-sm" title="Đặt lại">
-                    <i class="bi bi-arrow-counterclockwise"></i>
+
+                <noscript>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        Lọc
+                    </button>
+                </noscript>
+
+                <a href="@Url.Action("Index", "SanPhamAdmin")"
+                   class="product-admin-reset"
+                   title="Đặt lại bộ lọc"
+                   aria-label="Đặt lại bộ lọc">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </a>
+            </form>
+        </div>
+
+        <!-- Hiển thị từ khóa nếu đang lọc từ Controller -->
+        @if (!string.IsNullOrWhiteSpace(Model.TuKhoa))
+        {
+            <div class="product-admin-keyword">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                Kết quả tìm kiếm:
+                <strong>@Model.TuKhoa</strong>
+
+                <a href="@Url.Action("Index", "SanPhamAdmin", new
+                         {
+                             maLoai = Model.MaLoai,
+                             trangThai = Model.TrangThai
+                         })"
+                   class="product-admin-keyword-clear">
+                    <i class="fa-solid fa-xmark me-1"></i>
+                    Bỏ từ khóa
                 </a>
             </div>
-        </form>
+        }
 
-        @if (Model.DanhSachSanPham != null && Model.DanhSachSanPham.Any())
+        <!-- ==================== BẢNG DANH SÁCH SẢN PHẨM ==================== -->
+        @if (Model.DanhSachSanPham != null &&
+             Model.DanhSachSanPham.Any())
         {
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead class="table-light">
+            <div class="product-admin-table-wrap">
+                <table class="table product-admin-table"
+                       id="productAdminTable">
+                    <thead>
                         <tr>
-                            <th style="width: 65px;">Mã</th>
-                            <th style="width: 80px;">Ảnh</th>
-                            <th>Tên sản phẩm</th>
-                            <th>Danh mục</th>
-                            <th style="width: 130px;">Giá bán</th>
-                            <th style="width: 120px;">Nổi bật</th>
-                            <th style="width: 130px;">Trạng thái</th>
-                            <th style="width: 210px;" class="text-end">Thao tác</th>
+                            <th style="width:44%;">Sản phẩm</th>
+                            <th style="width:16%;">Giá bán</th>
+                            <th style="width:14%;">Nổi bật</th>
+                            <th style="width:15%;">Trạng thái</th>
+                            <th style="width:11%;" class="text-end">
+                                Thao tác
+                            </th>
                         </tr>
                     </thead>
+
                     <tbody>
                         @foreach (var item in Model.DanhSachSanPham)
                         {
-                            <tr>
-                                <td class="fw-semibold">#@item.id</td>
+                            string categoryName = item.categories != null
+                                ? item.categories.name
+                                : "Chưa phân loại";
+
+                            string statusText = item.status
+                                ? "Đang bán"
+                                : "Ngừng bán";
+
+                            <tr class="product-admin-row"
+                                data-product-id="@item.id"
+                                data-product-name="@item.name"
+                                data-category="@categoryName"
+                                data-status="@statusText">
+
+                                <!-- ==================== THÔNG TIN SẢN PHẨM ==================== -->
                                 <td>
-                                    <img src="@ProductImageHelper.ResolveUrl(Url, item.image)"
-                                         alt="@item.name"
-                                         class="rounded border object-fit-cover"
-                                         style="width: 56px; height: 56px;" />
+                                    <div class="product-admin-info">
+
+                                        <!-- Ảnh sản phẩm -->
+                                        <div class="product-admin-image">
+                                            @if (ProductImageHelper.HasValidImage(item.image))
+                                            {
+                                                <img src="@ProductImageHelper.ResolveUrl(Url, item.image)"
+                                                     alt="@item.name"
+                                                     loading="lazy"
+                                                     onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';" />
+
+                                                <div class="product-admin-placeholder"
+                                                     style="display:none;">
+                                                    <i class="fa-solid fa-glass-water"></i>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="product-admin-placeholder">
+                                                    <i class="fa-solid fa-glass-water"></i>
+                                                </div>
+                                            }
+                                        </div>
+
+                                        <!-- Tên, mã, danh mục và mô tả -->
+                                        <div class="product-admin-detail">
+                                            <a href="@Url.Action("Edit", "SanPhamAdmin", new { id = item.id })"
+                                               class="product-admin-name"
+                                               title="@item.name">
+                                                @item.name
+                                            </a>
+
+                                            <div class="product-admin-meta">
+                                                <span class="product-admin-code">
+                                                    #@item.id
+                                                </span>
+                                                <span class="product-admin-meta-dot"></span>
+                                                <span>
+                                                    @categoryName
+                                                </span>
+                                            </div>
+
+                                            @if (!string.IsNullOrWhiteSpace(item.description))
+                                            {
+                                                <div class="product-admin-description"
+                                                     title="@item.description">
+                                                    @item.description
+                                                </div>
+                                            }
+                                        </div>
+
+                                    </div>
                                 </td>
+
+                                <!-- ==================== GIÁ BÁN ==================== -->
                                 <td>
-                                    <div class="fw-semibold text-dark">@item.name</div>
-                                    @if (!string.IsNullOrWhiteSpace(item.description))
-                                    {
-                                        <small class="text-muted d-block text-truncate" style="max-width: 280px;">@item.description</small>
-                                    }
-                                </td>
-                                <td>
-                                    <span class="badge bg-light text-dark border">
-                                        @(item.categories != null ? item.categories.name : "Chưa phân loại")
+                                    <span class="product-admin-price">
+                                        @item.price.ToString("N0", viCulture) ₫
                                     </span>
                                 </td>
-                                <td class="fw-bold text-primary">@item.price.ToString("N0", viCulture) ₫</td>
+
+                                <!-- ==================== SẢN PHẨM NỔI BẬT ==================== -->
                                 <td>
                                     @if (item.is_featured)
                                     {
-                                        <span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>Nổi bật</span>
+                                        <span class="product-admin-featured">
+                                            <i class="fa-solid fa-star"></i>
+                                            Nổi bật
+                                        </span>
                                     }
                                     else
                                     {
-                                        <span class="text-muted small">Thường</span>
+                                        <span class="product-admin-normal">
+                                            Thường
+                                        </span>
                                     }
                                 </td>
-                                <td>
-                                    @if (item.status)
-                                    {
-                                        <span class="badge bg-success">Đang bán</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-secondary">Ngừng bán</span>
-                                    }
-                                </td>
-                                <td class="text-end">
-                                    <a href="@Url.Action("Edit", "SanPhamAdmin", new { id = item.id })" class="btn btn-sm btn-outline-primary">
-                                        <i class="bi bi-pencil-square"></i> Sửa
-                                    </a>
 
-                                    @using (Html.BeginForm("ToggleStatus", "SanPhamAdmin", new { id = item.id }, FormMethod.Post, new { @class = "d-inline" }))
-                                    {
-                                        @Html.AntiForgeryToken()
-                                        if (item.status)
+                                <!-- ==================== TRẠNG THÁI BÁN HÀNG ==================== -->
+                                <td>
+                                    <span class="product-admin-status @(item.status ? "product-admin-selling" : "product-admin-stopped")">
+                                        <span class="product-admin-status-dot"></span>
+                                        @statusText
+                                    </span>
+                                </td>
+
+                                <!-- ==================== CÁC NÚT THAO TÁC ==================== -->
+                                <td>
+                                    <div class="product-admin-actions">
+
+                                        <!-- Chỉnh sửa sản phẩm -->
+                                        <a href="@Url.Action("Edit", "SanPhamAdmin", new { id = item.id })"
+                                           class="product-admin-action product-admin-edit"
+                                           title="Chỉnh sửa sản phẩm"
+                                           aria-label="Chỉnh sửa @item.name">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </a>
+
+                                        <!-- Ẩn hoặc mở bán lại sản phẩm -->
+                                        @using (Html.BeginForm(
+                                            "ToggleStatus",
+                                            "SanPhamAdmin",
+                                            new { id = item.id },
+                                            FormMethod.Post,
+                                            new
+                                            {
+                                                @class = "product-toggle-form",
+                                                data_name = item.name,
+                                                data_status = item.status ? "selling" : "stopped"
+                                            }))
                                         {
-                                            <button type="submit" class="btn btn-sm btn-outline-danger"
-                                                    onclick="return confirm('Ẩn sản phẩm này khỏi trang bán hàng? Lịch sử đơn hàng vẫn được giữ nguyên.');">
-                                                <i class="bi bi-eye-slash"></i> Ẩn
-                                            </button>
+                                            @Html.AntiForgeryToken()
+
+                                            if (item.status)
+                                            {
+                                                <button type="submit"
+                                                        class="product-admin-action product-admin-hide"
+                                                        title="Ẩn sản phẩm"
+                                                        aria-label="Ẩn @item.name">
+                                                    <i class="fa-regular fa-eye-slash"></i>
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="submit"
+                                                        class="product-admin-action product-admin-show"
+                                                        title="Mở bán lại"
+                                                        aria-label="Mở bán lại @item.name">
+                                                    <i class="fa-regular fa-eye"></i>
+                                                </button>
+                                            }
                                         }
-                                        else
-                                        {
-                                            <button type="submit" class="btn btn-sm btn-outline-success"
-                                                    onclick="return confirm('Mở bán lại sản phẩm này?');">
-                                                <i class="bi bi-eye"></i> Mở bán lại
-                                            </button>
-                                        }
-                                    }
+                                    </div>
                                 </td>
                             </tr>
                         }
@@ -141,12 +1191,273 @@
                 </table>
             </div>
         }
-        else
-        {
-            <div class="alert alert-light border text-center py-4 mb-0">
-                <i class="bi bi-inbox fs-3 text-muted d-block mb-2"></i>
-                <span class="text-muted">Chưa có sản phẩm nào phù hợp với điều kiện lọc.</span>
+
+        <!-- ==================== KHÔNG CÓ DỮ LIỆU ==================== -->
+        <div id="productAdminEmpty"
+             class="product-admin-empty @(productCount > 0 ? "d-none" : "")">
+            <div class="product-admin-empty-icon">
+                <i class="fa-solid fa-box-open"></i>
             </div>
-        }
+            <h5>Không tìm thấy sản phẩm</h5>
+            <p>Không có sản phẩm phù hợp với điều kiện lọc hiện tại.</p>
+            <a href="@Url.Action("Index", "SanPhamAdmin")"
+               class="btn btn-outline-secondary btn-sm mt-3">
+                <i class="fa-solid fa-rotate-right me-1"></i>
+                Đặt lại bộ lọc
+            </a>
+        </div>
+
+        <!-- ==================== PHẦN CUỐI DANH SÁCH ==================== -->
+        <div class="product-admin-footer">
+            <span>
+                Hiển thị
+                <strong id="productVisibleCount">@productCount</strong>
+                trên
+                <strong>@productCount</strong>
+                sản phẩm trong danh sách
+            </span>
+            <span>
+                <i class="fa-solid fa-circle-info me-1"></i>
+                Ẩn sản phẩm không làm mất lịch sử đơn hàng
+            </span>
+        </div>
+    </section>
+</div>
+
+<!-- ==================== HỘP THOẠI XÁC NHẬN ĐỔI TRẠNG THÁI ==================== -->
+<div class="modal fade"
+     id="productStatusModal"
+     tabindex="-1"
+     aria-labelledby="productStatusTitle"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <!-- Tiêu đề hộp thoại -->
+            <div class="modal-header">
+                <h5 class="modal-title" id="productStatusTitle">
+                    Xác nhận thay đổi trạng thái
+                </h5>
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng">
+                </button>
+            </div>
+
+            <!-- Nội dung hộp thoại -->
+            <div class="modal-body">
+                <div id="productStatusIconBox"
+                     class="product-status-modal-icon hide-product">
+                    <i id="productStatusIcon"
+                       class="fa-regular fa-eye-slash"></i>
+                </div>
+
+                <p id="productStatusQuestion"
+                   class="mb-2 fw-semibold">
+                    Bạn có muốn ẩn sản phẩm này không?
+                </p>
+
+                <div id="productStatusName" class="mb-3"></div>
+
+                <p id="productStatusMessage" class="mb-0">
+                    Sản phẩm sẽ không hiển thị trên trang bán hàng.
+                    Lịch sử đơn hàng vẫn được giữ nguyên.
+                </p>
+            </div>
+
+            <!-- Các nút xác nhận -->
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-dismiss="modal">
+                    Hủy bỏ
+                </button>
+                <button type="button"
+                        id="productConfirmStatus"
+                        class="product-status-confirm confirm-hide">
+                    <i class="fa-regular fa-eye-slash"></i>
+                    Xác nhận ẩn
+                </button>
+            </div>
+
+        </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            "use strict";
+
+            /* ==================== TỰ ĐỘNG LỌC THEO DANH MỤC ==================== */
+            var categorySelect = document.getElementById("productCategorySelect");
+            var categoryForm = document.getElementById("productCategoryFilter");
+
+            if (categorySelect && categoryForm) {
+                categorySelect.addEventListener("change", function () {
+                    categoryForm.submit();
+                });
+            }
+
+            /* ==================== CẬP NHẬT SỐ SẢN PHẨM HIỂN THỊ ==================== */
+            var productRows = document.querySelectorAll(".product-admin-row");
+            var visibleCount = document.getElementById("productVisibleCount");
+            var headerCount = document.getElementById("productHeaderCount");
+            var emptyBox = document.getElementById("productAdminEmpty");
+
+            function updateProductCount() {
+                var count = 0;
+
+                productRows.forEach(function (row) {
+                    if (!row.hidden &&
+                        window.getComputedStyle(row).display !== "none") {
+                        count++;
+                    }
+                });
+
+                if (visibleCount) {
+                    visibleCount.textContent = count;
+                }
+
+                if (headerCount) {
+                    headerCount.textContent = count;
+                }
+
+                if (emptyBox) {
+                    emptyBox.classList.toggle("d-none", count > 0);
+                }
+            }
+
+            /* Theo dõi thay đổi khi tìm kiếm từ Header Admin */
+            if (typeof MutationObserver !== "undefined") {
+                var observer = new MutationObserver(function () {
+                    updateProductCount();
+                });
+
+                productRows.forEach(function (row) {
+                    observer.observe(row, {
+                        attributes: true,
+                        attributeFilter: ["style", "class", "hidden"]
+                    });
+                });
+            }
+
+            /* ==================== HỘP THOẠI XÁC NHẬN TRẠNG THÁI ==================== */
+            var toggleForms = document.querySelectorAll(".product-toggle-form");
+            var modalElement = document.getElementById("productStatusModal");
+            var modalTitle = document.getElementById("productStatusTitle");
+            var modalQuestion = document.getElementById("productStatusQuestion");
+            var modalName = document.getElementById("productStatusName");
+            var modalMessage = document.getElementById("productStatusMessage");
+            var modalIcon = document.getElementById("productStatusIcon");
+            var modalIconBox = document.getElementById("productStatusIconBox");
+            var confirmButton = document.getElementById("productConfirmStatus");
+            var selectedForm = null;
+
+            /* Mở hộp thoại khi người dùng đổi trạng thái sản phẩm */
+            toggleForms.forEach(function (form) {
+                form.addEventListener("submit", function (event) {
+                    event.preventDefault();
+
+                    var productName = form.getAttribute("data-name") || "";
+                    var isSelling = form.getAttribute("data-status") === "selling";
+
+                    // Dùng hộp thoại mặc định nếu Bootstrap chưa được tải
+                    if (typeof bootstrap === "undefined" || !bootstrap.Modal) {
+                        var message = isSelling
+                            ? "Ẩn sản phẩm này khỏi trang bán hàng? Lịch sử đơn hàng vẫn được giữ nguyên."
+                            : "Bạn có muốn mở bán lại sản phẩm này không?";
+
+                        if (window.confirm(message)) {
+                            form.submit();
+                        }
+
+                        return;
+                    }
+
+                    selectedForm = form;
+                    modalName.textContent = productName;
+                    confirmButton.disabled = false;
+
+                    /* Xác nhận ẩn sản phẩm */
+                    if (isSelling) {
+                        modalTitle.textContent = "Ẩn sản phẩm";
+                        modalQuestion.textContent =
+                            "Bạn có muốn ngừng bán sản phẩm này không?";
+
+                        modalMessage.textContent =
+                            "Sản phẩm sẽ được ẩn khỏi trang bán hàng. Lịch sử đơn hàng và thông tin sản phẩm vẫn được giữ nguyên.";
+
+                        modalIcon.className = "fa-regular fa-eye-slash";
+                        modalIconBox.className =
+                            "product-status-modal-icon hide-product";
+
+                        confirmButton.className =
+                            "product-status-confirm confirm-hide";
+
+                        confirmButton.innerHTML =
+                            '<i class="fa-regular fa-eye-slash"></i> Xác nhận ẩn';
+                    }
+
+                    /* Xác nhận mở bán lại sản phẩm */
+                    else {
+                        modalTitle.textContent = "Mở bán lại sản phẩm";
+
+                        modalQuestion.textContent =
+                            "Bạn có muốn mở bán lại sản phẩm này không?";
+
+                        modalMessage.textContent =
+                            "Sản phẩm sẽ được chuyển sang trạng thái đang bán.";
+
+                        modalIcon.className = "fa-regular fa-eye";
+                        modalIconBox.className =
+                            "product-status-modal-icon show-product";
+
+                        confirmButton.className =
+                            "product-status-confirm confirm-show";
+
+                        confirmButton.innerHTML =
+                            '<i class="fa-regular fa-eye"></i> Mở bán lại';
+                    }
+
+                    bootstrap.Modal
+                        .getOrCreateInstance(modalElement)
+                        .show();
+                });
+            });
+
+            /* ==================== XÁC NHẬN ĐỔI TRẠNG THÁI ==================== */
+            if (confirmButton) {
+                confirmButton.addEventListener("click", function () {
+                    if (!selectedForm) {
+                        return;
+                    }
+
+                    confirmButton.disabled = true;
+
+                    confirmButton.innerHTML =
+                        '<span class="spinner-border spinner-border-sm"></span> Đang xử lý...';
+
+                    selectedForm.submit();
+                });
+            }
+
+            /* Đặt lại trạng thái hộp thoại khi đóng */
+            if (modalElement) {
+                modalElement.addEventListener("hidden.bs.modal", function () {
+                    selectedForm = null;
+
+                    if (confirmButton) {
+                        confirmButton.disabled = false;
+                    }
+                });
+            }
+
+            /* ==================== KHỞI TẠO GIAO DIỆN ==================== */
+            updateProductCount();
+
+        })();
+    </script>
+}

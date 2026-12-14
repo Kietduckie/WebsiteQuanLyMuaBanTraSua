@@ -1,0 +1,308 @@
+@model WebApplication4.Models.FlashSaleAdminViewModel
+@using System.Linq
+@using System.Globalization
+@using System.Collections.Generic
+@using WebApplication4.Helpers
+@{
+    ViewBag.Title = "Quản lý Flash Sale";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var vi = CultureInfo.GetCultureInfo("vi-VN");
+    var selected = new HashSet<int>(Model.ProductIds ?? new int[0]);
+    var lockedIds = ViewBag.LockedProductIds as HashSet<int> ?? new HashSet<int>();
+    var activeIds = ViewBag.ActiveProductIds as HashSet<int> ?? new HashSet<int>();
+    var campaigns = Model.History.GroupBy(x => x.SaleId).ToList();
+    bool percent = Model.DiscountType != "amount";
+    var serverTime = new DateTimeOffset(Model.ServerUtc, TimeSpan.Zero).ToUnixTimeMilliseconds();
+    var storeNow = Model.ServerUtc.AddHours(7).AddMinutes(1).ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture);
+}
+@section Styles {
+    <link rel="stylesheet" href="@Url.Content("~/Content/StorefrontAdmin.css")" />
+    <style>
+        #flashSaleForm .storefront-product {
+            display: grid;
+            grid-template-columns: 20px 58px minmax(0,1fr) auto;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 9px;
+            border: 1px solid #D9DCC9;
+            border-radius: 9px;
+            margin-bottom: 7px;
+            background: #FFFDF8;
+            cursor: pointer;
+        }
+
+            #flashSaleForm .storefront-product[hidden] {
+                display: none !important;
+            }
+
+            #flashSaleForm .storefront-product:hover {
+                background: #F1F2E9;
+            }
+
+            #flashSaleForm .storefront-product:has(input:checked) {
+                background: #F6EAC0;
+                border-color: #E7C669;
+            }
+
+            #flashSaleForm .storefront-product input {
+                margin: 0;
+            }
+
+        #flashSaleForm .sale-product-image {
+            width: 58px;
+            height: 58px;
+            object-fit: cover;
+            border-radius: 7px;
+            background: #E9EBDD;
+            display: block;
+        }
+
+        #flashSaleForm .sale-product-info {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+            #flashSaleForm .sale-product-info strong {
+                display: block;
+                font-size: .88rem;
+            }
+
+            #flashSaleForm .sale-product-info small {
+                display: block;
+                font-size: .74rem;
+            }
+
+        #flashSaleForm .storefront-product .mt-admin-money {
+            font-size: .82rem;
+            white-space: nowrap;
+        }
+
+        #flashSaleForm .storefront-picker-scroll {
+            max-height: 430px;
+            overflow-y: auto;
+        }
+
+        #flashSaleForm .sale-locked {
+            background: #F1F2E9;
+            cursor: not-allowed;
+        }
+
+            #flashSaleForm .sale-locked:hover {
+                background: #F1F2E9;
+            }
+
+        #flashSaleForm .sale-lock-note {
+            color: #98513F;
+            font-weight: 700;
+        }
+
+        .sale-cancel-btn {
+            border: 1px solid #BB705D;
+            color: #98513F;
+            background: #FFFDF8;
+            border-radius: 7px;
+            padding: 7px 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .sale-cancel-btn:hover {
+                background: #98513F;
+                color: white;
+            }
+
+        @@media(max-width:575.98px) {
+            #flashSaleForm .storefront-product {
+                grid-template-columns: 18px 48px minmax(0,1fr);
+                gap: 7px;
+            }
+
+            #flashSaleForm .sale-product-image {
+                width: 48px;
+                height: 48px;
+                grid-row: span 2;
+            }
+
+            #flashSaleForm .storefront-product .mt-admin-money {
+                grid-column: 3;
+            }
+        }
+    </style>
+}
+<div class="mt-admin" data-sale-clock="@serverTime">
+    <div class="mt-admin-head">
+        <div class="mt-admin-heading">
+            <span class="mt-admin-head-icon"><i class="fa-solid fa-bolt" aria-hidden="true"></i></span>
+            <div><h1>Quản lý Flash Sale</h1><p>Lập lịch giảm giá món trên trang chủ</p></div>
+        </div>
+    </div>
+    @if (TempData["FlashSaleSuccess"] is string success)
+    {
+        <p class="alert alert-success" role="status">@success</p>
+    }
+    @if (TempData["FlashSaleError"] is string error)
+    {
+        <p class="alert alert-danger" role="alert">@error</p>
+    }
+    <section class="mt-admin-panel">
+        <div class="mt-admin-panel-head"><h2><i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>Thiết lập Flash Sale</h2></div>
+        @using (Html.BeginForm("TaoFlashSale", "FlashSaleAdmin", FormMethod.Post, new { @class = "mt-admin-body", id = "flashSaleForm" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.ValidationSummary(false, "", new { @class = "alert alert-danger", role = "alert" })
+            <div class="mt-admin-grid">
+                <div>
+                    <label class="form-label" for="Name">Tên chương trình</label>
+                    @Html.TextBoxFor(m => m.Name, new { @class = "form-control", maxlength = 120, placeholder = "Flash Sale" })
+                </div>
+                <div>
+                    <label class="form-label" for="DiscountType">Loại giảm giá</label>
+                    @Html.DropDownListFor(m => m.DiscountType, new[] {
+                        new SelectListItem { Value = "percent", Text = "Theo phần trăm (%)" },
+                        new SelectListItem { Value = "amount", Text = "Số tiền cố định (VND)" }
+                    }, new { @class = "form-select" })
+                </div>
+                <div>
+                    <label class="form-label" for="DiscountValue">Mức giảm</label>
+                    @Html.TextBoxFor(m => m.DiscountValue, new { @class = "form-control", type = "number", min = percent ? "0.01" : "1", max = percent ? "100" : null, step = percent ? "0.01" : "1", required = "required" })
+                </div>
+                <div>
+                    <label class="form-label" for="StartsAt">Bắt đầu (giờ Việt Nam)</label>
+                    @Html.OChonNgay("StartsAt", Model.StartsAt, new { @class = "form-control", min = storeNow }, coGio: true)
+                    <label class="form-check mt-2 mb-0">
+                        @Html.CheckBoxFor(m => m.StartNow, new { @class = "form-check-input" })
+                        <span class="form-check-label">Bắt đầu ngay khi lưu</span>
+                    </label>
+                </div>
+                <div>
+                    <label class="form-label" for="EndsAt">Kết thúc (giờ Việt Nam)</label>
+                    @Html.OChonNgay("EndsAt", Model.EndsAt, new { @class = "form-control", min = storeNow, required = "required" }, coGio: true)
+                </div>
+            </div>
+            <div class="mt-admin-grid mt-admin-grid-two mt-3">
+                <fieldset class="storefront-picker">
+                    <legend>Chọn món áp dụng</legend>
+                    <p class="form-text">Món đang Flash Sale hoặc đã lên lịch sẽ bị khóa cho đến khi kết thúc hoặc được hủy. Tải lại trang để cập nhật danh sách.</p>
+                    <label class="visually-hidden" for="saleProductSearch">Tìm món trong danh sách</label>
+                    <input class="form-control mb-2" type="search" id="saleProductSearch" placeholder="Tìm tên món hoặc danh mục…" />
+                    <div class="storefront-picker-scroll">
+                        @foreach (var product in Model.Products)
+                        {
+                            string category = product.categories?.name ?? "";
+                            string imageUrl = ProductImageHelper.HasValidImage(product.image)
+                                ? ProductImageHelper.ResolveUrl(Url, product.image)
+                                : Url.Content("~/Images/default-tea.png");
+                            bool locked = lockedIds.Contains(product.id);
+                            <label class="storefront-product @(locked ? "sale-locked" : "")" data-sale-product>
+                                <input class="form-check-input" type="checkbox" name="ProductIds" value="@product.id" checked="@(!locked && selected.Contains(product.id))" disabled="@locked"
+                                       data-name="@product.name" data-category="@category" data-price="@product.price.ToString(CultureInfo.InvariantCulture)" />
+                                <img class="sale-product-image" src="@imageUrl" alt="@product.name" loading="lazy" data-fallback="@Url.Content("~/Images/default-tea.png")" onerror="this.onerror=null;this.src=this.getAttribute('data-fallback');" />
+                                <span class="sale-product-info">
+                                    <strong>@product.name</strong><small class="mt-admin-meta">@category @(!product.status || product.categories?.status != true ? "· Ngừng bán" : "")</small>
+                                    @if (locked)
+                                    {
+                                        <small class="sale-lock-note"><i class="fa-solid fa-lock" aria-hidden="true"></i> @(activeIds.Contains(product.id) ? "Đang Flash Sale" : "Đã lên lịch Flash Sale")</small>
+                                    }
+                                </span>
+                                <span class="mt-admin-money">@product.price.ToString("N0", vi) ₫</span>
+                            </label>
+                        }
+                        <p class="mt-admin-muted mt-2 mb-0" id="saleProductEmpty" hidden="@Model.Products.Any()">Không tìm thấy món.</p>
+                    </div>
+                </fieldset>
+                <section class="storefront-picker" aria-labelledby="salePreviewHeading">
+                    <h3 id="salePreviewHeading">Xem giá sau giảm</h3>
+                    <p class="form-text">Áp dụng cho giá món gốc. Phụ thu size và topping tính riêng.</p>
+                    <p class="mt-admin-muted" id="salePreviewEmpty">Chọn món để xem giá.</p>
+                    <ul class="storefront-picker-scroll storefront-price-preview" id="salePricePreview"></ul>
+                </section>
+            </div>
+            <div class="storefront-actions mt-3">
+                <button class="mt-admin-btn mt-admin-primary" type="submit"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Lưu Flash Sale</button>
+            </div>
+        }
+    </section>
+    <section class="mt-admin-panel">
+        <div class="mt-admin-panel-head">
+            <h2><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>Lịch sử Flash Sale</h2>
+            <span class="mt-admin-badge">@campaigns.Count chương trình</span>
+        </div>
+        @if (campaigns.Count > 0)
+        {
+            <div class="table-responsive">
+                <table class="mt-admin-table">
+                    <thead><tr><th>Chương trình</th><th>Mức giảm</th><th>Thời gian (giờ Việt Nam)</th><th>Trạng thái</th><th>Món áp dụng</th><th>Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var campaign in campaigns)
+                        {
+                            var sale = campaign.First();
+                            var starts = new DateTimeOffset(sale.StartsUtc, TimeSpan.Zero).ToUnixTimeMilliseconds();
+                            var ends = new DateTimeOffset(sale.EndsUtc, TimeSpan.Zero).ToUnixTimeMilliseconds();
+                            bool expired = sale.EndsUtc <= Model.ServerUtc;
+                            bool active = !expired && sale.StartsUtc <= Model.ServerUtc;
+                            <tr data-sale-start="@starts" data-sale-end="@ends">
+                                <td><strong>@sale.Name</strong></td>
+                                <td class="mt-admin-money">@sale.DiscountValue.ToString("0.##", vi) @(sale.DiscountType == "percent" ? "%" : "₫")</td>
+                                <td class="mt-admin-dates">
+                                    <time>@sale.StartsUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm")</time>
+                                    <span class="mt-admin-meta">đến @sale.EndsUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm")</span>
+                                </td>
+                                <td>
+                                    <span class="mt-admin-badge @(active ? "is-good" : expired ? "" : "is-wait")" data-sale-status>@(active ? "Đang diễn ra" : expired ? "Đã kết thúc" : "Sắp diễn ra")</span>
+                                    <span class="mt-admin-meta storefront-clock" data-sale-countdown></span>
+                                </td>
+                                <td>
+                                    <details>
+                                        <summary>@campaign.Count() món</summary>
+                                        <ul class="mb-0 ps-3">
+                                            @foreach (var item in campaign)
+                                            {
+                                                <li>@item.ProductName <span class="mt-admin-meta">@item.OriginalPrice.ToString("N0", vi) ₫ → @item.TinhGiaSauGiam(item.OriginalPrice).ToString("N0", vi) ₫</span></li>
+                                            }
+                                        </ul>
+                                    </details>
+                                </td>
+                                <td>
+                                    @if (!expired)
+                                    {
+                                        using (Html.BeginForm("HuyFlashSale", "FlashSaleAdmin", FormMethod.Post, new { @class = "sale-cancel-form", data_active = active ? "true" : "false" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@sale.SaleId" />
+                                            <input type="hidden" name="xacNhan" value="false" />
+                                            <button type="submit" class="sale-cancel-btn"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Hủy Flash Sale</button>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="mt-admin-meta">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="mt-admin-empty"><i class="fa-regular fa-calendar" aria-hidden="true"></i><strong>Chưa có chương trình Flash Sale</strong></div>
+        }
+    </section>
+</div>
+@section Scripts {
+    <script src="@Url.Content("~/Scripts/FlashSaleCountdown.js")"></script>
+    <script src="@Url.Content("~/Scripts/FlashSaleAdmin.js")"></script>
+    <script>
+        document.querySelectorAll('.sale-cancel-form').forEach(function (form) {
+            form.addEventListener('submit', function (event) {
+                var message = form.getAttribute('data-active') === 'true'
+                    ? 'Bạn có chắc chắn muốn kết thúc Flash Sale ngay bây giờ? Giá ưu đãi sẽ ngừng áp dụng.'
+                    : 'Bạn có chắc chắn muốn hủy lịch Flash Sale này? Lịch chưa diễn ra sẽ được gỡ bỏ.';
+                if (!window.confirm(message)) { event.preventDefault(); return; }
+                form.querySelector('[name="xacNhan"]').value = 'true';
+                form.querySelector('button[type="submit"]').disabled = true;
+            });
+        });
+    </script>
+}

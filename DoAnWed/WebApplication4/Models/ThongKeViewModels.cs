@@ -3,11 +3,10 @@ using System.Collections.Generic;
 
 namespace WebApplication4.Models
 {
-    public class ThongKeDoanhThuTheoNgayItem
+    public class DongDoanhThu
     {
-        public DateTime Ngay { get; set; }
+        public string Ky { get; set; }
         public int SoDon { get; set; }
-        public int SoDonHoanThanh { get; set; }
         public decimal DoanhThu { get; set; }
     }
 
@@ -20,8 +19,13 @@ namespace WebApplication4.Models
         public int TongSoDon { get; set; }
         public int SoDonHoanThanh { get; set; }
         public decimal TongDoanhThu { get; set; }
+        public int SoDonGhiNhan { get; set; }
+        public decimal DoanhThuTatCa { get; set; }
+        public decimal DoanhThuTuanNay { get; set; }
+        public DateTime DauTuan { get; set; }
+        public string Nhom { get; set; }
         public bool HasError { get; set; }
         public string ErrorMessage { get; set; }
-        public List<ThongKeDoanhThuTheoNgayItem> DoanhThuTheoNgay { get; set; } = new List<ThongKeDoanhThuTheoNgayItem>();
+        public List<DongDoanhThu> CacKy { get; set; } = new List<DongDoanhThu>();
     }
 }

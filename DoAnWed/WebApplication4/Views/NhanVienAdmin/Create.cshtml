@@ -1,0 +1,537 @@
+﻿@model WebApplication4.Models.AdminCreateViewModel
+
+@{
+    ViewBag.Title = "Thêm tài khoản Admin";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@section Styles {
+    <style>
+        /* ==================== BỐ CỤC CHUNG ==================== */
+        .admin-create-page {
+            width: 100%;
+            min-width: 0;
+            color: #5A4F57;
+        }
+
+        .account-form-body {
+            padding: 20px;
+        }
+
+        .account-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2,minmax(0,1fr));
+            gap: 18px;
+        }
+
+        .account-form-field {
+            min-width: 0;
+        }
+
+            .account-form-field label {
+                display: block;
+                margin-bottom: 7px;
+                color: #5A4F57;
+                font-size: .85rem;
+                font-weight: 700;
+            }
+
+            .account-form-field .form-control {
+                width: 100%;
+                height: 42px;
+                border-color: #D9DCC9;
+                border-radius: 8px;
+                color: #5A4F57;
+                font-size: .85rem;
+            }
+
+                .account-form-field .form-control:focus {
+                    border-color: #AFBAAA;
+                    box-shadow: 0 0 0 3px rgba(175,186,170,.2);
+                }
+
+                .account-form-field .form-control[readonly] {
+                    background: #F1F2E9;
+                }
+
+        /* ==================== KHÔNG VIẾT HOA HỌ TÊN ==================== */
+        .admin-create-page #Name,
+        .admin-create-page input[name="Name"] {
+            text-transform: none !important;
+        }
+
+        /* ==================== MẬT KHẨU ==================== */
+        .account-password {
+            position: relative;
+        }
+
+            .account-password .form-control {
+                padding-right: 44px;
+            }
+
+        .account-eye {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 42px;
+            height: 42px;
+            border: 0;
+            background: transparent;
+            color: #8E8C80;
+            cursor: pointer;
+        }
+
+            .account-eye:hover {
+                color: #98513F;
+            }
+
+        .account-required {
+            color: #BB705D;
+        }
+
+        .account-help {
+            display: block;
+            margin-top: 6px;
+            color: #706D65;
+            font-size: .74rem;
+        }
+
+        .account-form-full {
+            grid-column: 1 / -1;
+        }
+
+        /* ==================== TRẠNG THÁI TÀI KHOẢN ==================== */
+        .account-switch {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 13px 15px;
+            border: 1px solid #D9DCC9;
+            border-radius: 8px;
+            background: #F1F2E9;
+        }
+
+            .account-switch strong {
+                display: block;
+                color: #5A4F57;
+                font-size: .84rem;
+            }
+
+            .account-switch small {
+                color: #706D65;
+                font-size: .75rem;
+            }
+
+            .account-switch .form-check-input {
+                width: 2.5em;
+                height: 1.3em;
+                cursor: pointer;
+            }
+
+                .account-switch .form-check-input:checked {
+                    background-color: #859D7D;
+                    border-color: #859D7D;
+                }
+
+        /* ==================== LƯU Ý ==================== */
+        .account-form-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            padding: 12px 14px;
+            background: #F6EAC0;
+            color: #87621E;
+            border: 1px solid #E7C669;
+            border-radius: 8px;
+            font-size: .8rem;
+            line-height: 1.6;
+        }
+
+            .account-form-note i {
+                margin-top: 4px;
+            }
+
+        /* ==================== THÔNG BÁO LỖI ==================== */
+        .account-form-errors.validation-summary-valid {
+            display: none;
+        }
+
+        .account-form-errors.validation-summary-errors {
+            margin-bottom: 16px;
+            padding: 11px 14px;
+            background: #FAE7E3;
+            color: #A14E47;
+            border: 1px solid #EBC4BD;
+            border-radius: 7px;
+            font-size: .82rem;
+        }
+
+        .account-form-errors ul {
+            margin: 0;
+            padding-left: 18px;
+        }
+
+        .account-form-field .field-validation-error {
+            display: block;
+            margin-top: 5px;
+            color: #A14E47;
+            font-size: .76rem;
+        }
+
+        .account-form-field .input-validation-error {
+            border-color: #BB705D !important;
+        }
+
+        /* ==================== NÚT CHỨC NĂNG ==================== */
+        .account-form-actions {
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* ==================== RESPONSIVE ==================== */
+        @@media (max-width: 767.98px) {
+            .account-form-grid {
+                grid-template-columns: minmax(0,1fr);
+                gap: 14px;
+            }
+
+            .account-form-body {
+                padding: 14px;
+            }
+        }
+    </style>
+}
+
+<div class="mt-admin admin-create-page">
+    <!-- ==================== TIÊU ĐỀ ==================== -->
+    <header class="mt-admin-head">
+        <div class="mt-admin-heading">
+            <span class="mt-admin-head-icon">
+                <i class="fa-solid fa-user-plus"></i>
+            </span>
+            <div>
+                <h1>Thêm tài khoản Admin</h1>
+                <p>Tạo tài khoản mới có quyền truy cập hệ thống quản trị.</p>
+            </div>
+        </div>
+        <a href="@Url.Action("Index", "NhanVienAdmin")"
+           class="mt-admin-btn">
+            <i class="fa-solid fa-arrow-left"></i>
+            Quay lại
+        </a>
+    </header>
+
+    <!-- ==================== FORM THÊM TÀI KHOẢN ==================== -->
+    <section class="mt-admin-panel">
+        <div class="mt-admin-panel-head">
+            <h2>
+                <i class="fa-solid fa-address-card"></i>
+                Thông tin tài khoản
+            </h2>
+        </div>
+
+        @using (Html.BeginForm("Create", "NhanVienAdmin", FormMethod.Post,
+            new { id = "createAdminForm", autocomplete = "off" }))
+        {
+            @Html.AntiForgeryToken()
+
+            <div class="account-form-body">
+                @Html.ValidationSummary(true, "", new
+                {
+                    @class = "account-form-errors"
+                })
+
+                <div class="account-form-grid">
+                    <!-- Họ và tên -->
+                    <div class="account-form-field">
+                        <label for="Name">
+                            Họ và tên
+                            <span class="account-required">*</span>
+                        </label>
+                        @Html.TextBoxFor(m => m.Name, new
+                        {
+                            @class = "form-control",
+                            placeholder = "Nhập họ và tên",
+                            maxlength = "100",
+                            required = "required",
+                            autocomplete = "name",
+                            style = "text-transform:none !important;"
+                        })
+                        @Html.ValidationMessageFor(m => m.Name)
+                    </div>
+
+                    <!-- Số điện thoại -->
+                    <div class="account-form-field">
+                        <label for="Phone">Số điện thoại</label>
+                        @Html.TextBoxFor(m => m.Phone, new
+                        {
+                            @class = "form-control",
+                            placeholder = "Nhập số điện thoại",
+                            maxlength = "10",
+                            pattern = "0[0-9]{9}",
+                            inputmode = "numeric",
+                            autocomplete = "tel",
+                            type = "tel"
+                        })
+                        @Html.ValidationMessageFor(m => m.Phone)
+                    </div>
+
+                    <!-- Email đăng nhập -->
+                    <div class="account-form-field">
+                        <label for="Email">
+                            Email đăng nhập
+                            <span class="account-required">*</span>
+                        </label>
+                        @Html.TextBoxFor(m => m.Email, new
+                        {
+                            @class = "form-control",
+                            type = "email",
+                            placeholder = "Nhập địa chỉ email",
+                            maxlength = "150",
+                            required = "required",
+                            autocomplete = "off"
+                        })
+                        @Html.ValidationMessageFor(m => m.Email)
+                    </div>
+
+                    <!-- Vai trò cố định -->
+                    <div class="account-form-field">
+                        <label for="AdminRole">Vai trò tài khoản</label>
+                        <input type="text"
+                               id="AdminRole"
+                               class="form-control"
+                               value="Quản trị viên (Admin)"
+                               readonly />
+                    </div>
+
+                    <!-- Mật khẩu -->
+                    <div class="account-form-field">
+                        <label for="Password">
+                            Mật khẩu
+                            <span class="account-required">*</span>
+                        </label>
+                        <div class="account-password">
+                            @Html.PasswordFor(m => m.Password, new
+                            {
+                                @class = "form-control",
+                                placeholder = "Nhập mật khẩu",
+                                minlength = "8",
+                                maxlength = "128",
+                                required = "required",
+                                autocomplete = "new-password"
+                            })
+                            <button type="button"
+                                    class="account-eye"
+                                    data-password="Password"
+                                    aria-label="Hiện hoặc ẩn mật khẩu"
+                                    aria-pressed="false">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                        <small class="account-help">
+                            Mật khẩu tối thiểu 8 ký tự.
+                        </small>
+                        @Html.ValidationMessageFor(m => m.Password)
+                    </div>
+
+                    <!-- Xác nhận mật khẩu -->
+                    <div class="account-form-field">
+                        <label for="ConfirmPassword">
+                            Xác nhận mật khẩu
+                            <span class="account-required">*</span>
+                        </label>
+                        <div class="account-password">
+                            @Html.PasswordFor(m => m.ConfirmPassword, new
+                            {
+                                @class = "form-control",
+                                placeholder = "Nhập lại mật khẩu",
+                                minlength = "8",
+                                maxlength = "128",
+                                required = "required",
+                                autocomplete = "new-password"
+                            })
+                            <button type="button"
+                                    class="account-eye"
+                                    data-password="ConfirmPassword"
+                                    aria-label="Hiện hoặc ẩn mật khẩu xác nhận"
+                                    aria-pressed="false">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                        @Html.ValidationMessageFor(m => m.ConfirmPassword)
+                    </div>
+
+                    <!-- ==================== TRẠNG THÁI KÍCH HOẠT ==================== -->
+                    <div class="account-form-full">
+                        <div class="account-switch">
+                            <div>
+                                <strong>Kích hoạt tài khoản</strong>
+                                <small>
+                                    Cho phép quản trị viên mới đăng nhập ngay sau khi tạo.
+                                </small>
+                            </div>
+                            <div class="form-check form-switch mb-0">
+                                @Html.CheckBoxFor(m => m.Status, new
+                                {
+                                    @class = "form-check-input",
+                                    role = "switch",
+                                    aria_label = "Kích hoạt tài khoản"
+                                })
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==================== LƯU Ý ==================== -->
+                    <div class="account-form-full account-form-note">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span>
+                            Tài khoản được tạo sẽ có quyền quản trị hệ thống.
+                            Chỉ cấp tài khoản cho người được phép quản lý cửa hàng.
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== NÚT CHỨC NĂNG ==================== -->
+            <div class="mt-admin-foot account-form-actions">
+                <a href="@Url.Action("Index", "NhanVienAdmin")"
+                   class="mt-admin-btn">
+                    <i class="fa-solid fa-xmark"></i>
+                    Hủy
+                </a>
+                <button type="submit"
+                        id="createAdminButton"
+                        class="mt-admin-btn mt-admin-primary">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    Tạo tài khoản
+                </button>
+            </div>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            "use strict";
+
+            var form = document.getElementById("createAdminForm");
+            var name = document.getElementById("Name");
+            var phone = document.getElementById("Phone");
+            var password = document.getElementById("Password");
+            var confirmPassword = document.getElementById("ConfirmPassword");
+            var submitButton = document.getElementById("createAdminButton");
+
+            if (!form || !name || !phone || !password ||
+                !confirmPassword || !submitButton) {
+                return;
+            }
+
+            // ==================== GIỮ NGUYÊN HỌ TÊN ====================
+            name.style.setProperty(
+                "text-transform", "none", "important"
+            );
+
+            name.addEventListener("input", function () {
+                this.setCustomValidity("");
+            });
+
+            // ==================== HIỆN / ẨN MẬT KHẨU ====================
+            form.querySelectorAll(".account-eye").forEach(function (button) {
+                button.addEventListener("click", function () {
+                    var input = document.getElementById(
+                        button.getAttribute("data-password")
+                    );
+                    var icon = button.querySelector("i");
+
+                    if (!input || !icon) {
+                        return;
+                    }
+
+                    var show = input.type === "password";
+                    input.type = show ? "text" : "password";
+
+                    icon.className = show
+                        ? "fa-regular fa-eye-slash"
+                        : "fa-regular fa-eye";
+
+                    button.setAttribute("aria-pressed", String(show));
+                });
+            });
+
+            // ==================== KIỂM TRA SỐ ĐIỆN THOẠI ====================
+            phone.addEventListener("input", function () {
+                this.value = this.value
+                    .replace(/[^0-9]/g, "")
+                    .slice(0, 10);
+            });
+
+            // ==================== KIỂM TRA MẬT KHẨU ====================
+            function validatePassword() {
+                password.setCustomValidity("");
+                confirmPassword.setCustomValidity("");
+
+                if (password.value.trim() === "") {
+                    password.setCustomValidity(
+                        "Vui lòng nhập mật khẩu."
+                    );
+                }
+                else if (password.value.length < 8 ||
+                    password.value.length > 128) {
+                    password.setCustomValidity(
+                        "Mật khẩu phải từ 8 đến 128 ký tự."
+                    );
+                }
+
+                if (confirmPassword.value !== "" &&
+                    confirmPassword.value !== password.value) {
+                    confirmPassword.setCustomValidity(
+                        "Mật khẩu xác nhận không khớp."
+                    );
+                }
+
+                return password.validity.valid &&
+                    confirmPassword.validity.valid;
+            }
+
+            password.addEventListener("input", validatePassword);
+            confirmPassword.addEventListener("input", validatePassword);
+
+            // ==================== KIỂM TRA FORM ====================
+            form.addEventListener("submit", function (event) {
+                // Chỉ loại bỏ khoảng trắng đầu cuối
+                name.value = name.value.trim();
+
+                name.setCustomValidity(
+                    name.value === ""
+                        ? "Họ tên không được để trống."
+                        : ""
+                );
+
+                if (!validatePassword() || !form.checkValidity()) {
+                    event.preventDefault();
+                    form.reportValidity();
+                    return;
+                }
+
+                if (event.defaultPrevented) {
+                    return;
+                }
+
+                submitButton.disabled = true;
+                submitButton.innerHTML =
+                    '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+            });
+
+            // Khôi phục nút khi quay lại trang
+            window.addEventListener("pageshow", function () {
+                submitButton.disabled = false;
+                submitButton.innerHTML =
+                    '<i class="fa-solid fa-floppy-disk"></i> Tạo tài khoản';
+            });
+        })();
+    </script>
+}

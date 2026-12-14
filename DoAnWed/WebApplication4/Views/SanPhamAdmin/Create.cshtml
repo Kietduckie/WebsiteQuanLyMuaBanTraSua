@@ -6,85 +6,1678 @@
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
 }
 
-<div class="row justify-content-center">
-    <div class="col-lg-8">
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-white py-3">
-                <h5 class="mb-0 fw-bold">
-                    <i class="bi bi-plus-circle me-2 text-primary"></i>Thêm sản phẩm mới
-                </h5>
-            </div>
-            <div class="card-body">
-                @using (Html.BeginForm("Create", "SanPhamAdmin", FormMethod.Post, new { enctype = "multipart/form-data" }))
-                {
-                    @Html.AntiForgeryToken()
-                    @Html.ValidationSummary(true, "", new { @class = "alert alert-danger" })
+@section Styles {
+    <style>
+        /* ==================== BẢNG MÀU CHỦ ĐẠO ==================== */
+        .product-create-page {
+            --pc-cream: #D9DCC9;
+            --pc-yellow: #E7C669;
+            --pc-sage: #AFBAAA;
+            --pc-grey: #8E8C80;
+            --pc-accent: #BB705D;
+            --pc-dark: #5A4F57;
+            --pc-brown: #98513F;
+            --pc-card: #FFFDF8;
+            --pc-border: #D9DCC9;
+            --pc-shadow: rgba(90,79,87,.07);
+            width: 100%;
+            min-width: 0;
+            color: var(--pc-dark);
+        }
 
-                    <div class="row g-3">
-                        <div class="col-md-8">
-                            <label class="form-label fw-semibold">Tên sản phẩm <span class="text-danger">*</span></label>
-                            @Html.TextBoxFor(m => m.name, new { @class = "form-control", maxlength = "150", placeholder = "Ví dụ: Trà sữa ô long kem cheese", required = "required" })
-                            @Html.ValidationMessageFor(m => m.name, "", new { @class = "text-danger small" })
-                        </div>
+        /* ==================== TIÊU ĐỀ TRANG ==================== */
+        .product-create-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
 
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold">Danh mục <span class="text-danger">*</span></label>
-                            @Html.DropDownListFor(m => m.category_id, (SelectList)ViewBag.CategoryList, "-- Chọn danh mục --", new { @class = "form-select", required = "required" })
-                            @Html.ValidationMessageFor(m => m.category_id, "", new { @class = "text-danger small" })
-                        </div>
+        .product-create-heading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
 
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">Giá bán (VNĐ) <span class="text-danger">*</span></label>
-                            <input type="number" name="price" id="price" class="form-control" min="0" step="any"
-                                   value="@Model.price.ToString("0.##", CultureInfo.InvariantCulture)" required />
-                            @Html.ValidationMessageFor(m => m.price, "", new { @class = "text-danger small" })
-                        </div>
+        .product-create-heading-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+            flex-shrink: 0;
+            background: var(--pc-sage);
+            color: var(--pc-dark);
+            border-radius: 10px;
+            font-size: 1.2rem;
+        }
 
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">Ảnh sản phẩm (tùy chọn)</label>
-                            <input type="file" name="ImageFile" id="ImageFile" class="form-control" accept=".jpg,.jpeg,.png,.gif,.webp" />
-                            <div class="form-text">Chấp nhận JPG, JPEG, PNG, GIF, WEBP (tối đa 5 MB). Nếu bỏ trống sẽ dùng ảnh mặc định.</div>
-                            @Html.ValidationMessage("ImageFile", "", new { @class = "text-danger small" })
-                        </div>
+        .product-create-title {
+            margin: 0 0 4px;
+            color: var(--pc-dark);
+            font-size: 1.4rem;
+            font-weight: 800;
+        }
 
-                        <div class="col-12">
-                            <label class="form-label fw-semibold">Mô tả (tối đa 500 ký tự)</label>
-                            @Html.TextAreaFor(m => m.description, new { @class = "form-control", rows = "3", maxlength = "500", placeholder = "Mô tả hương vị, thành phần..." })
-                            @Html.ValidationMessageFor(m => m.description, "", new { @class = "text-danger small" })
-                        </div>
+        .product-create-subtitle {
+            margin: 0;
+            color: #706D65;
+            font-size: .82rem;
+            line-height: 1.5;
+        }
 
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold d-block">Trạng thái bán</label>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" name="status" id="statusActive" value="true" @(Model.status ? "checked" : "") />
-                                <label class="form-check-label" for="statusActive">Đang bán</label>
-                            </div>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" name="status" id="statusInactive" value="false" @(!Model.status ? "checked" : "") />
-                                <label class="form-check-label" for="statusInactive">Ngừng bán (Ẩn)</label>
-                            </div>
-                        </div>
+        /* ==================== KHUNG THÔNG TIN SẢN PHẨM ==================== */
+        .product-create-panel {
+            width: 100%;
+            min-width: 0;
+            margin-bottom: 18px;
+            background: var(--pc-card);
+            border: 1px solid var(--pc-border);
+            border-radius: 13px;
+            box-shadow: 0 3px 12px var(--pc-shadow);
+            overflow: hidden;
+        }
 
-                        <div class="col-md-6 d-flex align-items-end">
-                            <div class="form-check">
-                                @Html.CheckBoxFor(m => m.is_featured, new { @class = "form-check-input", id = "isFeaturedCheck" })
-                                <label class="form-check-label fw-semibold" for="isFeaturedCheck">
-                                    Sản phẩm nổi bật (Best seller / Hot)
-                                </label>
-                            </div>
-                        </div>
-                    </div>
+        .product-create-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 13px 20px;
+            background: #E4E8DB;
+            border-bottom: 1px solid var(--pc-border);
+        }
 
-                    <hr class="my-4" />
+        .product-create-panel-title {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0;
+            color: var(--pc-dark);
+            font-size: .95rem;
+            font-weight: 750;
+        }
 
-                    <div class="d-flex justify-content-end gap-2">
-                        <a href="@Url.Action("Index", "SanPhamAdmin")" class="btn btn-secondary">Quay lại</a>
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-save"></i> Lưu sản phẩm
-                        </button>
-                    </div>
+            .product-create-panel-title i {
+                color: var(--pc-brown);
+            }
+
+        .product-create-required-note {
+            color: #706D65;
+            font-size: .73rem;
+        }
+
+        .product-create-body {
+            padding: 20px;
+        }
+
+        /* ==================== BỐ CỤC HAI CỘT ==================== */
+        .product-create-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+            align-items: start;
+            gap: 24px;
+        }
+
+        .product-create-info {
+            min-width: 0;
+        }
+
+        .product-create-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        .product-create-group {
+            min-width: 0;
+            margin: 0;
+        }
+
+        .product-create-full {
+            grid-column: 1 / -1;
+        }
+
+        /* ==================== CÁC TRƯỜNG NHẬP LIỆU ==================== */
+        .product-create-label {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-bottom: 7px;
+            color: var(--pc-dark);
+            font-size: .86rem;
+            font-weight: 700;
+        }
+
+            .product-create-label i {
+                width: 16px;
+                color: var(--pc-brown);
+                text-align: center;
+                font-size: .85rem;
+            }
+
+        .product-create-required {
+            color: #B45C50;
+            font-weight: 750;
+        }
+
+        .product-create-optional {
+            color: #8E8C80;
+            font-size: .72rem;
+            font-weight: 400;
+        }
+
+        .product-create-input,
+        .product-create-select,
+        .product-create-textarea {
+            display: block;
+            box-sizing: border-box;
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            padding: 9px 12px;
+            background-color: #FFFFFF;
+            color: var(--pc-dark);
+            border: 1px solid var(--pc-border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: .88rem;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        .product-create-input,
+        .product-create-select {
+            height: 42px;
+        }
+
+        .product-create-select {
+            padding-right: 32px;
+            cursor: pointer;
+        }
+
+        .product-create-textarea {
+            min-height: 105px;
+            line-height: 1.6;
+            resize: vertical;
+        }
+
+            .product-create-input:focus,
+            .product-create-select:focus,
+            .product-create-textarea:focus {
+                background-color: #FFFFFF;
+                color: var(--pc-dark);
+                border-color: var(--pc-sage);
+                box-shadow: 0 0 0 3px rgba(175,186,170,.22);
+            }
+
+            .product-create-input::placeholder,
+            .product-create-textarea::placeholder {
+                color: var(--pc-grey);
+                font-size: .83rem;
+            }
+
+        /* ==================== Ô NHẬP GIÁ BÁN ==================== */
+        .product-price-wrap {
+            position: relative;
+        }
+
+            .product-price-wrap input {
+                padding-right: 54px;
+            }
+
+        .product-price-currency {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--pc-grey);
+            font-size: .75rem;
+            font-weight: 650;
+            pointer-events: none;
+        }
+
+        .product-price-preview {
+            display: block;
+            margin-top: 5px;
+            color: var(--pc-brown);
+            font-size: .75rem;
+            font-weight: 650;
+        }
+
+        /* ==================== ĐẾM KÝ TỰ MÔ TẢ ==================== */
+        .product-description-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        .product-create-hint {
+            color: #706D65;
+            font-size: .73rem;
+            line-height: 1.5;
+        }
+
+        .product-character-count {
+            color: var(--pc-grey);
+            font-size: .73rem;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+            .product-character-count.is-limit {
+                color: #B45C50;
+            }
+
+        /* ==================== KHU VỰC TẢI ẢNH ==================== */
+        .product-image-section {
+            min-width: 0;
+        }
+
+        .product-image-preview {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 205px;
+            background: #F1F2E9;
+            border: 2px dashed #B7C1B0;
+            border-radius: 11px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: background .2s, border-color .2s;
+        }
+
+            .product-image-preview:hover,
+            .product-image-preview.is-dragover {
+                background: #E4E8DB;
+                border-color: #859D7D;
+            }
+
+            .product-image-preview.has-image {
+                border-style: solid;
+                background: #F7F7EF;
+            }
+
+            .product-image-preview:focus-visible {
+                outline: 2px solid var(--pc-brown);
+                outline-offset: 3px;
+            }
+
+        .product-image-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .product-image-empty-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 57px;
+            height: 57px;
+            margin-bottom: 3px;
+            background: #D9DCC9;
+            color: var(--pc-dark);
+            border-radius: 13px;
+            font-size: 1.6rem;
+        }
+
+        .product-image-empty strong {
+            color: var(--pc-dark);
+            font-size: .85rem;
+        }
+
+        .product-image-empty span {
+            color: #706D65;
+            font-size: .73rem;
+            line-height: 1.5;
+        }
+
+        #productPreviewImage {
+            display: none;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .product-image-preview.has-image #productPreviewImage {
+            display: block;
+        }
+
+        .product-image-preview.has-image .product-image-empty {
+            display: none;
+        }
+
+        .product-file-input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+
+        /* ==================== NÚT CHỌN VÀ XÓA ẢNH ==================== */
+        .product-image-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 9px;
+        }
+
+        .product-image-select-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            gap: 7px;
+            min-height: 37px;
+            padding: 8px 12px;
+            background: #E4E8DB;
+            color: var(--pc-dark);
+            border: 1px solid var(--pc-border);
+            border-radius: 7px;
+            font-size: .8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background .2s;
+        }
+
+            .product-image-select-btn:hover {
+                background: var(--pc-sage);
+            }
+
+        .product-image-remove-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 37px;
+            height: 37px;
+            flex-shrink: 0;
+            padding: 0;
+            background: #FFFFFF;
+            color: #B45C50;
+            border: 1px solid #E3C1BA;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+            .product-image-remove-btn:hover {
+                background: #BB705D;
+                border-color: #BB705D;
+                color: #FFFFFF;
+            }
+
+        .product-image-filename {
+            display: block;
+            color: var(--pc-brown);
+            font-size: .73rem;
+            font-weight: 600;
+            margin-top: 7px;
+            overflow-wrap: anywhere;
+        }
+
+        .product-image-hint {
+            margin: 7px 0 0;
+            color: #706D65;
+            font-size: .72rem;
+            line-height: 1.6;
+        }
+
+        /* ==================== TRẠNG THÁI BÁN VÀ NỔI BẬT ==================== */
+        .product-create-settings {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 13px;
+            margin-top: 17px;
+        }
+
+        .product-setting-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            min-width: 0;
+            min-height: 67px;
+            padding: 12px 13px;
+            background: #F1F2E9;
+            border: 1px solid var(--pc-border);
+            border-radius: 9px;
+            transition: background .2s;
+        }
+
+            .product-setting-card.is-inactive {
+                background: #F3F0EB;
+            }
+
+        .product-setting-info {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            min-width: 0;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .product-setting-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 35px;
+            height: 35px;
+            flex-shrink: 0;
+            background: var(--pc-cream);
+            color: var(--pc-dark);
+            border-radius: 8px;
+            font-size: .95rem;
+        }
+
+        .product-featured-icon {
+            background: #F6EAC0;
+            color: #937022;
+        }
+
+        .product-setting-title {
+            display: block;
+            color: var(--pc-dark);
+            font-size: .83rem;
+            font-weight: 750;
+            margin-bottom: 4px;
+        }
+
+        .product-setting-description {
+            display: block;
+            color: #706D65;
+            font-size: .73rem;
+            line-height: 1.5;
+        }
+
+        .product-setting-switch {
+            display: flex;
+            align-items: center;
+            margin: 0;
+            padding: 0;
+            flex-shrink: 0;
+        }
+
+            .product-setting-switch .form-check-input {
+                width: 43px;
+                height: 24px;
+                margin: 0;
+                background-color: #C6C5BF;
+                border: 1px solid #C6C5BF;
+                border-radius: 30px;
+                cursor: pointer;
+            }
+
+                .product-setting-switch .form-check-input:checked {
+                    background-color: #859D7D;
+                    border-color: #859D7D;
                 }
+
+                .product-setting-switch .form-check-input:focus {
+                    border-color: var(--pc-sage);
+                    box-shadow: 0 0 0 3px rgba(175,186,170,.25);
+                }
+
+        /* ==================== THÔNG BÁO LỖI ==================== */
+        .product-create-page .field-validation-valid,
+        .product-create-page .validation-summary-valid {
+            display: none !important;
+        }
+
+        .product-create-validation {
+            display: block;
+            color: #B45C50;
+            font-size: .77rem;
+            margin-top: 5px;
+            line-height: 1.5;
+        }
+
+        .product-create-summary {
+            padding: 11px 15px;
+            margin-bottom: 15px;
+            background: #FAE7E3;
+            color: #A14E47;
+            border: 1px solid #EBC4BD;
+            border-radius: 8px;
+            font-size: .82rem;
+        }
+
+            .product-create-summary ul {
+                margin: 0;
+                padding-left: 18px;
+            }
+
+            .product-create-summary li {
+                line-height: 1.6;
+            }
+
+        .product-create-page .input-validation-error {
+            border-color: #BB705D;
+            background-color: #FFF9F7;
+        }
+
+            .product-create-page .input-validation-error:focus {
+                border-color: #BB705D;
+                box-shadow: 0 0 0 3px rgba(187,112,93,.15);
+            }
+
+        .product-image-error {
+            display: none;
+            padding: 9px 11px;
+            margin-top: 8px;
+            background: #FAE7E3;
+            color: #A14E47;
+            border: 1px solid #EBC4BD;
+            border-radius: 7px;
+            font-size: .75rem;
+            line-height: 1.6;
+        }
+
+            .product-image-error.is-visible {
+                display: block;
+            }
+
+        /* ==================== CÁC NÚT CHỨC NĂNG ==================== */
+        .product-create-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 13px 20px;
+            background: #FBFAF3;
+            border-top: 1px solid var(--pc-border);
+        }
+
+        .product-create-footer-note {
+            color: #706D65;
+            font-size: .75rem;
+        }
+
+        .product-create-buttons {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 9px;
+        }
+
+        .product-create-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 40px;
+            padding: 8px 17px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font-size: .84rem;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background .2s, color .2s;
+        }
+
+        .product-create-back {
+            background: #FFFFFF;
+            color: var(--pc-dark);
+            border-color: var(--pc-border);
+        }
+
+            .product-create-back:hover {
+                background: var(--pc-cream);
+                color: var(--pc-dark);
+            }
+
+        .product-create-save {
+            background: var(--pc-yellow);
+            color: var(--pc-dark);
+            border-color: var(--pc-yellow);
+        }
+
+            .product-create-save:hover {
+                background: var(--pc-brown);
+                color: #FFFFFF;
+                border-color: var(--pc-brown);
+            }
+
+        .product-create-btn:focus-visible {
+            outline: 2px solid var(--pc-brown);
+            outline-offset: 3px;
+        }
+
+        .product-create-btn:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        /* ==================== LAPTOP CÓ CHIỀU CAO NHỎ ==================== */
+        @@media (min-width: 992px) and (max-height: 850px) {
+            .product-create-header {
+                margin-bottom: 13px;
+            }
+
+            .product-create-heading-icon {
+                width: 41px;
+                height: 41px;
+            }
+
+            .product-create-title {
+                font-size: 1.3rem;
+            }
+
+            .product-create-body {
+                padding: 16px 18px;
+            }
+
+            .product-create-layout {
+                gap: 18px;
+            }
+
+            .product-create-grid {
+                gap: 13px;
+            }
+
+            .product-create-panel-header,
+            .product-create-footer {
+                padding: 11px 18px;
+            }
+
+            .product-create-textarea {
+                min-height: 88px;
+            }
+
+            .product-image-preview {
+                height: 185px;
+            }
+
+            .product-create-settings {
+                margin-top: 13px;
+            }
+
+            .product-setting-card {
+                min-height: 61px;
+                padding: 10px 12px;
+            }
+        }
+
+        /* ==================== GIAO DIỆN LAPTOP VỪA ==================== */
+        @@media (min-width: 992px) and (max-width: 1350px) {
+            .product-create-layout {
+                grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+                gap: 16px;
+            }
+
+            .product-create-grid {
+                gap: 12px;
+            }
+
+            .product-setting-card {
+                padding: 10px;
+            }
+
+            .product-setting-info {
+                gap: 8px;
+            }
+
+            .product-setting-icon {
+                width: 31px;
+                height: 31px;
+            }
+        }
+
+        /* ==================== GIAO DIỆN TABLET ==================== */
+        @@media (max-width: 991.98px) {
+            .product-create-title {
+                font-size: 1.3rem;
+            }
+
+            .product-create-body {
+                padding: 17px;
+            }
+
+            .product-create-layout {
+                gap: 17px;
+            }
+
+            .product-create-panel-header,
+            .product-create-footer {
+                padding: 13px 17px;
+            }
+        }
+
+        /* ==================== GIAO DIỆN ĐIỆN THOẠI ==================== */
+        @@media (max-width: 767.98px) {
+            .product-create-header {
+                margin-bottom: 14px;
+            }
+
+            .product-create-heading {
+                gap: 9px;
+            }
+
+            .product-create-heading-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 1.05rem;
+            }
+
+            .product-create-title {
+                font-size: 1.18rem;
+            }
+
+            .product-create-subtitle {
+                font-size: .75rem;
+            }
+
+            .product-create-panel {
+                border-radius: 11px;
+            }
+
+            .product-create-panel-header {
+                padding: 12px 14px;
+            }
+
+            .product-create-panel-title {
+                font-size: .86rem;
+            }
+
+            .product-create-required-note {
+                display: none;
+            }
+
+            .product-create-body {
+                padding: 14px;
+            }
+
+            .product-create-layout {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 16px;
+            }
+
+            .product-create-grid {
+                gap: 13px;
+            }
+
+            .product-create-input,
+            .product-create-select,
+            .product-create-textarea {
+                font-size: 16px;
+            }
+
+            .product-create-textarea {
+                min-height: 100px;
+            }
+
+            .product-image-preview {
+                height: 230px;
+            }
+
+            .product-create-settings {
+                grid-template-columns: minmax(0, 1fr);
+                margin-top: 15px;
+                gap: 10px;
+            }
+
+            .product-create-footer {
+                padding: 12px 14px;
+            }
+
+            .product-create-footer-note {
+                display: none;
+            }
+
+            .product-create-buttons {
+                width: 100%;
+            }
+
+            .product-create-btn {
+                flex: 1;
+                min-height: 42px;
+                font-size: .8rem;
+            }
+        }
+
+        @@media (max-width: 479.98px) {
+            .product-create-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .product-image-preview {
+                height: 195px;
+            }
+        }
+    </style>
+}
+
+<div class="product-create-page">
+    <!-- ==================== TIÊU ĐỀ TRANG ==================== -->
+    <div class="product-create-header">
+        <div class="product-create-heading">
+            <div class="product-create-heading-icon">
+                <i class="fa-solid fa-plus"></i>
+            </div>
+            <div>
+                <h2 class="product-create-title">Thêm sản phẩm mới</h2>
+                <p class="product-create-subtitle">
+                    Bổ sung sản phẩm vào thực đơn cửa hàng.
+                </p>
             </div>
         </div>
     </div>
+
+    <!-- ==================== KHUNG THÔNG TIN SẢN PHẨM ==================== -->
+    <section class="product-create-panel">
+        <div class="product-create-panel-header">
+            <h5 class="product-create-panel-title">
+                <i class="fa-solid fa-glass-water"></i>
+                Thông tin sản phẩm
+            </h5>
+            <span class="product-create-required-note">
+                <span class="product-create-required">*</span>
+                Thông tin bắt buộc
+            </span>
+        </div>
+
+        @using (Html.BeginForm("Create", "SanPhamAdmin", FormMethod.Post,
+            new
+            {
+                enctype = "multipart/form-data",
+                id = "productCreateForm"
+            }))
+        {
+            @Html.AntiForgeryToken()
+
+            <div class="product-create-body">
+                <!-- Chỉ hiển thị khung lỗi khi thực sự có lỗi tổng quát -->
+                @Html.ValidationSummary(true, "",
+                         new { @class = "product-create-summary" })
+
+                <div class="product-create-layout">
+                    <!-- ==================== CỘT THÔNG TIN SẢN PHẨM ==================== -->
+                    <div class="product-create-info">
+                        <div class="product-create-grid">
+
+                            <!-- Tên sản phẩm -->
+                            <div class="product-create-group product-create-full">
+                                <label for="name" class="product-create-label">
+                                    Tên sản phẩm
+                                    <span class="product-create-required">*</span>
+                                </label>
+                                @Html.TextBoxFor(m => m.name, new
+                                {
+                                    @class = "product-create-input",
+                                    id = "name",
+                                    maxlength = "150",
+                                    placeholder = "Ví dụ: Trà sữa ô long kem cheese",
+                                    required = "required",
+                                    autocomplete = "off"
+                                })
+                                @Html.ValidationMessageFor(m => m.name, "",
+                                         new { @class = "product-create-validation" })
+                            </div>
+
+                            <!-- Danh mục sản phẩm -->
+                            <div class="product-create-group">
+                                <label for="category_id" class="product-create-label">
+                                    Danh mục
+                                    <span class="product-create-required">*</span>
+                                </label>
+                                @Html.DropDownListFor(
+                                         m => m.category_id,
+                                         (SelectList)ViewBag.CategoryList,
+                                         "-- Chọn danh mục --",
+                                         new
+                                         {
+                                             @class = "form-select product-create-select",
+                                             id = "category_id",
+                                             required = "required"
+                                         })
+                                @Html.ValidationMessageFor(m => m.category_id, "",
+                                         new { @class = "product-create-validation" })
+                            </div>
+
+                            <!-- Giá bán sản phẩm -->
+                            <div class="product-create-group">
+                                <label for="price" class="product-create-label">
+                                    Giá bán
+                                    <span class="product-create-required">*</span>
+                                </label>
+                                <div class="product-price-wrap">
+                                    <input type="number"
+                                           name="price"
+                                           id="price"
+                                           class="product-create-input"
+                                           min="0"
+                                           step="any"
+                                           value="@Model.price.ToString("0.##", CultureInfo.InvariantCulture)"
+                                           placeholder="Nhập giá bán..."
+                                           required />
+                                    <span class="product-price-currency">VNĐ</span>
+                                </div>
+                                @Html.ValidationMessageFor(m => m.price, "",
+                                         new { @class = "product-create-validation" })
+                                <span id="productPricePreview"
+                                      class="product-price-preview">
+                                    @Model.price.ToString("N0", CultureInfo.GetCultureInfo("vi-VN")) ₫
+                                </span>
+                            </div>
+
+                            <!-- Mô tả sản phẩm -->
+                            <div class="product-create-group product-create-full">
+                                <label for="description" class="product-create-label">
+                                    Mô tả
+                                </label>
+                                @Html.TextAreaFor(m => m.description, new
+                                {
+                                    @class = "product-create-textarea",
+                                    id = "description",
+                                    rows = "3",
+                                    maxlength = "500",
+                                    placeholder = "Nhập mô tả hương vị, thành phần hoặc đặc điểm nổi bật..."
+                                })
+                                @Html.ValidationMessageFor(m => m.description, "",
+                                         new { @class = "product-create-validation" })
+                                <div class="product-description-footer">
+                                    <span class="product-create-hint">
+                                        Mô tả ngắn gọn về sản phẩm.
+                                    </span>
+                                    <span class="product-character-count"
+                                          id="descriptionCounter">
+                                        0/500 ký tự
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==================== CỘT HÌNH ẢNH SẢN PHẨM ==================== -->
+                    <div class="product-image-section">
+                        <label for="ImageFile" class="product-create-label">
+                            Ảnh sản phẩm
+                            <span class="product-create-optional">
+                                (Tùy chọn)
+                            </span>
+                        </label>
+
+                        <!-- Khu vực xem trước và kéo thả hình ảnh -->
+                        <div class="product-image-preview"
+                             id="productImageDropZone"
+                             role="button"
+                             tabindex="0"
+                             aria-label="Chọn ảnh sản phẩm">
+
+                            <div class="product-image-empty">
+                                <div class="product-image-empty-icon">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                </div>
+                                <strong>Tải ảnh sản phẩm</strong>
+                                <span>Bấm vào đây hoặc kéo thả ảnh</span>
+                                <span>JPG, JPEG, PNG, GIF, WEBP</span>
+                                <span>Tối đa 5 MB</span>
+                            </div>
+
+                            <img id="productPreviewImage"
+                                 alt="Ảnh xem trước sản phẩm" />
+                        </div>
+
+                        <!-- Giữ nguyên tên ImageFile để Controller nhận ảnh -->
+                        <input type="file"
+                               name="ImageFile"
+                               id="ImageFile"
+                               class="product-file-input"
+                               accept=".jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp" />
+
+                        <!-- Các nút thao tác với ảnh -->
+                        <div class="product-image-actions">
+                            <button type="button"
+                                    class="product-image-select-btn"
+                                    id="selectProductImage">
+                                <i class="fa-solid fa-folder-open"></i>
+                                <span id="selectProductImageText">Chọn ảnh</span>
+                            </button>
+                            <button type="button"
+                                    class="product-image-remove-btn d-none"
+                                    id="removeProductImage"
+                                    title="Xóa ảnh đã chọn"
+                                    aria-label="Xóa ảnh đã chọn">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </div>
+
+                        <span id="productImageFileName"
+                              class="product-image-filename d-none">
+                        </span>
+
+                        <div id="productImageError"
+                             class="product-image-error"
+                             role="alert">
+                        </div>
+
+                        @Html.ValidationMessage("ImageFile", "",
+                                 new { @class = "product-create-validation", id = "serverImageError" })
+
+                        <p class="product-image-hint">
+                            <i class="fa-solid fa-circle-info me-1"></i>
+                            Nếu không chọn ảnh, hệ thống sẽ sử dụng ảnh mặc định.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- ==================== TRẠNG THÁI VÀ SẢN PHẨM NỔI BẬT ==================== -->
+                <div class="product-create-settings">
+
+                    <!-- Trạng thái bán hàng -->
+                    <div class="product-setting-card @(Model.status ? "" : "is-inactive")"
+                         id="productStatusCard">
+                        <label for="statusSwitch"
+                               class="product-setting-info mb-0">
+                            <span class="product-setting-icon">
+                                <i id="productStatusIcon"
+                                   class="fa-regular @(Model.status ? "fa-eye" : "fa-eye-slash")">
+                                </i>
+                            </span>
+                            <span>
+                                <span class="product-setting-title">
+                                    Trạng thái bán
+                                </span>
+                                <span class="product-setting-description"
+                                      id="productStatusDescription">
+                                    @(Model.status
+                                        ? "Đang bán trên cửa hàng."
+                                        : "Ngừng bán và ẩn khỏi cửa hàng.")
+                                </span>
+                            </span>
+                        </label>
+                        <div class="form-check form-switch product-setting-switch">
+                            @Html.CheckBoxFor(m => m.status, new
+                            {
+                                @class = "form-check-input",
+                                id = "statusSwitch",
+                                role = "switch",
+                                aria_label = "Trạng thái bán sản phẩm"
+                            })
+                        </div>
+                    </div>
+
+                    <!-- Đánh dấu sản phẩm nổi bật -->
+                    <div class="product-setting-card @(Model.is_featured ? "" : "is-inactive")"
+                         id="productFeaturedCard">
+                        <label for="isFeaturedCheck"
+                               class="product-setting-info mb-0">
+                            <span class="product-setting-icon product-featured-icon">
+                                <i id="productFeaturedIcon"
+                                   class="@(Model.is_featured ? "fa-solid" : "fa-regular") fa-star">
+                                </i>
+                            </span>
+                            <span>
+                                <span class="product-setting-title">
+                                    Sản phẩm nổi bật
+                                </span>
+                                <span class="product-setting-description"
+                                      id="productFeaturedDescription">
+                                    @(Model.is_featured
+                                        ? "Được đánh dấu là sản phẩm nổi bật."
+                                        : "Sản phẩm thông thường.")
+                                </span>
+                            </span>
+                        </label>
+                        <div class="form-check form-switch product-setting-switch">
+                            @Html.CheckBoxFor(m => m.is_featured, new
+                            {
+                                @class = "form-check-input",
+                                id = "isFeaturedCheck",
+                                role = "switch",
+                                aria_label = "Đánh dấu sản phẩm nổi bật"
+                            })
+                        </div>
+                    </div>
+                </div>
+
+                @Html.ValidationMessageFor(m => m.status, "",
+                         new { @class = "product-create-validation" })
+                @Html.ValidationMessageFor(m => m.is_featured, "",
+                         new { @class = "product-create-validation" })
+            </div>
+
+            <!-- ==================== CÁC NÚT CHỨC NĂNG ==================== -->
+            <div class="product-create-footer">
+                <span class="product-create-footer-note">
+                    <i class="fa-solid fa-circle-info me-1"></i>
+                    Kiểm tra thông tin trước khi lưu sản phẩm.
+                </span>
+                <div class="product-create-buttons">
+                    <a href="@Url.Action("Index", "SanPhamAdmin")"
+                       class="product-create-btn product-create-back">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        Quay lại
+                    </a>
+                    <button type="submit"
+                            class="product-create-btn product-create-save"
+                            id="productCreateButton">
+                        Lưu sản phẩm
+                    </button>
+                </div>
+            </div>
+        }
+    </section>
 </div>
+
+@section Scripts {
+    <script>(function () {
+            "use strict";
+
+            /* ==================== KHAI BÁO CÁC THÀNH PHẦN ==================== */
+            var productForm = document.getElementById("productCreateForm");
+            var productName = document.getElementById("name");
+            var productPrice = document.getElementById("price");
+            var pricePreview = document.getElementById("productPricePreview");
+            var description = document.getElementById("description");
+            var descriptionCounter = document.getElementById("descriptionCounter");
+
+            var imageInput = document.getElementById("ImageFile");
+            var imageDropZone = document.getElementById("productImageDropZone");
+            var previewImage = document.getElementById("productPreviewImage");
+            var selectImageButton = document.getElementById("selectProductImage");
+            var selectImageText = document.getElementById("selectProductImageText");
+            var removeImageButton = document.getElementById("removeProductImage");
+            var imageFileName = document.getElementById("productImageFileName");
+            var imageError = document.getElementById("productImageError");
+            var serverImageError = document.getElementById("serverImageError");
+
+            var statusSwitch = document.getElementById("statusSwitch");
+            var statusCard = document.getElementById("productStatusCard");
+            var statusIcon = document.getElementById("productStatusIcon");
+            var statusDescription = document.getElementById("productStatusDescription");
+
+            var featuredSwitch = document.getElementById("isFeaturedCheck");
+            var featuredCard = document.getElementById("productFeaturedCard");
+            var featuredIcon = document.getElementById("productFeaturedIcon");
+            var featuredDescription = document.getElementById("productFeaturedDescription");
+
+            var saveButton = document.getElementById("productCreateButton");
+            var previewObjectUrl = null;
+            var imageValidationId = 0;
+            var imageIsChecking = false;
+
+            var allowedExtensions = [
+                "jpg", "jpeg", "png", "gif", "webp"
+            ];
+
+            var maxImageSize = 5 * 1024 * 1024;
+
+            /* ==================== HIỂN THỊ GIÁ TIỀN ==================== */
+            function updatePricePreview() {
+                var value = Number(productPrice.value);
+
+                if (!productPrice.value || !Number.isFinite(value) || value < 0) {
+                    pricePreview.textContent = "0 ₫";
+                    return;
+                }
+
+                pricePreview.textContent = new Intl.NumberFormat("vi-VN", {
+                    maximumFractionDigits: 2
+                }).format(value) + " ₫";
+            }
+
+            productPrice.addEventListener("input", updatePricePreview);
+            updatePricePreview();
+
+            /* ==================== ĐẾM KÝ TỰ MÔ TẢ ==================== */
+            function updateDescriptionCounter() {
+                var length = description.value.length;
+
+                descriptionCounter.textContent =
+                    length + "/500 ký tự";
+
+                descriptionCounter.classList.toggle(
+                    "is-limit",
+                    length >= 500
+                );
+            }
+
+            description.addEventListener(
+                "input",
+                updateDescriptionCounter
+            );
+
+            updateDescriptionCounter();
+
+            /* ==================== CẬP NHẬT TRẠNG THÁI BÁN ==================== */
+            function updateProductStatus() {
+                var active = statusSwitch.checked;
+
+                statusCard.classList.toggle("is-inactive", !active);
+
+                statusIcon.className = active
+                    ? "fa-regular fa-eye"
+                    : "fa-regular fa-eye-slash";
+
+                statusDescription.textContent = active
+                    ? "Đang bán trên cửa hàng."
+                    : "Ngừng bán và ẩn khỏi cửa hàng.";
+            }
+
+            statusSwitch.addEventListener(
+                "change",
+                updateProductStatus
+            );
+
+            updateProductStatus();
+
+            /* ==================== CẬP NHẬT SẢN PHẨM NỔI BẬT ==================== */
+            function updateFeaturedStatus() {
+                var featured = featuredSwitch.checked;
+
+                featuredCard.classList.toggle(
+                    "is-inactive",
+                    !featured
+                );
+
+                featuredIcon.className = featured
+                    ? "fa-solid fa-star"
+                    : "fa-regular fa-star";
+
+                featuredDescription.textContent = featured
+                    ? "Được đánh dấu là sản phẩm nổi bật."
+                    : "Sản phẩm thông thường.";
+            }
+
+            featuredSwitch.addEventListener(
+                "change",
+                updateFeaturedStatus
+            );
+
+            updateFeaturedStatus();
+
+            /* ==================== THÔNG BÁO LỖI ẢNH ==================== */
+            function showImageError(message) {
+                imageError.textContent = message;
+                imageError.classList.add("is-visible");
+            }
+
+            function clearImageError() {
+                imageError.textContent = "";
+                imageError.classList.remove("is-visible");
+            }
+
+            function clearServerImageError() {
+                if (serverImageError) {
+                    serverImageError.textContent = "";
+                    serverImageError.classList.remove(
+                        "field-validation-error"
+                    );
+                    serverImageError.classList.add(
+                        "field-validation-valid"
+                    );
+                }
+            }
+
+            /* ==================== GIẢI PHÓNG ẢNH XEM TRƯỚC ==================== */
+            function releasePreviewUrl() {
+                if (previewObjectUrl) {
+                    URL.revokeObjectURL(previewObjectUrl);
+                    previewObjectUrl = null;
+                }
+            }
+
+            function resetPreview() {
+                releasePreviewUrl();
+
+                previewImage.removeAttribute("src");
+                imageDropZone.classList.remove("has-image");
+                imageFileName.classList.add("d-none");
+                imageFileName.textContent = "";
+                removeImageButton.classList.add("d-none");
+                selectImageText.textContent = "Chọn ảnh";
+            }
+
+            function removeSelectedImage() {
+                imageValidationId++;
+                imageIsChecking = false;
+                imageInput.value = "";
+                imageInput.setCustomValidity("");
+                resetPreview();
+                clearImageError();
+                clearServerImageError();
+                saveButton.disabled = false;
+            }
+
+            /* ==================== KIỂM TRA CHỮ KÝ NHỊ PHÂN CỦA ẢNH ==================== */
+            function detectImageFormat(bytes) {
+                // JPEG: FF D8 FF
+                if (bytes.length >= 3 &&
+                    bytes[0] === 255 &&
+                    bytes[1] === 216 &&
+                    bytes[2] === 255) {
+                    return "jpeg";
+                }
+
+                // PNG: chữ ký 8 byte
+                if (bytes.length >= 8 &&
+                    bytes[0] === 137 &&
+                    bytes[1] === 80 &&
+                    bytes[2] === 78 &&
+                    bytes[3] === 71 &&
+                    bytes[4] === 13 &&
+                    bytes[5] === 10 &&
+                    bytes[6] === 26 &&
+                    bytes[7] === 10) {
+                    return "png";
+                }
+
+                // GIF87a hoặc GIF89a
+                if (bytes.length >= 6 &&
+                    bytes[0] === 71 &&
+                    bytes[1] === 73 &&
+                    bytes[2] === 70 &&
+                    bytes[3] === 56 &&
+                    (bytes[4] === 55 || bytes[4] === 57) &&
+                    bytes[5] === 97) {
+                    return "gif";
+                }
+
+                // WEBP: RIFF ... WEBP
+                if (bytes.length >= 12 &&
+                    bytes[0] === 82 &&
+                    bytes[1] === 73 &&
+                    bytes[2] === 70 &&
+                    bytes[3] === 70 &&
+                    bytes[8] === 87 &&
+                    bytes[9] === 69 &&
+                    bytes[10] === 66 &&
+                    bytes[11] === 80) {
+                    return "webp";
+                }
+
+                return "";
+            }
+
+            /* ==================== XỬ LÝ ẢNH KHÔNG HỢP LỆ ==================== */
+            function rejectImage(message) {
+                imageValidationId++;
+                imageIsChecking = false;
+                imageInput.value = "";
+                imageInput.setCustomValidity("");
+                resetPreview();
+                showImageError(message);
+                saveButton.disabled = false;
+            }
+
+            /* ==================== KIỂM TRA VÀ XEM TRƯỚC ẢNH ==================== */
+            function validateAndPreviewImage(file) {
+                var currentValidationId = ++imageValidationId;
+
+                imageIsChecking = false;
+                saveButton.disabled = false;
+                clearImageError();
+                clearServerImageError();
+                resetPreview();
+
+                if (!file) {
+                    return;
+                }
+
+                var extension = file.name
+                    .split(".")
+                    .pop()
+                    .toLowerCase();
+
+                // Kiểm tra phần mở rộng
+                if (allowedExtensions.indexOf(extension) === -1) {
+                    rejectImage(
+                        "Chỉ chấp nhận ảnh JPG, JPEG, PNG, GIF hoặc WEBP."
+                    );
+                    return;
+                }
+
+                // Kiểm tra dung lượng
+                if (file.size > maxImageSize) {
+                    rejectImage(
+                        "Dung lượng ảnh vượt quá 5 MB."
+                    );
+                    return;
+                }
+
+                if (file.size === 0) {
+                    rejectImage(
+                        "Tệp ảnh không có nội dung."
+                    );
+                    return;
+                }
+
+                imageIsChecking = true;
+                saveButton.disabled = true;
+
+                var reader = new FileReader();
+
+                reader.onload = function (event) {
+                    if (currentValidationId !== imageValidationId) {
+                        return;
+                    }
+
+                    var bytes = new Uint8Array(
+                        event.target.result
+                    );
+
+                    var realFormat = detectImageFormat(bytes);
+
+                    var expectedFormat = extension === "jpg"
+                        ? "jpeg"
+                        : extension;
+
+                    // Kiểm tra định dạng thực tế thay vì chỉ kiểm tra đuôi tệp
+                    if (!realFormat || realFormat !== expectedFormat) {
+                        rejectImage(
+                            "Nội dung tệp không khớp định dạng ảnh. " +
+                            "Hãy mở ảnh bằng Paint và lưu lại dưới dạng JPG hoặc PNG."
+                        );
+                        return;
+                    }
+
+                    previewObjectUrl = URL.createObjectURL(file);
+
+                    // Kiểm tra trình duyệt có đọc được ảnh hay không
+                    var testImage = new Image();
+
+                    testImage.onload = function () {
+                        if (currentValidationId !== imageValidationId) {
+                            return;
+                        }
+
+                        previewImage.src = previewObjectUrl;
+
+                        imageDropZone.classList.add("has-image");
+
+                        imageFileName.textContent =
+                            file.name + " (" +
+                            (file.size / 1024).toFixed(0) +
+                            " KB)";
+
+                        imageFileName.classList.remove("d-none");
+                        removeImageButton.classList.remove("d-none");
+                        selectImageText.textContent = "Đổi ảnh";
+
+                        imageIsChecking = false;
+                        saveButton.disabled = false;
+                    };
+
+                    testImage.onerror = function () {
+                        if (currentValidationId !== imageValidationId) {
+                            return;
+                        }
+
+                        rejectImage(
+                            "Không thể đọc ảnh. Tệp ảnh có thể đã bị lỗi."
+                        );
+                    };
+
+                    testImage.src = previewObjectUrl;
+                };
+
+                reader.onerror = function () {
+                    if (currentValidationId !== imageValidationId) {
+                        return;
+                    }
+
+                    rejectImage(
+                        "Không thể đọc tệp ảnh. Vui lòng chọn lại."
+                    );
+                };
+
+                // Chỉ đọc 12 byte đầu để kiểm tra định dạng
+                reader.readAsArrayBuffer(file.slice(0, 12));
+            }
+
+            /* ==================== SỰ KIỆN CHỌN ẢNH ==================== */
+            selectImageButton.addEventListener("click", function () {
+                imageInput.click();
+            });
+
+            imageDropZone.addEventListener("click", function () {
+                imageInput.click();
+            });
+
+            imageDropZone.addEventListener("keydown", function (event) {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    imageInput.click();
+                }
+            });
+
+            imageInput.addEventListener("change", function () {
+                var file = this.files && this.files.length > 0
+                    ? this.files[0]
+                    : null;
+
+                validateAndPreviewImage(file);
+            });
+
+            removeImageButton.addEventListener(
+                "click",
+                removeSelectedImage
+            );
+
+            /* ==================== KÉO THẢ HÌNH ẢNH ==================== */
+            imageDropZone.addEventListener("dragover", function (event) {
+                event.preventDefault();
+                imageDropZone.classList.add("is-dragover");
+            });
+
+            imageDropZone.addEventListener("dragleave", function (event) {
+                event.preventDefault();
+                imageDropZone.classList.remove("is-dragover");
+            });
+
+            imageDropZone.addEventListener("drop", function (event) {
+                event.preventDefault();
+
+                imageDropZone.classList.remove("is-dragover");
+
+                var files = event.dataTransfer.files;
+
+                if (!files || files.length === 0) {
+                    return;
+                }
+
+                try {
+                    var transfer = new DataTransfer();
+
+                    transfer.items.add(files[0]);
+
+                    imageInput.files = transfer.files;
+
+                    validateAndPreviewImage(files[0]);
+                }
+                catch (error) {
+                    showImageError(
+                        "Trình duyệt không hỗ trợ kéo thả. " +
+                        "Vui lòng bấm nút Chọn ảnh."
+                    );
+                }
+            });
+
+            /* ==================== KIỂM TRA TÊN SẢN PHẨM ==================== */
+            function validateProductName() {
+                if (!productName.value.trim()) {
+                    productName.setCustomValidity(
+                        "Vui lòng nhập tên sản phẩm."
+                    );
+                    return false;
+                }
+
+                productName.setCustomValidity("");
+                return true;
+            }
+
+            productName.addEventListener(
+                "input",
+                validateProductName
+            );
+
+            /* ==================== KIỂM TRA TRƯỚC KHI LƯU ==================== */
+            productForm.addEventListener("submit", function (event) {
+                if (!validateProductName()) {
+                    event.preventDefault();
+                    productForm.reportValidity();
+                    return;
+                }
+
+                if (imageIsChecking) {
+                    event.preventDefault();
+                    return;
+                }
+
+                // Không tự ý bỏ ảnh lỗi rồi lưu sản phẩm
+                if (imageError.classList.contains("is-visible")) {
+                    event.preventDefault();
+
+                    if (!window.confirm(
+                        "Ảnh đã chọn không hợp lệ hoặc chưa tải được. " +
+                        "Bạn có muốn lưu sản phẩm mà không sử dụng ảnh này không?"
+                    )) {
+                        return;
+                    }
+
+                    removeSelectedImage();
+
+                    if (!productForm.reportValidity()) {
+                        return;
+                    }
+                }
+
+                productName.value = productName.value.trim();
+
+                // Ngăn người dùng bấm lưu nhiều lần
+                saveButton.disabled = true;
+
+                saveButton.innerHTML =
+                    '<span class="spinner-border spinner-border-sm"></span> ' +
+                    'Đang lưu...';
+
+                // Tiếp tục gửi form POST về Controller
+                // Không sử dụng AJAX
+                if (event.defaultPrevented) {
+                    productForm.submit();
+                }
+            });
+
+            /* ==================== GIẢI PHÓNG BỘ NHỚ ==================== */
+            window.addEventListener("beforeunload", releasePreviewUrl);
+
+        })();</script>
+}

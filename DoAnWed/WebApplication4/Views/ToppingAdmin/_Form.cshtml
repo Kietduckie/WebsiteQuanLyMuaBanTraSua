@@ -1,0 +1,94 @@
+@model WebApplication4.Models.toppings
+@using System.Globalization
+@using WebApplication4.Helpers
+@{
+    bool isEdit = ViewData["IsEdit"] is bool && (bool)ViewData["IsEdit"];
+    string action = isEdit ? "Edit" : "Create";
+    string currentImage = isEdit && !string.IsNullOrWhiteSpace(Model.image) ? ProductImageHelper.ResolveUrl(Url, Model.image) : null;
+    string price = Model.price.ToString("0.##", CultureInfo.GetCultureInfo("vi-VN"));
+    var formState = ViewData.ModelState[string.Empty];
+}
+
+<div class="mt-admin">
+    <header class="mt-admin-head">
+        <div class="mt-admin-heading">
+            <span class="mt-admin-head-icon"><i class="fa-solid fa-cookie-bite" aria-hidden="true"></i></span>
+            <div>
+                <h1>@(isEdit ? "Cập nhật topping" : "Thêm topping mới")</h1>
+                <p>@(isEdit ? "Điều chỉnh thông tin, hình ảnh và trạng thái bán." : "Khai báo tên, đơn giá và hình ảnh cho topping.")</p>
+            </div>
+        </div>
+    </header>
+    <section class="mt-admin-panel" aria-labelledby="toppingFormTitle">
+        <div class="mt-admin-panel-head">
+            <h2 id="toppingFormTitle"><i class="fa-solid fa-pen-to-square"></i>Thông tin topping</h2>
+            @if (isEdit)
+            {
+                <span class="mt-admin-badge">#@Model.id</span>
+            }
+        </div>
+        @using (Html.BeginForm(action, "ToppingAdmin", FormMethod.Post, new { enctype = "multipart/form-data", data_admin_save = "true" }))
+        {
+            @Html.AntiForgeryToken()
+            if (isEdit)
+            {
+                @Html.HiddenFor(m => m.id)
+            }
+            <div class="mt-admin-body">
+                @if (formState != null && formState.Errors.Count > 0)
+                {
+                    @Html.ValidationSummary(true, "", new { @class = "alert alert-danger" })
+                }
+                <div class="mt-admin-grid mt-admin-upload-grid">
+                    <div class="mt-admin-grid mt-admin-grid-two">
+                        <div class="mt-admin-span">
+                            <label for="name" class="form-label">Tên topping <span class="mt-admin-required">*</span></label>
+                            @Html.TextBoxFor(m => m.name, new { @class = "form-control", maxlength = "100", placeholder = "Ví dụ: Trân châu đen hoàng kim", required = "required" })
+                            @Html.ValidationMessageFor(m => m.name)
+                        </div>
+                        <div>
+                            <label for="price" class="form-label">Đơn giá (VNĐ) <span class="mt-admin-required">*</span></label>
+                            @Html.TextBox("price", price, new { @class = "form-control", inputmode = "decimal", required = "required" })
+                            <input type="hidden" name="priceRaw" id="priceRaw" value="" />
+                            @Html.ValidationMessageFor(m => m.price)
+                        </div>
+                        <div class="mt-admin-switch">
+                            <div class="form-check form-switch">
+                                @Html.CheckBoxFor(m => m.status, new { @class = "form-check-input", role = "switch" })
+                                <label for="status" class="form-check-label fw-semibold">Đang bán</label>
+                            </div>
+                            <div class="form-text">Hiển thị topping cho khách chọn.</div>
+                            @Html.ValidationMessageFor(m => m.status)
+                        </div>
+                    </div>
+                    <div data-admin-upload data-current-image="@currentImage" data-max-bytes="@ProductImageHelper.MaxImageBytes">
+                        <label for="ImageFile" class="form-label">Ảnh topping</label>
+                        @* Giữ tên ImageFile để Controller tiếp tục xác thực và lưu ảnh bằng ProductImageHelper. *@
+                        <div class="mt-admin-drop">
+                            <span data-image-placeholder hidden="@(currentImage != null)">
+                                <i class="fa-solid fa-cloud-arrow-up d-block mb-1" aria-hidden="true"></i>
+                                <strong>Bấm chọn hoặc kéo thả ảnh vào đây</strong>
+                            </span>
+                            <img src="@currentImage" alt="Ảnh xem trước topping" hidden="@(currentImage == null)" />
+                            <input type="file" name="ImageFile" id="ImageFile" accept=".jpg,.jpeg,.png,.gif,.webp" aria-describedby="toppingImageInfo toppingImageError" />
+                        </div>
+                        <div class="mt-admin-file form-text" id="toppingImageInfo" data-image-description aria-live="polite">
+                            @(currentImage != null ? "Ảnh hiện tại · Bấm hoặc kéo thả để đổi ảnh." : "JPG, JPEG, PNG, GIF hoặc WEBP · Tối đa 5 MB.")
+                        </div>
+                        <div id="toppingImageError" class="mt-admin-required small" data-image-error role="status"></div>
+                        <div data-image-server-error>@Html.ValidationMessage("ImageFile")</div>
+                        <button type="button" class="mt-admin-btn mt-admin-tab" data-image-clear hidden>
+                            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Hủy ảnh vừa chọn
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-admin-foot mt-admin-form-actions">
+                <a href="@Url.Action("Index", "ToppingAdmin")" class="mt-admin-btn"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại</a>
+                <button type="submit" class="mt-admin-btn mt-admin-primary">
+                    <i class="fa-solid fa-check" aria-hidden="true"></i> @(isEdit ? "Cập nhật topping" : "Lưu topping")
+                </button>
+            </div>
+        }
+    </section>
+</div>
